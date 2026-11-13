@@ -1,0 +1,278 @@
+[
+  {
+    "code": "BLR",
+    "name": "Kempegowda International Airport",
+    "city": "Bengaluru",
+    "country": "IN",
+    "timezone": "Asia/Kolkata",
+    "lat": 13.1986,
+    "lng": 77.7066
+  },
+  {
+    "code": "DEL",
+    "name": "Indira Gandhi International Airport",
+    "city": "Delhi",
+    "country": "IN",
+    "timezone": "Asia/Kolkata",
+    "lat": 28.5562,
+    "lng": 77.1
+  },
+  {
+    "code": "KIX",
+    "name": "Kansai International Airport",
+    "city": "Osaka",
+    "country": "JP",
+    "timezone": "Asia/Tokyo",
+    "lat": 34.432,
+    "lng": 135.2304,
+    "serves_cities": [
+      "Osaka",
+      "Kyoto"
+    ]
+  },
+  {
+    "code": "ITM",
+    "name": "Osaka Itami Airport (domestic flights only)",
+    "city": "Osaka",
+    "country": "JP",
+    "timezone": "Asia/Tokyo",
+    "lat": 34.7855,
+    "lng": 135.4382,
+    "serves_cities": []
+  },
+  {
+    "code": "NRT",
+    "name": "Narita International Airport",
+    "city": "Tokyo",
+    "country": "JP",
+    "timezone": "Asia/Tokyo",
+    "lat": 35.772,
+    "lng": 140.3929,
+    "serves_cities": [
+      "Tokyo"
+    ]
+  },
+  {
+    "code": "HND",
+    "name": "Haneda Airport",
+    "city": "Tokyo",
+    "country": "JP",
+    "timezone": "Asia/Tokyo",
+    "lat": 35.5494,
+    "lng": 139.7798,
+    "serves_cities": [
+      "Tokyo"
+    ]
+  },
+  {
+    "code": "BOM",
+    "name": "Chhatrapati Shivaji Maharaj International Airport",
+    "city": "Mumbai",
+    "country": "IN",
+    "timezone": "Asia/Kolkata",
+    "lat": 19.0896,
+    "lng": 72.8656
+  },
+  {
+    "code": "MAA",
+    "name": "Chennai International Airport",
+    "city": "Chennai",
+    "country": "IN",
+    "timezone": "Asia/Kolkata",
+    "lat": 12.9941,
+    "lng": 80.1709
+  },
+  {
+    "code": "DXB",
+    "name": "Dubai International Airport",
+    "city": "Dubai",
+    "country": "AE",
+    "timezone": "Asia/Dubai",
+    "lat": 25.2532,
+    "lng": 55.3657,
+    "serves_cities": [
+      "Dubai",
+      "Abu Dhabi"
+    ]
+  },
+  {
+    "code": "AUH",
+    "name": "Zayed International Airport",
+    "city": "Abu Dhabi",
+    "country": "AE",
+    "timezone": "Asia/Dubai",
+    "lat": 24.433,
+    "lng": 54.6511,
+    "serves_cities": [
+      "Abu Dhabi"
+    ]
+  },
+  {
+    "code": "BKK",
+    "name": "Suvarnabhumi Airport",
+    "city": "Bangkok",
+    "country": "TH",
+    "timezone": "Asia/Bangkok",
+    "lat": 13.69,
+    "lng": 100.7501,
+    "serves_cities": [
+      "Bangkok"
+    ]
+  },
+  {
+    "code": "DMK",
+    "name": "Don Mueang International Airport",
+    "city": "Bangkok",
+    "country": "TH",
+    "timezone": "Asia/Bangkok",
+    "lat": 13.9126,
+    "lng": 100.6067,
+    "serves_cities": [
+      "Bangkok"
+    ]
+  },
+  {
+    "code": "HKT",
+    "name": "Phuket International Airport",
+    "city": "Phuket",
+    "country": "TH",
+    "timezone": "Asia/Bangkok",
+    "lat": 8.1132,
+    "lng": 98.3169,
+    "serves_cities": [
+      "Phuket"
+    ]
+  },
+  {
+    "code": "CNX",
+    "name": "Chiang Mai International Airport",
+    "city": "Chiang Mai",
+    "country": "TH",
+    "timezone": "Asia/Bangkok",
+    "lat": 18.7668,
+    "lng": 98.9626,
+    "serves_cities": [
+      "Chiang Mai"
+    ]
+  },
+  {
+    "code": "SIN",
+    "name": "Singapore Changi Airport",
+    "city": "Singapore",
+    "country": "SG",
+    "timezone": "Asia/Singapore",
+    "lat": 1.3644,
+    "lng": 103.9915,
+    "serves_cities": [
+      "Singapore"
+    ]
+  },
+  {
+    "code": "KUL",
+    "name": "Kuala Lumpur International Airport",
+    "city": "Kuala Lumpur",
+    "country": "MY",
+    "timezone": "Asia/Kuala_Lumpur",
+    "lat": 2.7456,
+    "lng": 101.7099,
+    "serves_cities": [
+      "Kuala Lumpur"
+    ]
+  },
+  {
+    "code": "PEN",
+    "name": "Penang International Airport",
+    "city": "Penang",
+    "country": "MY",
+    "timezone": "Asia/Kuala_Lumpur",
+    "lat": 5.2971,
+    "lng": 100.2767,
+    "serves_cities": [
+      "Penang"
+    ]
+  },
+  {
+    "code": "LGK",
+    "name": "Langkawi International Airport",
+    "city": "Langkawi",
+    "country": "MY",
+    "timezone": "Asia/Kuala_Lumpur",
+    "lat": 6.3297,
+    "lng": 99.7287,
+    "serves_cities": [
+      "Langkawi"
+    ]
+  },
+  {
+    "code": "DPS",
+    "name": "Ngurah Rai International Airport",
+    "city": "Bali",
+    "country": "ID",
+    "timezone": "Asia/Makassar",
+    "lat": -8.7482,
+    "lng": 115.1675,
+    "serves_cities": [
+      "Bali"
+    ]
+  },
+  {
+    "code": "CGK",
+    "name": "Soekarno-Hatta International Airport",
+    "city": "Jakarta",
+    "country": "ID",
+    "timezone": "Asia/Jakarta",
+    "lat": -6.1256,
+    "lng": 106.6559,
+    "serves_cities": [
+      "Jakarta"
+    ]
+  },
+  {
+    "code": "YIA",
+    "name": "Yogyakarta International Airport",
+    "city": "Yogyakarta",
+    "country": "ID",
+    "timezone": "Asia/Jakarta",
+    "lat": -7.9,
+    "lng": 110.0569,
+    "serves_cities": [
+      "Yogyakarta"
+    ]
+  },
+  {
+    "code": "HAN",
+    "name": "Noi Bai International Airport",
+    "city": "Hanoi",
+    "country": "VN",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "lat": 21.2212,
+    "lng": 105.8072,
+    "serves_cities": [
+      "Hanoi"
+    ]
+  },
+  {
+    "code": "DAD",
+    "name": "Da Nang International Airport",
+    "city": "Da Nang",
+    "country": "VN",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "lat": 16.0439,
+    "lng": 108.1994,
+    "serves_cities": [
+      "Da Nang"
+    ]
+  },
+  {
+    "code": "SGN",
+    "name": "Tan Son Nhat International Airport",
+    "city": "Ho Chi Minh City",
+    "country": "VN",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "lat": 10.8188,
+    "lng": 106.6519,
+    "serves_cities": [
+      "Ho Chi Minh City"
+    ]
+  }
+]

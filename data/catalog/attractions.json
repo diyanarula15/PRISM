@@ -1,0 +1,6365 @@
+[
+  {
+    "attraction_id": "ATT-KYO-001",
+    "name": "Kiyomizu-dera",
+    "name_ja": "清水寺",
+    "city": "Kyoto",
+    "category": "TEMPLE",
+    "lat": 34.9949,
+    "lng": 135.785,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [
+      "Kiyomizu Temple"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 280,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-001.jpg",
+    "child_price": {
+      "amount": 112,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KYO-002",
+    "name": "Fushimi Inari Taisha",
+    "name_ja": "伏見稲荷大社",
+    "city": "Kyoto",
+    "category": "SHRINE",
+    "lat": 34.9671,
+    "lng": 135.7727,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "19:00",
+    "aliases": [
+      "Fushimi Inari",
+      "Fushimi Inari Shrine"
+    ],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-KYO-003",
+    "name": "Kinkaku-ji",
+    "name_ja": "金閣寺",
+    "city": "Kyoto",
+    "category": "TEMPLE",
+    "lat": 35.0394,
+    "lng": 135.7292,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [
+      "Golden Pavilion",
+      "Rokuon-ji"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 280,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-003.jpg",
+    "child_price": {
+      "amount": 168,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KYO-004",
+    "name": "Arashiyama Bamboo Grove",
+    "name_ja": "嵐山竹林",
+    "city": "Kyoto",
+    "category": "NATURE",
+    "lat": 35.017,
+    "lng": 135.6713,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "18:00",
+    "aliases": [
+      "Bamboo Forest",
+      "Sagano Bamboo Forest"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-004.jpg"
+  },
+  {
+    "attraction_id": "ATT-KYO-005",
+    "name": "Nishiki Market",
+    "name_ja": "錦市場",
+    "city": "Kyoto",
+    "category": "MARKET",
+    "lat": 35.005,
+    "lng": 135.7649,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "17:00",
+    "aliases": [
+      "Nishiki Ichiba"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-005.jpg"
+  },
+  {
+    "attraction_id": "ATT-KYO-006",
+    "name": "Gion District",
+    "name_ja": "祇園",
+    "city": "Kyoto",
+    "category": "DISTRICT",
+    "lat": 35.0037,
+    "lng": 135.7788,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "22:00",
+    "aliases": [
+      "Gion"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-KYO-007",
+    "name": "Philosopher's Path",
+    "name_ja": "哲学の道",
+    "city": "Kyoto",
+    "category": "NATURE",
+    "lat": 35.027,
+    "lng": 135.7948,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "19:00",
+    "aliases": [
+      "Tetsugaku-no-michi"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-KYO-008",
+    "name": "Kyoto Railway Museum",
+    "name_ja": "京都鉄道博物館",
+    "city": "Kyoto",
+    "category": "MUSEUM",
+    "lat": 34.9871,
+    "lng": 135.7424,
+    "open_days": [
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN",
+      "MON",
+      "TUE"
+    ],
+    "open_from": "10:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 840,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-008.jpg",
+    "child_price": {
+      "amount": 280,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KYO-009",
+    "name": "Nijo Castle",
+    "name_ja": "二条城",
+    "city": "Kyoto",
+    "category": "CASTLE",
+    "lat": 35.0142,
+    "lng": 135.748,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:45",
+    "open_until": "16:00",
+    "aliases": [
+      "Nijo-jo"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 728,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-009.jpg",
+    "child_price": {
+      "amount": 224,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KYO-010",
+    "name": "Sanjusangen-do",
+    "name_ja": "三十三間堂",
+    "city": "Kyoto",
+    "category": "TEMPLE",
+    "lat": 34.9879,
+    "lng": 135.7718,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 336,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-010.jpg",
+    "child_price": {
+      "amount": 168,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KYO-011",
+    "name": "Kyoto Aquarium",
+    "name_ja": "京都水族館",
+    "city": "Kyoto",
+    "category": "AQUARIUM",
+    "lat": 34.9875,
+    "lng": 135.7466,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1344,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-011.jpg",
+    "child_price": {
+      "amount": 672,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KYO-012",
+    "name": "Kyoto Imperial Palace",
+    "name_ja": "京都御所",
+    "city": "Kyoto",
+    "category": "PALACE",
+    "lat": 35.0254,
+    "lng": 135.7621,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "16:00",
+    "aliases": [
+      "Kyoto Gosho"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KYO-012.jpg"
+  },
+  {
+    "attraction_id": "ATT-OSA-001",
+    "name": "Dotonbori",
+    "name_ja": "道頓堀",
+    "city": "Osaka",
+    "category": "DISTRICT",
+    "lat": 34.6687,
+    "lng": 135.5013,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "23:00",
+    "aliases": [
+      "Dōtonbori"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-001.jpg"
+  },
+  {
+    "attraction_id": "ATT-OSA-002",
+    "name": "Kuromon Ichiba Market",
+    "name_ja": "黒門市場",
+    "city": "Osaka",
+    "category": "MARKET",
+    "lat": 34.6652,
+    "lng": 135.5068,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [
+      "Kuromon Market"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-OSA-003",
+    "name": "Osaka Castle",
+    "name_ja": "大阪城",
+    "city": "Osaka",
+    "category": "CASTLE",
+    "lat": 34.6873,
+    "lng": 135.5262,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [
+      "Osaka-jo"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 336,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-003.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-OSA-004",
+    "name": "Universal Studios Japan",
+    "name_ja": "ユニバーサル・スタジオ・ジャパン",
+    "city": "Osaka",
+    "category": "THEME_PARK",
+    "lat": 34.6654,
+    "lng": 135.4323,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [
+      "USJ",
+      "Universal Studios"
+    ],
+    "visit_minutes": 480,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 4816,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-004.jpg",
+    "child_price": {
+      "amount": 3136,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-OSA-005",
+    "name": "Osaka Aquarium Kaiyukan",
+    "name_ja": "海遊館",
+    "city": "Osaka",
+    "category": "AQUARIUM",
+    "lat": 34.6545,
+    "lng": 135.429,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "20:00",
+    "aliases": [
+      "Kaiyukan"
+    ],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1512,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-005.jpg",
+    "child_price": {
+      "amount": 784,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-OSA-006",
+    "name": "Umeda Sky Building",
+    "name_ja": "梅田スカイビル",
+    "city": "Osaka",
+    "category": "VIEWPOINT",
+    "lat": 34.7053,
+    "lng": 135.4896,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "22:30",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 840,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-006.jpg",
+    "child_price": {
+      "amount": 392,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-OSA-007",
+    "name": "Shinsekai",
+    "name_ja": "新世界",
+    "city": "Osaka",
+    "category": "DISTRICT",
+    "lat": 34.6525,
+    "lng": 135.5063,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-OSA-008",
+    "name": "Sumiyoshi Taisha",
+    "name_ja": "住吉大社",
+    "city": "Osaka",
+    "category": "SHRINE",
+    "lat": 34.6124,
+    "lng": 135.493,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:30",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-OSA-009",
+    "name": "Osaka Science Museum",
+    "name_ja": "大阪市立科学館",
+    "city": "Osaka",
+    "category": "MUSEUM",
+    "lat": 34.6914,
+    "lng": 135.4917,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 224,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-OSA-009.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-NAR-001",
+    "name": "Nara Park",
+    "name_ja": "奈良公園",
+    "city": "Nara",
+    "category": "PARK",
+    "lat": 34.6851,
+    "lng": 135.843,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [
+      "Nara Deer Park"
+    ],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-NAR-001.jpg"
+  },
+  {
+    "attraction_id": "ATT-NAR-002",
+    "name": "Todai-ji",
+    "name_ja": "東大寺",
+    "city": "Nara",
+    "category": "TEMPLE",
+    "lat": 34.689,
+    "lng": 135.8398,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:30",
+    "open_until": "17:30",
+    "aliases": [
+      "Todaiji Temple"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 448,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-NAR-002.jpg",
+    "child_price": {
+      "amount": 224,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-001",
+    "name": "teamLab Planets TOKYO",
+    "name_ja": "チームラボプラネッツ",
+    "city": "Tokyo",
+    "category": "MUSEUM",
+    "lat": 35.6491,
+    "lng": 139.7898,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "22:00",
+    "aliases": [
+      "teamLab",
+      "teamLab Planets"
+    ],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2128,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-001.jpg",
+    "child_price": {
+      "amount": 840,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-002",
+    "name": "Tokyo Disneyland",
+    "name_ja": "東京ディズニーランド",
+    "city": "Tokyo",
+    "category": "THEME_PARK",
+    "lat": 35.6329,
+    "lng": 139.8804,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [
+      "Disneyland"
+    ],
+    "visit_minutes": 480,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 5264,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-002.jpg",
+    "child_price": {
+      "amount": 3136,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-12"
+    ]
+  },
+  {
+    "attraction_id": "ATT-TYO-003",
+    "name": "Tokyo Toy Museum",
+    "name_ja": "東京おもちゃ美術館",
+    "city": "Tokyo",
+    "category": "MUSEUM",
+    "lat": 35.6876,
+    "lng": 139.7208,
+    "open_days": [
+      "FRI",
+      "SAT",
+      "SUN",
+      "MON",
+      "TUE",
+      "WED"
+    ],
+    "open_from": "10:00",
+    "open_until": "16:00",
+    "aliases": [
+      "Toy Museum"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 616,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-003.jpg",
+    "child_price": {
+      "amount": 448,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-004",
+    "name": "Senso-ji",
+    "name_ja": "浅草寺",
+    "city": "Tokyo",
+    "category": "TEMPLE",
+    "lat": 35.7148,
+    "lng": 139.7967,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "17:00",
+    "aliases": [
+      "Sensoji Temple",
+      "Asakusa Temple"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-004.jpg"
+  },
+  {
+    "attraction_id": "ATT-TYO-005",
+    "name": "Tokyo National Museum",
+    "name_ja": "東京国立博物館",
+    "city": "Tokyo",
+    "category": "MUSEUM",
+    "lat": 35.7188,
+    "lng": 139.7765,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "17:00",
+    "aliases": [
+      "Tohaku"
+    ],
+    "visit_minutes": 120,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 560,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-005.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-006",
+    "name": "Edo Craft Museum",
+    "name_ja": "江戸工芸館",
+    "city": "Tokyo",
+    "category": "MUSEUM",
+    "lat": 35.7228,
+    "lng": 139.796,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 448,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-006.jpg",
+    "child_price": {
+      "amount": 224,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-10",
+      "2027-04-11",
+      "2027-04-12",
+      "2027-04-13",
+      "2027-04-14",
+      "2027-04-15",
+      "2027-04-16",
+      "2027-04-17",
+      "2027-04-18",
+      "2027-04-19",
+      "2027-04-20"
+    ]
+  },
+  {
+    "attraction_id": "ATT-TYO-007",
+    "name": "Tokyo Skytree",
+    "name_ja": "東京スカイツリー",
+    "city": "Tokyo",
+    "category": "VIEWPOINT",
+    "lat": 35.7101,
+    "lng": 139.8107,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "21:00",
+    "aliases": [
+      "Skytree"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1176,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-007.jpg",
+    "child_price": {
+      "amount": 532,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-008",
+    "name": "Ueno Park",
+    "name_ja": "上野公園",
+    "city": "Tokyo",
+    "category": "PARK",
+    "lat": 35.7146,
+    "lng": 139.7732,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "05:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-TYO-009",
+    "name": "Ameyoko Market",
+    "name_ja": "アメ横",
+    "city": "Tokyo",
+    "category": "MARKET",
+    "lat": 35.7101,
+    "lng": 139.7745,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "20:00",
+    "aliases": [
+      "Ameya-Yokocho"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-TYO-010",
+    "name": "Meiji Jingu",
+    "name_ja": "明治神宮",
+    "city": "Tokyo",
+    "category": "SHRINE",
+    "lat": 35.6764,
+    "lng": 139.6993,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "17:00",
+    "aliases": [
+      "Meiji Shrine"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-010.jpg"
+  },
+  {
+    "attraction_id": "ATT-TYO-011",
+    "name": "Shibuya Crossing",
+    "name_ja": "渋谷スクランブル交差点",
+    "city": "Tokyo",
+    "category": "DISTRICT",
+    "lat": 35.6595,
+    "lng": 139.7005,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [
+      "Shibuya Scramble Crossing"
+    ],
+    "visit_minutes": 30,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-011.jpg"
+  },
+  {
+    "attraction_id": "ATT-TYO-012",
+    "name": "Tokyo Tower",
+    "name_ja": "東京タワー",
+    "city": "Tokyo",
+    "category": "VIEWPOINT",
+    "lat": 35.6586,
+    "lng": 139.7454,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 672,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-012.jpg",
+    "child_price": {
+      "amount": 392,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-013",
+    "name": "Tsukiji Outer Market",
+    "name_ja": "築地場外市場",
+    "city": "Tokyo",
+    "category": "MARKET",
+    "lat": 35.6665,
+    "lng": 139.7715,
+    "open_days": [
+      "MON",
+      "TUE",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "open_from": "06:00",
+    "open_until": "14:00",
+    "aliases": [
+      "Tsukiji Market"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-013.jpg"
+  },
+  {
+    "attraction_id": "ATT-TYO-014",
+    "name": "Shinjuku Gyoen",
+    "name_ja": "新宿御苑",
+    "city": "Tokyo",
+    "category": "PARK",
+    "lat": 35.6852,
+    "lng": 139.71,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:30",
+    "aliases": [
+      "Shinjuku Gyoen National Garden"
+    ],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 280,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-014.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-TYO-015",
+    "name": "Odaiba Seaside Park",
+    "name_ja": "お台場海浜公園",
+    "city": "Tokyo",
+    "category": "PARK",
+    "lat": 35.6298,
+    "lng": 139.7745,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [
+      "Odaiba Beach"
+    ],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-TYO-015.jpg"
+  },
+  {
+    "attraction_id": "ATT-DXB-001",
+    "name": "Burj Khalifa At the Top",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "VIEWPOINT",
+    "lat": 25.1972,
+    "lng": 55.2744,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 3870,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-001.jpg",
+    "child_price": {
+      "amount": 2954,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DXB-002",
+    "name": "Dubai Aquarium and Underwater Zoo",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "AQUARIUM",
+    "lat": 25.1975,
+    "lng": 55.279,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 3412,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-002.jpg",
+    "child_price": {
+      "amount": 2725,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DXB-003",
+    "name": "Dubai Frame",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "VIEWPOINT",
+    "lat": 25.2355,
+    "lng": 55.3003,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1145,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-003.jpg",
+    "child_price": {
+      "amount": 458,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DXB-004",
+    "name": "Museum of the Future",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "MUSEUM",
+    "lat": 25.2192,
+    "lng": 55.282,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "21:30",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 3412,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-004.jpg",
+    "closed_dates": [
+      "2027-04-14"
+    ]
+  },
+  {
+    "attraction_id": "ATT-DXB-005",
+    "name": "Al Fahidi Historical District",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "DISTRICT",
+    "lat": 25.2636,
+    "lng": 55.2972,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-005.jpg"
+  },
+  {
+    "attraction_id": "ATT-DXB-006",
+    "name": "Dubai Gold Souk",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "MARKET",
+    "lat": 25.27,
+    "lng": 55.2966,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-DXB-007",
+    "name": "Jumeirah Public Beach",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "BEACH",
+    "lat": 25.214,
+    "lng": 55.24,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-DXB-008",
+    "name": "Dubai Miracle Garden",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "PARK",
+    "lat": 25.06,
+    "lng": 55.244,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2176,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-008.jpg",
+    "child_price": {
+      "amount": 1832,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DXB-009",
+    "name": "Global Village",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "THEME_PARK",
+    "lat": 25.07,
+    "lng": 55.308,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "16:00",
+    "open_until": "23:30",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 572,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-009.jpg",
+    "child_price": {
+      "amount": 572,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DXB-010",
+    "name": "Etihad Museum",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "MUSEUM",
+    "lat": 25.239,
+    "lng": 55.254,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 572,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-010.jpg",
+    "child_price": {
+      "amount": 229,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DXB-011",
+    "name": "Ski Dubai",
+    "name_ja": null,
+    "city": "Dubai",
+    "category": "THEME_PARK",
+    "lat": 25.118,
+    "lng": 55.2,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 5725,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DXB-011.jpg",
+    "child_price": {
+      "amount": 5038,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-AUH-001",
+    "name": "Sheikh Zayed Grand Mosque",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "MOSQUE",
+    "lat": 24.4128,
+    "lng": 54.475,
+    "open_days": [
+      "SAT",
+      "SUN",
+      "MON",
+      "TUE",
+      "WED",
+      "THU"
+    ],
+    "open_from": "09:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-001.jpg"
+  },
+  {
+    "attraction_id": "ATT-AUH-002",
+    "name": "Louvre Abu Dhabi",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "MUSEUM",
+    "lat": 24.5337,
+    "lng": 54.3982,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "18:30",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1443,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-002.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-AUH-003",
+    "name": "Wahat Al Karama",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "MONUMENT",
+    "lat": 24.412,
+    "lng": 54.485,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-003.jpg"
+  },
+  {
+    "attraction_id": "ATT-AUH-004",
+    "name": "Qasr Al Watan",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "PALACE",
+    "lat": 24.4618,
+    "lng": 54.306,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1488,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-004.jpg",
+    "child_price": {
+      "amount": 687,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-AUH-005",
+    "name": "Corniche Beach",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "BEACH",
+    "lat": 24.479,
+    "lng": 54.34,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 229,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-005.jpg",
+    "child_price": {
+      "amount": 114,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-AUH-006",
+    "name": "Heritage Village",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "DISTRICT",
+    "lat": 24.478,
+    "lng": 54.333,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-006.jpg",
+    "closed_dates": [
+      "2027-04-12"
+    ]
+  },
+  {
+    "attraction_id": "ATT-AUH-007",
+    "name": "Eastern Mangroves Kayak Tour",
+    "name_ja": null,
+    "city": "Abu Dhabi",
+    "category": "NATURE",
+    "lat": 24.454,
+    "lng": 54.412,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 3435,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-AUH-007.jpg",
+    "child_price": {
+      "amount": 2290,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-BKK-001",
+    "name": "Grand Palace",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "PALACE",
+    "lat": 13.75,
+    "lng": 100.4913,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "15:30",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 1300,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-001.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-BKK-002",
+    "name": "Wat Pho",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "TEMPLE",
+    "lat": 13.7465,
+    "lng": 100.493,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 650,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-002.jpg",
+    "closed_dates": [
+      "2027-04-03",
+      "2027-04-13"
+    ]
+  },
+  {
+    "attraction_id": "ATT-BKK-003",
+    "name": "Wat Arun",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "TEMPLE",
+    "lat": 13.7437,
+    "lng": 100.4889,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 330,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-003.jpg"
+  },
+  {
+    "attraction_id": "ATT-BKK-004",
+    "name": "Chatuchak Weekend Market",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "MARKET",
+    "lat": 13.7999,
+    "lng": 100.5502,
+    "open_days": [
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-004.jpg",
+    "closed_dates": [
+      "2027-04-05"
+    ]
+  },
+  {
+    "attraction_id": "ATT-BKK-005",
+    "name": "Jim Thompson House",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "MUSEUM",
+    "lat": 13.7492,
+    "lng": 100.5284,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 520,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-005.jpg",
+    "child_price": {
+      "amount": 260,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-BKK-006",
+    "name": "Lumphini Park",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "PARK",
+    "lat": 13.7314,
+    "lng": 100.5414,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "05:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-BKK-007",
+    "name": "Chao Phraya Sunset Cruise",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "VIEWPOINT",
+    "lat": 13.7236,
+    "lng": 100.5136,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "17:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2900,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-007.jpg",
+    "child_price": {
+      "amount": 1800,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-BKK-008",
+    "name": "Bangkok National Museum",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "MUSEUM",
+    "lat": 13.7578,
+    "lng": 100.4924,
+    "open_days": [
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 250,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-008.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-BKK-009",
+    "name": "SEA LIFE Bangkok Ocean World",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "AQUARIUM",
+    "lat": 13.7465,
+    "lng": 100.5349,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1900,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-009.jpg",
+    "child_price": {
+      "amount": 1400,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-BKK-010",
+    "name": "Asiatique The Riverfront",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "MARKET",
+    "lat": 13.7041,
+    "lng": 100.5039,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "16:00",
+    "open_until": "23:30",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-010.jpg"
+  },
+  {
+    "attraction_id": "ATT-BKK-011",
+    "name": "Erawan Shrine",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "SHRINE",
+    "lat": 13.7444,
+    "lng": 100.5403,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 30,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-011.jpg"
+  },
+  {
+    "attraction_id": "ATT-BKK-012",
+    "name": "Golden Mount at Wat Saket",
+    "name_ja": null,
+    "city": "Bangkok",
+    "category": "VIEWPOINT",
+    "lat": 13.7536,
+    "lng": 100.5066,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:30",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": false,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-BKK-012.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-001",
+    "name": "Big Buddha Phuket",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "MONUMENT",
+    "lat": 7.8278,
+    "lng": 98.3139,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-001.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-002",
+    "name": "Wat Chalong",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "TEMPLE",
+    "lat": 7.8461,
+    "lng": 98.3374,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-002.jpg",
+    "closed_dates": [
+      "2027-04-18",
+      "2027-04-19"
+    ]
+  },
+  {
+    "attraction_id": "ATT-HKT-003",
+    "name": "Old Phuket Town Walk",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "DISTRICT",
+    "lat": 7.8847,
+    "lng": 98.3881,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-003.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-004",
+    "name": "Phi Phi Islands Day Trip",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "NATURE",
+    "lat": 7.7407,
+    "lng": 98.7784,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 480,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 4800,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-004.jpg",
+    "child_price": {
+      "amount": 3200,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-HKT-005",
+    "name": "Promthep Cape Sunset Point",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "VIEWPOINT",
+    "lat": 7.7619,
+    "lng": 98.3053,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "16:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-005.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-006",
+    "name": "Patong Beach",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "BEACH",
+    "lat": 7.8961,
+    "lng": 98.2965,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-007",
+    "name": "Phuket Aquarium",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "AQUARIUM",
+    "lat": 7.8007,
+    "lng": 98.4021,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "16:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 600,
+      "currency": "INR"
+    },
+    "image": null,
+    "child_price": {
+      "amount": 300,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-HKT-008",
+    "name": "Kata Beach",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "BEACH",
+    "lat": 7.8208,
+    "lng": 98.2978,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-009",
+    "name": "Sirinat National Park",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "NATURE",
+    "lat": 8.1,
+    "lng": 98.2999,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 330,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-009.jpg",
+    "child_price": {
+      "amount": 160,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-04",
+      "2027-04-06"
+    ]
+  },
+  {
+    "attraction_id": "ATT-HKT-010",
+    "name": "Naka Weekend Market",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "MARKET",
+    "lat": 7.8704,
+    "lng": 98.3719,
+    "open_days": [
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "16:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-010.jpg"
+  },
+  {
+    "attraction_id": "ATT-HKT-011",
+    "name": "Thai Cooking Class",
+    "name_ja": null,
+    "city": "Phuket",
+    "category": "MUSEUM",
+    "lat": 7.8885,
+    "lng": 98.3893,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "open_from": "09:00",
+    "open_until": "13:00",
+    "aliases": [],
+    "visit_minutes": 240,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2800,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HKT-011.jpg",
+    "child_price": {
+      "amount": 1900,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-CNX-001",
+    "name": "Wat Phra That Doi Suthep",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "TEMPLE",
+    "lat": 18.8049,
+    "lng": 98.9215,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 270,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-001.jpg",
+    "child_price": {
+      "amount": 130,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-CNX-002",
+    "name": "Wat Phra Singh",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "TEMPLE",
+    "lat": 18.7881,
+    "lng": 98.9822,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-CNX-003",
+    "name": "Old City Walk",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "DISTRICT",
+    "lat": 18.7883,
+    "lng": 98.9853,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-003.jpg",
+    "closed_dates": [
+      "2027-04-03",
+      "2027-04-18"
+    ]
+  },
+  {
+    "attraction_id": "ATT-CNX-004",
+    "name": "Sunday Walking Street",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "MARKET",
+    "lat": 18.7878,
+    "lng": 98.9887,
+    "open_days": [
+      "SUN"
+    ],
+    "open_from": "16:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-004.jpg"
+  },
+  {
+    "attraction_id": "ATT-CNX-005",
+    "name": "Elephant Nature Park",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "NATURE",
+    "lat": 19.0,
+    "lng": 98.9667,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 360,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 5600,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-005.jpg",
+    "child_price": {
+      "amount": 2800,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-CNX-006",
+    "name": "Chiang Mai Night Bazaar",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "MARKET",
+    "lat": 18.7871,
+    "lng": 99.0003,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "17:00",
+    "open_until": "23:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-006.jpg",
+    "closed_dates": [
+      "2027-04-02"
+    ]
+  },
+  {
+    "attraction_id": "ATT-CNX-007",
+    "name": "Doi Inthanon National Park",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "NATURE",
+    "lat": 18.5858,
+    "lng": 98.4868,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 480,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 650,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-007.jpg",
+    "child_price": {
+      "amount": 330,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-CNX-008",
+    "name": "Wat Chedi Luang",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "TEMPLE",
+    "lat": 18.7869,
+    "lng": 98.9867,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-008.jpg",
+    "closed_dates": [
+      "2027-04-01"
+    ]
+  },
+  {
+    "attraction_id": "ATT-CNX-009",
+    "name": "Three Kings Monument",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "MONUMENT",
+    "lat": 18.7903,
+    "lng": 98.9919,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 30,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-CNX-010",
+    "name": "Chiang Mai Zoo",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "PARK",
+    "lat": 18.8,
+    "lng": 98.9494,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 600,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-010.jpg",
+    "child_price": {
+      "amount": 300,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-CNX-011",
+    "name": "Lanna Folklife Museum",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "MUSEUM",
+    "lat": 18.7889,
+    "lng": 98.9871,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 330,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-011.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-CNX-012",
+    "name": "Bua Thong Sticky Waterfalls",
+    "name_ja": null,
+    "city": "Chiang Mai",
+    "category": "NATURE",
+    "lat": 19.0214,
+    "lng": 98.9456,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-CNX-012.jpg"
+  },
+  {
+    "attraction_id": "ATT-SIN-001",
+    "name": "Gardens by the Bay",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "PARK",
+    "lat": 1.2816,
+    "lng": 103.8636,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2200,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-001.jpg",
+    "child_price": {
+      "amount": 1500,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-002",
+    "name": "Marina Bay Sands SkyPark",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "VIEWPOINT",
+    "lat": 1.2834,
+    "lng": 103.8607,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "11:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2100,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-002.jpg",
+    "child_price": {
+      "amount": 1700,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-003",
+    "name": "Singapore Zoo",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "PARK",
+    "lat": 1.4043,
+    "lng": 103.793,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 240,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2700,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-003.jpg",
+    "child_price": {
+      "amount": 1750,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-004",
+    "name": "Night Safari",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "NATURE",
+    "lat": 1.4025,
+    "lng": 103.7895,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "19:30",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 3100,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-004.jpg",
+    "child_price": {
+      "amount": 2100,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-005",
+    "name": "Universal Studios Singapore",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "THEME_PARK",
+    "lat": 1.254,
+    "lng": 103.8238,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 480,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 6500,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-005.jpg",
+    "child_price": {
+      "amount": 4900,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-006",
+    "name": "S.E.A. Aquarium",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "AQUARIUM",
+    "lat": 1.2582,
+    "lng": 103.8203,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 3000,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-006.jpg",
+    "child_price": {
+      "amount": 2200,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-007",
+    "name": "Singapore Botanic Gardens",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "PARK",
+    "lat": 1.3138,
+    "lng": 103.8159,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "05:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-007.jpg",
+    "closed_dates": [
+      "2027-04-03",
+      "2027-04-13"
+    ]
+  },
+  {
+    "attraction_id": "ATT-SIN-008",
+    "name": "Merlion Park",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "MONUMENT",
+    "lat": 1.2868,
+    "lng": 103.8545,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 30,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-SIN-009",
+    "name": "Chinatown Complex Market",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "MARKET",
+    "lat": 1.2822,
+    "lng": 103.8436,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-SIN-010",
+    "name": "National Gallery Singapore",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "MUSEUM",
+    "lat": 1.2903,
+    "lng": 103.8515,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1600,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-010.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-011",
+    "name": "ArtScience Museum",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "MUSEUM",
+    "lat": 1.2863,
+    "lng": 103.8593,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 2400,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-011.jpg",
+    "child_price": {
+      "amount": 1700,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SIN-012",
+    "name": "Sultan Mosque",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "MOSQUE",
+    "lat": 1.3022,
+    "lng": 103.8587,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-012.jpg"
+  },
+  {
+    "attraction_id": "ATT-SIN-013",
+    "name": "Buddha Tooth Relic Temple",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "TEMPLE",
+    "lat": 1.2815,
+    "lng": 103.8444,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-013.jpg",
+    "closed_dates": [
+      "2027-04-08"
+    ]
+  },
+  {
+    "attraction_id": "ATT-SIN-014",
+    "name": "Siloso Beach Sentosa",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "BEACH",
+    "lat": 1.2563,
+    "lng": 103.8118,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-014.jpg",
+    "closed_dates": [
+      "2027-04-02",
+      "2027-04-11"
+    ]
+  },
+  {
+    "attraction_id": "ATT-SIN-015",
+    "name": "Little India Arcade",
+    "name_ja": null,
+    "city": "Singapore",
+    "category": "DISTRICT",
+    "lat": 1.3067,
+    "lng": 103.8512,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SIN-015.jpg"
+  },
+  {
+    "attraction_id": "ATT-KUL-001",
+    "name": "Petronas Twin Towers Observation Deck",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "VIEWPOINT",
+    "lat": 3.1579,
+    "lng": 101.7116,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1900,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-001.jpg",
+    "child_price": {
+      "amount": 1100,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-16"
+    ]
+  },
+  {
+    "attraction_id": "ATT-KUL-002",
+    "name": "Batu Caves",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "TEMPLE",
+    "lat": 3.2379,
+    "lng": 101.684,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-002.jpg",
+    "closed_dates": [
+      "2027-04-17"
+    ]
+  },
+  {
+    "attraction_id": "ATT-KUL-003",
+    "name": "KL Tower",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "VIEWPOINT",
+    "lat": 3.1528,
+    "lng": 101.7036,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1200,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-003.jpg",
+    "child_price": {
+      "amount": 700,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KUL-004",
+    "name": "Central Market",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "MARKET",
+    "lat": 3.145,
+    "lng": 101.6958,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-004.jpg",
+    "closed_dates": [
+      "2027-04-12",
+      "2027-04-20"
+    ]
+  },
+  {
+    "attraction_id": "ATT-KUL-005",
+    "name": "Jalan Alor Food Street",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "MARKET",
+    "lat": 3.1459,
+    "lng": 101.7078,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "17:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-005.jpg"
+  },
+  {
+    "attraction_id": "ATT-KUL-006",
+    "name": "National Mosque",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "MOSQUE",
+    "lat": 3.1423,
+    "lng": 101.6917,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-KUL-007",
+    "name": "Islamic Arts Museum Malaysia",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "MUSEUM",
+    "lat": 3.1426,
+    "lng": 101.6914,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 700,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-007.jpg",
+    "child_price": {
+      "amount": 350,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KUL-008",
+    "name": "Perdana Botanical Garden",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "PARK",
+    "lat": 3.1428,
+    "lng": 101.6866,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-KUL-009",
+    "name": "KL Bird Park",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "NATURE",
+    "lat": 3.1431,
+    "lng": 101.6881,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1050,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-009.jpg",
+    "child_price": {
+      "amount": 650,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-05",
+      "2027-04-15"
+    ]
+  },
+  {
+    "attraction_id": "ATT-KUL-010",
+    "name": "Aquaria KLCC",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "AQUARIUM",
+    "lat": 3.1537,
+    "lng": 101.7127,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1100,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-010.jpg",
+    "child_price": {
+      "amount": 800,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-KUL-011",
+    "name": "Merdeka Square",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "MONUMENT",
+    "lat": 3.1478,
+    "lng": 101.6939,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-011.jpg"
+  },
+  {
+    "attraction_id": "ATT-KUL-012",
+    "name": "Thean Hou Temple",
+    "name_ja": null,
+    "city": "Kuala Lumpur",
+    "category": "TEMPLE",
+    "lat": 3.1197,
+    "lng": 101.6869,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-KUL-012.jpg"
+  },
+  {
+    "attraction_id": "ATT-PEN-001",
+    "name": "George Town Street Art Walk",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "DISTRICT",
+    "lat": 5.4141,
+    "lng": 100.3379,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-001.jpg",
+    "closed_dates": [
+      "2027-04-15"
+    ]
+  },
+  {
+    "attraction_id": "ATT-PEN-002",
+    "name": "Kek Lok Si Temple",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "TEMPLE",
+    "lat": 5.3989,
+    "lng": 100.2733,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "17:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-PEN-003",
+    "name": "Penang Hill Funicular",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "VIEWPOINT",
+    "lat": 5.4256,
+    "lng": 100.2693,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:30",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 250,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-003.jpg",
+    "child_price": {
+      "amount": 120,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-PEN-004",
+    "name": "Khoo Kongsi Clan House",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "MUSEUM",
+    "lat": 5.4145,
+    "lng": 100.3367,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 330,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-004.jpg",
+    "child_price": {
+      "amount": 160,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-PEN-005",
+    "name": "Fort Cornwallis",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "CASTLE",
+    "lat": 5.4204,
+    "lng": 100.3436,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-005.jpg",
+    "child_price": {
+      "amount": 90,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-PEN-006",
+    "name": "Batu Ferringhi Night Market",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "MARKET",
+    "lat": 5.4741,
+    "lng": 100.2443,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "18:00",
+    "open_until": "23:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-PEN-007",
+    "name": "Penang Botanic Gardens",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "PARK",
+    "lat": 5.4382,
+    "lng": 100.2897,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "05:00",
+    "open_until": "20:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-PEN-008",
+    "name": "Entopia Butterfly Farm",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "NATURE",
+    "lat": 5.4592,
+    "lng": 100.2308,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1050,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-008.jpg",
+    "child_price": {
+      "amount": 700,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-PEN-009",
+    "name": "Chew Jetty",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "DISTRICT",
+    "lat": 5.4136,
+    "lng": 100.3402,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-PEN-010",
+    "name": "Pinang Peranakan Mansion",
+    "name_ja": null,
+    "city": "Penang",
+    "category": "MUSEUM",
+    "lat": 5.4175,
+    "lng": 100.3358,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 380,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-PEN-010.jpg",
+    "child_price": {
+      "amount": 190,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-LGK-001",
+    "name": "Langkawi Sky Bridge",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "VIEWPOINT",
+    "lat": 6.3866,
+    "lng": 99.6643,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 1100,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-001.jpg",
+    "child_price": {
+      "amount": 700,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-LGK-002",
+    "name": "Pantai Cenang Beach",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "BEACH",
+    "lat": 6.2925,
+    "lng": 99.7273,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-LGK-003",
+    "name": "Langkawi Cable Car",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "VIEWPOINT",
+    "lat": 6.3849,
+    "lng": 99.6684,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "18:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 950,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-003.jpg",
+    "child_price": {
+      "amount": 650,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-LGK-004",
+    "name": "Eagle Square",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "MONUMENT",
+    "lat": 6.3159,
+    "lng": 99.8575,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 30,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-004.jpg"
+  },
+  {
+    "attraction_id": "ATT-LGK-005",
+    "name": "Underwater World Langkawi",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "AQUARIUM",
+    "lat": 6.2967,
+    "lng": 99.7272,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 650,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-005.jpg",
+    "child_price": {
+      "amount": 420,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-LGK-006",
+    "name": "Kilim Karst Mangrove Tour",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "NATURE",
+    "lat": 6.4,
+    "lng": 99.8667,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 240,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 1800,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-006.jpg",
+    "child_price": {
+      "amount": 1200,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-LGK-007",
+    "name": "Telaga Tujuh Waterfalls",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "NATURE",
+    "lat": 6.3917,
+    "lng": 99.6697,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-LGK-008",
+    "name": "Oriental Village",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "MARKET",
+    "lat": 6.3849,
+    "lng": 99.6706,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-LGK-009",
+    "name": "Pantai Tengah Beach",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "BEACH",
+    "lat": 6.2822,
+    "lng": 99.7297,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-LGK-010",
+    "name": "Laman Padi Rice Museum",
+    "name_ja": null,
+    "city": "Langkawi",
+    "category": "MUSEUM",
+    "lat": 6.3,
+    "lng": 99.7167,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-LGK-010.jpg",
+    "child_price": {
+      "amount": 90,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-001",
+    "name": "Uluwatu Temple",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "TEMPLE",
+    "lat": -8.8291,
+    "lng": 115.0849,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 450,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-001.jpg",
+    "child_price": {
+      "amount": 230,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-002",
+    "name": "Tanah Lot Temple",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "TEMPLE",
+    "lat": -8.6212,
+    "lng": 115.0868,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 340,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-002.jpg",
+    "child_price": {
+      "amount": 170,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-003",
+    "name": "Sacred Monkey Forest Sanctuary",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "NATURE",
+    "lat": -8.5189,
+    "lng": 115.2588,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 440,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-003.jpg",
+    "child_price": {
+      "amount": 290,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-004",
+    "name": "Tegallalang Rice Terrace",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "NATURE",
+    "lat": -8.4312,
+    "lng": 115.2793,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-004.jpg"
+  },
+  {
+    "attraction_id": "ATT-DPS-005",
+    "name": "Ubud Royal Palace",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "PALACE",
+    "lat": -8.5069,
+    "lng": 115.2625,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-005.jpg",
+    "closed_dates": [
+      "2027-04-10"
+    ]
+  },
+  {
+    "attraction_id": "ATT-DPS-006",
+    "name": "Ubud Art Market",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "MARKET",
+    "lat": -8.5072,
+    "lng": 115.2622,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-DPS-007",
+    "name": "Kuta Beach",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "BEACH",
+    "lat": -8.7184,
+    "lng": 115.1686,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-DPS-008",
+    "name": "Tirta Empul Temple",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "TEMPLE",
+    "lat": -8.4153,
+    "lng": 115.3153,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 270,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-008.jpg",
+    "child_price": {
+      "amount": 140,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-009",
+    "name": "Garuda Wisnu Kencana Cultural Park",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "PARK",
+    "lat": -8.8103,
+    "lng": 115.1672,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 940,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-009.jpg",
+    "child_price": {
+      "amount": 640,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-010",
+    "name": "Bali Museum",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "MUSEUM",
+    "lat": -8.6559,
+    "lng": 115.2166,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-010.jpg",
+    "child_price": {
+      "amount": 100,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DPS-011",
+    "name": "Jimbaran Bay Seafood Beach",
+    "name_ja": null,
+    "city": "Bali",
+    "category": "BEACH",
+    "lat": -8.7845,
+    "lng": 115.1625,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "16:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DPS-011.jpg",
+    "closed_dates": [
+      "2027-04-06"
+    ]
+  },
+  {
+    "attraction_id": "ATT-JKT-001",
+    "name": "National Monument (Monas)",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "MONUMENT",
+    "lat": -6.1754,
+    "lng": 106.8272,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-001.jpg",
+    "child_price": {
+      "amount": 60,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JKT-002",
+    "name": "Kota Tua Old Town",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "DISTRICT",
+    "lat": -6.1352,
+    "lng": 106.8133,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-JKT-003",
+    "name": "Jakarta History Museum",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "MUSEUM",
+    "lat": -6.1352,
+    "lng": 106.8133,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 60,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-003.jpg",
+    "child_price": {
+      "amount": 30,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JKT-004",
+    "name": "Istiqlal Mosque",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "MOSQUE",
+    "lat": -6.1702,
+    "lng": 106.8312,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-004.jpg",
+    "closed_dates": [
+      "2027-04-14",
+      "2027-04-15"
+    ]
+  },
+  {
+    "attraction_id": "ATT-JKT-005",
+    "name": "Ancol Dreamland",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "THEME_PARK",
+    "lat": -6.1255,
+    "lng": 106.8426,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 360,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1100,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-005.jpg",
+    "child_price": {
+      "amount": 800,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JKT-006",
+    "name": "Taman Mini Indonesia Indah",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "PARK",
+    "lat": -6.3025,
+    "lng": 106.8951,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 240,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 120,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-006.jpg",
+    "child_price": {
+      "amount": 60,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JKT-007",
+    "name": "Sunda Kelapa Harbour",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "DISTRICT",
+    "lat": -6.1217,
+    "lng": 106.8078,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 40,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-007.jpg",
+    "closed_dates": [
+      "2027-04-17"
+    ]
+  },
+  {
+    "attraction_id": "ATT-JKT-008",
+    "name": "Ragunan Zoo",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "PARK",
+    "lat": -6.3126,
+    "lng": 106.82,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 40,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-008.jpg",
+    "child_price": {
+      "amount": 20,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JKT-009",
+    "name": "National Museum of Indonesia",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "MUSEUM",
+    "lat": -6.1763,
+    "lng": 106.8219,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 40,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-009.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JKT-010",
+    "name": "Grand Indonesia Skyline Deck",
+    "name_ja": null,
+    "city": "Jakarta",
+    "category": "VIEWPOINT",
+    "lat": -6.1953,
+    "lng": 106.8199,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "10:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 500,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JKT-010.jpg",
+    "child_price": {
+      "amount": 300,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-001",
+    "name": "Borobudur Temple",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "TEMPLE",
+    "lat": -7.6079,
+    "lng": 110.2038,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:30",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 1900,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-001.jpg",
+    "child_price": {
+      "amount": 950,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-002",
+    "name": "Prambanan Temple",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "TEMPLE",
+    "lat": -7.752,
+    "lng": 110.4914,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:30",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1600,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-002.jpg",
+    "child_price": {
+      "amount": 800,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-003",
+    "name": "Kraton Yogyakarta Palace",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "PALACE",
+    "lat": -7.8052,
+    "lng": 110.3642,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "14:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-003.jpg",
+    "child_price": {
+      "amount": 100,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-004",
+    "name": "Taman Sari Water Castle",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "CASTLE",
+    "lat": -7.81,
+    "lng": 110.3594,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "15:30",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 100,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-004.jpg",
+    "closed_dates": [
+      "2027-04-07",
+      "2027-04-19"
+    ]
+  },
+  {
+    "attraction_id": "ATT-JOG-005",
+    "name": "Malioboro Street",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "MARKET",
+    "lat": -7.7928,
+    "lng": 110.3656,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-005.jpg",
+    "closed_dates": [
+      "2027-04-01",
+      "2027-04-17"
+    ]
+  },
+  {
+    "attraction_id": "ATT-JOG-006",
+    "name": "Sonobudoyo Museum",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "MUSEUM",
+    "lat": -7.8003,
+    "lng": 110.3653,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 40,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-006.jpg",
+    "child_price": {
+      "amount": 20,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-007",
+    "name": "Mount Merapi Sunrise Jeep Tour",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "NATURE",
+    "lat": -7.5407,
+    "lng": 110.4457,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "05:00",
+    "open_until": "11:00",
+    "aliases": [],
+    "visit_minutes": 240,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 2800,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-007.jpg",
+    "child_price": {
+      "amount": 2100,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-008",
+    "name": "Ratu Boko Sunset Plateau",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "VIEWPOINT",
+    "lat": -7.7704,
+    "lng": 110.4888,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 560,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-008.jpg",
+    "child_price": {
+      "amount": 280,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-JOG-009",
+    "name": "Parangtritis Beach",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "BEACH",
+    "lat": -8.0256,
+    "lng": 110.3317,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-JOG-010",
+    "name": "Beringharjo Market",
+    "name_ja": null,
+    "city": "Yogyakarta",
+    "category": "MARKET",
+    "lat": -7.7986,
+    "lng": 110.3656,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-JOG-010.jpg"
+  },
+  {
+    "attraction_id": "ATT-HAN-001",
+    "name": "Hoan Kiem Lake",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "PARK",
+    "lat": 21.0288,
+    "lng": 105.8523,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-001.jpg"
+  },
+  {
+    "attraction_id": "ATT-HAN-002",
+    "name": "Temple of Literature",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "TEMPLE",
+    "lat": 21.0277,
+    "lng": 105.8355,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-002.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-HAN-003",
+    "name": "Ho Chi Minh Mausoleum",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "MONUMENT",
+    "lat": 21.0368,
+    "lng": 105.8346,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:30",
+    "open_until": "10:30",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-003.jpg",
+    "closed_dates": [
+      "2027-04-14",
+      "2027-04-16"
+    ]
+  },
+  {
+    "attraction_id": "ATT-HAN-004",
+    "name": "Old Quarter Walking Tour",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "DISTRICT",
+    "lat": 21.0345,
+    "lng": 105.8501,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-004.jpg",
+    "closed_dates": [
+      "2027-04-06"
+    ]
+  },
+  {
+    "attraction_id": "ATT-HAN-005",
+    "name": "Hoa Lo Prison Museum",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "MUSEUM",
+    "lat": 21.0254,
+    "lng": 105.8468,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-005.jpg",
+    "child_price": {
+      "amount": 60,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-HAN-006",
+    "name": "Vietnam Museum of Ethnology",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "MUSEUM",
+    "lat": 21.0399,
+    "lng": 105.7983,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:30",
+    "open_until": "17:30",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-006.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-HAN-007",
+    "name": "Tran Quoc Pagoda",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "TEMPLE",
+    "lat": 21.0482,
+    "lng": 105.8365,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-007.jpg",
+    "closed_dates": [
+      "2027-04-15",
+      "2027-04-16"
+    ]
+  },
+  {
+    "attraction_id": "ATT-HAN-008",
+    "name": "Thang Long Water Puppet Theatre",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "MUSEUM",
+    "lat": 21.0309,
+    "lng": 105.8523,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "17:00",
+    "open_until": "21:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 650,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-008.jpg",
+    "child_price": {
+      "amount": 450,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-HAN-009",
+    "name": "Dong Xuan Market",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "MARKET",
+    "lat": 21.0384,
+    "lng": 105.8497,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-009.jpg"
+  },
+  {
+    "attraction_id": "ATT-HAN-010",
+    "name": "Long Bien Bridge",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "MONUMENT",
+    "lat": 21.0442,
+    "lng": 105.8587,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 45,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-010.jpg"
+  },
+  {
+    "attraction_id": "ATT-HAN-011",
+    "name": "Imperial Citadel of Thang Long",
+    "name_ja": null,
+    "city": "Hanoi",
+    "category": "CASTLE",
+    "lat": 21.0371,
+    "lng": 105.8403,
+    "open_days": [
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 280,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-HAN-011.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DAD-001",
+    "name": "Marble Mountains",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "NATURE",
+    "lat": 16.0036,
+    "lng": 108.2638,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "17:30",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 330,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-001.jpg",
+    "child_price": {
+      "amount": 160,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DAD-002",
+    "name": "Dragon Bridge",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "MONUMENT",
+    "lat": 16.0612,
+    "lng": 108.2279,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-DAD-003",
+    "name": "Ba Na Hills and Golden Bridge",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "THEME_PARK",
+    "lat": 15.9977,
+    "lng": 107.9886,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 360,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 3800,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-003.jpg",
+    "child_price": {
+      "amount": 3100,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DAD-004",
+    "name": "My Khe Beach",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "BEACH",
+    "lat": 16.0544,
+    "lng": 108.2478,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "00:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 150,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-004.jpg"
+  },
+  {
+    "attraction_id": "ATT-DAD-005",
+    "name": "Linh Ung Pagoda and Lady Buddha",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "TEMPLE",
+    "lat": 16.1006,
+    "lng": 108.2778,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-005.jpg"
+  },
+  {
+    "attraction_id": "ATT-DAD-006",
+    "name": "Museum of Cham Sculpture",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "MUSEUM",
+    "lat": 16.0603,
+    "lng": 108.2237,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-006.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DAD-007",
+    "name": "Han Market",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "MARKET",
+    "lat": 16.0687,
+    "lng": 108.2243,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-007.jpg",
+    "closed_dates": [
+      "2027-04-13",
+      "2027-04-18"
+    ]
+  },
+  {
+    "attraction_id": "ATT-DAD-008",
+    "name": "Son Tra Peninsula Viewpoint",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "VIEWPOINT",
+    "lat": 16.1203,
+    "lng": 108.2916,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-008.jpg"
+  },
+  {
+    "attraction_id": "ATT-DAD-009",
+    "name": "Asia Park Sun Wheel",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "THEME_PARK",
+    "lat": 16.0397,
+    "lng": 108.2268,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "15:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 180,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 1250,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-DAD-009.jpg",
+    "child_price": {
+      "amount": 850,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-DAD-010",
+    "name": "Helio Night Market",
+    "name_ja": null,
+    "city": "Da Nang",
+    "category": "MARKET",
+    "lat": 16.0481,
+    "lng": 108.2174,
+    "open_days": [
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "17:00",
+    "open_until": "23:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": null
+  },
+  {
+    "attraction_id": "ATT-SGN-001",
+    "name": "War Remnants Museum",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "MUSEUM",
+    "lat": 10.7794,
+    "lng": 106.6922,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:30",
+    "open_until": "17:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-001.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SGN-002",
+    "name": "Saigon Central Post Office",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "MONUMENT",
+    "lat": 10.7798,
+    "lng": 106.6999,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 30,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-002.jpg"
+  },
+  {
+    "attraction_id": "ATT-SGN-003",
+    "name": "Ben Thanh Market",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "MARKET",
+    "lat": 10.7725,
+    "lng": 106.698,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "06:00",
+    "open_until": "19:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-003.jpg"
+  },
+  {
+    "attraction_id": "ATT-SGN-004",
+    "name": "Independence Palace",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "PALACE",
+    "lat": 10.777,
+    "lng": 106.6955,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "16:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 190,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-004.jpg",
+    "child_price": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-10",
+      "2027-04-12"
+    ]
+  },
+  {
+    "attraction_id": "ATT-SGN-005",
+    "name": "Cu Chi Tunnels Half-Day Tour",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "MUSEUM",
+    "lat": 11.1428,
+    "lng": 106.4617,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 300,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 1650,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-005.jpg",
+    "child_price": {
+      "amount": 1100,
+      "currency": "INR"
+    },
+    "closed_dates": [
+      "2027-04-13"
+    ]
+  },
+  {
+    "attraction_id": "ATT-SGN-006",
+    "name": "Jade Emperor Pagoda",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "TEMPLE",
+    "lat": 10.7918,
+    "lng": 106.6983,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "07:30",
+    "open_until": "18:00",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-006.jpg"
+  },
+  {
+    "attraction_id": "ATT-SGN-007",
+    "name": "Bui Vien Walking Street",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "DISTRICT",
+    "lat": 10.7677,
+    "lng": 106.6935,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "17:00",
+    "open_until": "24:00",
+    "aliases": [],
+    "visit_minutes": 120,
+    "child_friendly": false,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-007.jpg"
+  },
+  {
+    "attraction_id": "ATT-SGN-008",
+    "name": "Saigon Skydeck",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "VIEWPOINT",
+    "lat": 10.7717,
+    "lng": 106.7043,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "09:30",
+    "open_until": "21:30",
+    "aliases": [],
+    "visit_minutes": 60,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 950,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-008.jpg",
+    "child_price": {
+      "amount": 650,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SGN-009",
+    "name": "Mekong Delta Day Tour",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "NATURE",
+    "lat": 10.3604,
+    "lng": 106.3601,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT"
+    ],
+    "open_from": "08:00",
+    "open_until": "17:00",
+    "aliases": [],
+    "visit_minutes": 480,
+    "child_friendly": true,
+    "accessible": false,
+    "price_per_person": {
+      "amount": 2400,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-009.jpg",
+    "child_price": {
+      "amount": 1600,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SGN-010",
+    "name": "Ho Chi Minh City Museum",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "MUSEUM",
+    "lat": 10.7766,
+    "lng": 106.7013,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "08:00",
+    "open_until": "16:30",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 130,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-010.jpg",
+    "child_price": {
+      "amount": 60,
+      "currency": "INR"
+    }
+  },
+  {
+    "attraction_id": "ATT-SGN-011",
+    "name": "Saigon Central Park Walk",
+    "name_ja": null,
+    "city": "Ho Chi Minh City",
+    "category": "PARK",
+    "lat": 10.7869,
+    "lng": 106.7005,
+    "open_days": [
+      "MON",
+      "TUE",
+      "WED",
+      "THU",
+      "FRI",
+      "SAT",
+      "SUN"
+    ],
+    "open_from": "05:00",
+    "open_until": "22:00",
+    "aliases": [],
+    "visit_minutes": 90,
+    "child_friendly": true,
+    "accessible": true,
+    "price_per_person": {
+      "amount": 0,
+      "currency": "INR"
+    },
+    "image": "images/attractions/ATT-SGN-011.jpg"
+  }
+]

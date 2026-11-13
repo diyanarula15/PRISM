@@ -1,0 +1,228 @@
+/* Saved trips: the "Save trip" control and the "My saved trips" modal. Colours and spacing come from tokens.css only. */
+
+.saved-trips-dialog {
+  width: min(680px, 100%);
+  max-height: min(90vh, 880px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.saved-trips {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  min-width: 0;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+.saved-trips__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.saved-trips__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--step-2);
+  line-height: 1.2;
+}
+
+.saved-trips__status {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--ink-soft);
+  border-radius: 12px;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  line-height: 1.5;
+}
+
+.saved-trips__status p {
+  margin: 0;
+}
+
+.saved-trips__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+/* ── card ─────────────────────────────────────────────────────────────── */
+
+.saved-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  min-width: 0;
+  border: 1px solid var(--ink-hair);
+  border-radius: 12px;
+  background: var(--color-canvas);
+}
+
+.saved-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.saved-card__title {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.saved-card__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--weight-medium);
+  font-size: var(--step-1);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.saved-card__country {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.saved-card__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+.saved-card__facts div {
+  min-width: 0;
+}
+
+.saved-card__facts dt {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+}
+
+.saved-card__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-card__meta {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.saved-card__rename,
+.saved-card__confirm {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--ink-hair);
+}
+
+.saved-card__confirm p {
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+.saved-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-soft);
+  font-size: var(--step--1);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.saved-badge--booked {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+
+.saved-badge--planned {
+  color: var(--ink-muted);
+}
+
+/* ── save control (SaveTripButton) ────────────────────────────────────── */
+
+.saved-trip-state,
+.saved-trip-form {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.saved-trip-state__text {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.saved-trip-form__label {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.saved-trip-form__input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 8px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.saved-trip-form__input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.saved-trip-form__input[aria-invalid="true"] {
+  border-color: var(--color-accent);
+}
+
+.saved-trip-form__error {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+
+.saved-trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* ── buttons ──────────────────────────────────────────────────────────── */
+/* Visuals come from the shared .btn in features.css; only layout lives here. */
+
+@media (max-width: 480px) {
+  .saved-trips {
+    padding: var(--space-2);
+  }
+
+  .saved-trip-actions .saved-trip-btn {
+    flex: 1 1 auto;
+  }
+}
