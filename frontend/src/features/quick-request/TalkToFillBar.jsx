@@ -20,6 +20,7 @@ import { createSpeechController, isSpeechSupported } from '../../services/speech
 import { buildPrismHandoffUrl } from '../format.js';
 import { QUICK_FIELDS } from './applyableFields.js';
 import ClaraMedallion from './ClaraMedallion.jsx';
+import { exampleAnswer, nextQuestion } from './claraQuestions.js';
 
 // Symmetrical tapered cosine envelope for the 18-bar fine acoustic line spectrum
 const SPECTRUM_WEIGHTS = [
@@ -159,6 +160,9 @@ export default function TalkToFillBar({
   const voiceSettingsRef = useRef(voiceSettings);
   const flexibleDatesRef = useRef(false);
   const lastUiActionRef = useRef(null);
+  // The question on screen and any children whose ages are still owed: sent with each reply, so "5" is understood.
+  const askedFieldRef = useRef(null);
+  const pendingChildrenRef = useRef(null);
   const runLiveFillRef = useRef(null);
   const toggleMicRef = useRef(null);
   const mountedRef = useRef(true);
@@ -206,6 +210,8 @@ export default function TalkToFillBar({
         ...formRef.current,
         ...(flexibleDatesRef.current ? { flexible_dates: true } : {}),
         ...(lastUiActionRef.current ? { last_ui_action: lastUiActionRef.current } : {}),
+        ...(askedFieldRef.current ? { asked_field: askedFieldRef.current } : {}),
+        ...(pendingChildrenRef.current ? { pending_children: pendingChildrenRef.current } : {}),
       };
       const parsed = await parseQuickRequest(clean, {
         signal: abort.signal,
@@ -213,7 +219,12 @@ export default function TalkToFillBar({
         mode: 'live_fill',
       });
       if (!mountedRef.current || abort.signal.aborted) return;
-      setLastResult(parsed);
+      const asked = parsed.asked_field;
+      setLastResult({
+        ...parsed,
+        // what the asked field held when Clara asked; once it differs, the traveler has answered in the form
+        asked_value: asked && !(parsed.cleared_fields ?? []).includes(asked) ? (formRef.current[asked] ?? '') : '',
+      });
       const outcome = onLiveFill?.(parsed);
       const mergedStart = parsed.merged_fields?.start_date;
       if (parsed.action === 'RESET_FORM' || mergedStart) {
@@ -420,25 +431,22 @@ export default function TalkToFillBar({
       const nextForm = { ...form, [pick.field]: String(pick.value) };
       formRef.current = nextForm;
       if (pick.field === 'start_date') flexibleDatesRef.current = false;
-      const missingNow = QUICK_FIELDS.filter(([k]) => k !== 'child_ages' && nextForm[k] === '').map(([k]) => k);
       const canShowDates = Boolean(nextForm.departure && nextForm.country && nextForm.nights && nextForm.adults);
       const autoOpenFlex = Boolean(flexibleDatesRef.current && canShowDates && !nextForm.start_date && typeof onOpenFlexibleDates === 'function');
+      const next = nextQuestion(nextForm, { pendingChildren: pendingChildrenRef.current });
+      const missingNow = QUICK_FIELDS
+        .filter(([k]) => nextForm[k] === '' && (k !== 'child_ages' || pendingChildrenRef.current))
+        .map(([k]) => k);
       let reply = '';
       if (autoOpenFlex) {
         reply = `Lovely, ${pick.label} noted. Opening the flexible date prices for ${nextForm.country} right now so you can pick the best fare.`;
         onOpenFlexibleDates();
-      } else if (missingNow.length === 0) {
+      } else if (!next) {
         reply = "Everything is beautifully in place. Whenever you're ready, tap Find Holidays and I'll arrange the best options.";
-      } else if (missingNow.includes('start_date') && missingNow.length === 1 && canShowDates) {
+      } else if (next.field === 'start_date' && canShowDates) {
         reply = `Lovely, ${pick.label} noted. Do you have a first day in mind, or would you like me to show you the flexible date prices so you can pick the best fare?`;
-      } else if (missingNow[0] === 'departure') {
-        reply = `Lovely, ${pick.label} noted. Please, could you tell me which city you're planning to leave from?`;
-      } else if (missingNow[0] === 'start_date') {
-        reply = `Lovely, ${pick.label} noted. When would you like to arrive, or are you flexible with your dates?`;
-      } else if (missingNow[0] === 'budget') {
-        reply = `Lovely, ${pick.label} noted. And what total budget in rupees would you like me to stay comfortably within?`;
       } else {
-        reply = "Lovely, I've updated those details for you.";
+        reply = `Lovely, ${pick.label} noted. ${next.text}`;
       }
       const nextAction = autoOpenFlex
         ? 'OPEN_PRICE_LANDSCAPE'
@@ -449,8 +457,11 @@ export default function TalkToFillBar({
         concierge_reply: reply,
         next_prompt: reply,
         remaining_missing: missingNow,
+        issues: [],
         quick_picks: [],
         ui_action: nextAction,
+        asked_field: autoOpenFlex ? null : (next?.field ?? null),
+        asked_value: '',
       }));
       // Quick-pick clicks stay silent (user can press ▸ to hear Clara anytime).
     }
@@ -465,7 +476,9 @@ export default function TalkToFillBar({
     (issue) => issue.candidates?.length && issue.field && issue.field !== 'request',
   );
   const errorIssues = (lastResult?.issues ?? []).filter(
-    (issue) => issue.severity === 'error' && !issue.candidates?.length,
+    (issue) => issue.severity === 'error' && !issue.candidates?.length
+      // mid-conversation Clara's own line says what is still missing; the generic notice asks for everything again
+      && !(issue.code === 'UNSUPPORTED_INTENT' && hasAnyFilled),
   );
   const samples = hasAnyFilled && filledCount >= 3 ? FOLLOWUP_SAMPLES : EMPTY_SAMPLES;
   const liveMissingLabels = QUICK_FIELDS
@@ -475,15 +488,35 @@ export default function TalkToFillBar({
     (issue) => issue.severity === 'clarification' && issue.code !== 'MISSING_FIELD',
   );
 
-  const conciergeLine = !lastResult
-    ? GREETING
-    : hasBlockingClarification
-      ? (lastResult.concierge_reply || lastResult.next_prompt || '')
-      : liveMissingLabels.length === 0
-        ? (lastResult.concierge_reply && (lastResult.remaining_missing ?? []).filter((f) => f !== 'child_ages').length === 0
-          ? lastResult.concierge_reply
-          : 'All trip details filled. Review and choose Find Holidays.')
-        : (lastResult.concierge_reply || lastResult.next_prompt || `Still need: ${liveMissingLabels.slice(0, 3).join(', ')}.`);
+  // What Clara says now, and the field a short reply would answer. The live form wins over her last message.
+  const pendingChildren = form.child_ages === '' ? (lastResult?.pending_children ?? null) : null;
+  const liveNext = nextQuestion(form, { pendingChildren });
+  const startedOver = Boolean(lastResult && !hasAnyFilled
+    && Object.values(lastResult.merged_fields ?? {}).some((v) => v != null && v !== '' && !(Array.isArray(v) && !v.length)));
+  const answeredInForm = Boolean(lastResult?.asked_field && form[lastResult.asked_field] !== lastResult.asked_value);
+  let askedField = lastResult?.asked_field ?? null;
+  let conciergeLine;
+  if (!lastResult || startedOver) {
+    askedField = hasAnyFilled ? (liveNext?.field ?? null) : null;
+    conciergeLine = !hasAnyFilled
+      ? GREETING
+      : liveNext
+        ? `Hello, I have what you've filled in so far. ${liveNext.text}`
+        : "Hello, everything is filled in. Tap Find Holidays when you're ready, or tell me what to change.";
+  } else if (answeredInForm) {
+    askedField = liveNext?.field ?? null;
+    conciergeLine = liveNext ? `Lovely, I've noted that. ${liveNext.text}` : 'All trip details filled. Review and choose Find Holidays.';
+  } else if (hasBlockingClarification) {
+    conciergeLine = lastResult.concierge_reply || lastResult.next_prompt || '';
+  } else if (liveMissingLabels.length === 0) {
+    conciergeLine = lastResult.concierge_reply && (lastResult.remaining_missing ?? []).filter((f) => f !== 'child_ages').length === 0
+      ? lastResult.concierge_reply
+      : 'All trip details filled. Review and choose Find Holidays.';
+  } else {
+    conciergeLine = lastResult.concierge_reply || lastResult.next_prompt || `Still need: ${liveMissingLabels.slice(0, 3).join(', ')}.`;
+  }
+  askedFieldRef.current = askedField;
+  pendingChildrenRef.current = startedOver ? null : pendingChildren;
 
   const showFlexibleDateCta = Boolean(
     onOpenFlexibleDates
@@ -818,7 +851,7 @@ export default function TalkToFillBar({
                   isTranscribing
                     ? 'Transcribing speech…'
                     : hasAnyFilled
-                      ? 'Reply to Clara: "from Bengaluru", "flexible with dates", or "make it 5 nights"'
+                      ? `Reply to Clara, for example ${exampleAnswer(askedField) ?? '"make it 5 nights" or "budget 4 lakh"'}`
                       : 'Write naturally: "Japan for 6 nights with my family, under 3.5 lakh, flexible dates"'
                 }
                 onChange={(e) => { stopSpeaking(); setInput(e.target.value); setError(''); setLastHeard(''); }}

@@ -24,12 +24,13 @@ import AttractionDetails from './AttractionDetails.jsx';
 import HotelDetails from './HotelDetails.jsx';
 import PhotoCredits from './PhotoCredits.jsx';
 import DayTimeline from './DayTimeline.jsx';
+import ItineraryRipple from './ItineraryRipple.jsx';
 import ItineraryConcierge from './quick-request/ItineraryConcierge.jsx';
 import SaveTripButton from './saved-trips/SaveTripButton.jsx';
 import PackageOptions from './package-options/PackageOptions.jsx';
 import ConfirmHoliday from './reservations/ConfirmHoliday.jsx';
 import BookingConfirmation from './reservations/BookingConfirmation.jsx';
-import { formatDate, formatINR, formatTime, formatTravelers, humanize, plural, scrollToPlanner } from './format.js';
+import { formatDate, formatINR, formatSignedINR, formatTime, formatTravelers, humanize, plural, scrollToPlanner } from './format.js';
 const ExplorerAtlas = lazy(() => import('./atlas/ExplorerAtlas.jsx'));
 const PRICE_ROWS = [
   ['flights', 'Flights'],
@@ -280,13 +281,18 @@ function OvernightWaitNotice({ warnings, editable }) {
 }
 
 function Budget({ budget }) {
+  const ripple = useStore(bookingStore, (s) => s.itineraryRipple);
+  const delta = ripple?.started ? ripple.totalDelta : null;
   const share = Math.min(budget.total_inr / Math.max(budget.budget_inr, 1), 1);
   return (
     <section aria-labelledby="budget-title">
       <h3 className="eyebrow" id="budget-title">
         Total
       </h3>
-      <p className="budget__total">{formatINR(budget.total_inr)}</p>
+      <p className={`budget__total${delta ? ` is-rippling is-rippling--${ripple.id % 2}` : ''}`}>
+        {formatINR(budget.total_inr)}
+        {delta ? <span className="budget__delta">{formatSignedINR(delta)}</span> : null}
+      </p>
       <div className="meter" aria-hidden="true">
         <div className={`meter__fill${budget.within_budget ? '' : ' meter__fill--over'}`} style={{ width: `${share * 100}%` }} />
       </div>
@@ -405,6 +411,7 @@ function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
   return (
     <div className="pkg">
       <ChangeNotice />
+      <ItineraryRipple />
       <ChangeDrawer />
       <DelayRescue />
       <AttractionDetails />

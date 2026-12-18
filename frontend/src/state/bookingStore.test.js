@@ -262,3 +262,22 @@ describe('package navigation and pending requests', () => {
     expect(bookingStore.getState().alternatives).toMatchObject({ status: 'idle', data: null });
   });
 });
+
+describe('itinerary ripple', () => {
+  const pkg = (id, ...names) => ({
+    id, status: 'PLANNED', version: names.length, total_inr: names.length * 100,
+    days: [{ date: '2027-04-11', events: names.map((name) => ({ kind: 'ATTRACTION', item_id: name, catalog_id: name, name })) }],
+  });
+
+  it('ripples a newly chosen trip, but not one that is only reopened', async () => {
+    fillForm();
+    await generatePackage();
+    selectPackageOption.mockResolvedValueOnce({ status: 'FOUND', package: pkg('pkg-new', 'a', 'b') });
+    await choosePackageOption('opt-1');
+    expect(bookingStore.getState().itineraryRipple.steps).toEqual({ 'ATTRACTION:a': 0, 'ATTRACTION:b': 1 });
+
+    getPackage.mockResolvedValueOnce({ status: 'FOUND', package: pkg('pkg-new', 'a', 'b') });
+    await store.openPackage('pkg-new');
+    expect(bookingStore.getState().itineraryRipple).toBeNull();
+  });
+});

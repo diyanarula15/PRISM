@@ -88,6 +88,22 @@ _NON_DEST_LEAD_WORDS = frozenset({
 })
 
 
+def _kept_so_far(norm_text: str, base: dict[str, Any]) -> str | None:
+    """Mid-conversation fallback: say what is already set, never ask for it again."""
+    bits = [str(base['destination'])] if base.get('destination') else []
+    if base.get('days'):
+        bits.append(f"{base['days']} days")
+    if base.get('adults'):
+        bits.append(f"{base['adults']} adult{'' if str(base['adults']) == '1' else 's'}")
+    if str(base.get('budget') or '').isdigit():
+        bits.append(rupees(int(base['budget'])))
+    if not bits:
+        return None
+    bare = integer(norm_text) if re.fullmatch(SMALL, norm_text.strip()) else None
+    ask = f'Did you mean "{bare} days" or "{bare} adults"?' if bare else 'What would you like to add or change?'
+    return f"I have {', '.join(bits)} so far. {ask}"
+
+
 def _indefinite_article(word: str) -> str:
     return 'an' if word[:1].lower() in ('a', 'e', 'i', 'o', 'u') else 'a'
 
@@ -281,8 +297,10 @@ def parse_prism_request(
             or any(pat.search(norm_text) for _, pat in _QUALITY_PATTERNS)
             or any(pat.search(norm_text) for _, pat in _AMENITY_PATTERNS)
             or _detect_unsupported_destination(norm_text, allowed_dests)
+            or (has_ctx and (_ADULTS_RE.search(norm_text) or _COUPLE_RE.search(norm_text) or _SOLO_RE.search(norm_text)))
         )
         if not (nlu['intent'] == 'UNSUPPORTED' and has_prism_cue):
+            kept = _kept_so_far(norm_text, base)
             issues.append({
                 'field': 'request',
                 'code': 'UNSUPPORTED_INTENT',
@@ -299,7 +317,7 @@ def parse_prism_request(
                 'issues': issues,
                 'assumptions': [],
                 'next_prompt': issues[0]['message'],
-                'concierge_reply': "Tell me which destination, days, budget, quality, pace, or interests you'd like, and I'll arrange the planner for you.",
+                'concierge_reply': kept or "Tell me which destination, days, budget, quality, pace, or interests you'd like, and I'll arrange the planner for you.",
                 'nlu': {
                     'model_version': nlu['model_version'],
                     'intent_confidence': nlu['intent_confidence'],
@@ -531,7 +549,7 @@ def parse_prism_request(
     detected_interests = [t for t in nlu['interests'] if t in PRISM_INTERESTS and t not in removed_interests]
     if detected_interests or removed_interests:
         existing_interests = list(base.get('interests') or [])
-        if nlu['edit_action'] == 'CLEAR_FIELD' or (removed_interests and not detected_interests):
+        if removed_interests and (nlu['edit_action'] == 'CLEAR_FIELD' or not detected_interests):
             next_interests = [t for t in existing_interests if t not in removed_interests]
         elif re.search(r'\b(?:add|also|plus|include)\b', text, re.I) and existing_interests:
             next_interests = list(dict.fromkeys([*existing_interests, *detected_interests]))
@@ -619,7 +637,9 @@ def parse_prism_request(
     elif warning_notes:
         concierge_reply = ' '.join(warning_notes)
     else:
-        concierge_reply = "Tell me which destination, days, budget, quality, accessibility, pace, or interests you're looking for."
+        concierge_reply = _kept_so_far(norm_text, base) or (
+            "Tell me which destination, days, budget, quality, accessibility, pace, or interests you're looking for."
+        )
 
     return {
         'intent': 'PLAN_HOLIDAY',

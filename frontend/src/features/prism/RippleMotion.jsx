@@ -5,7 +5,7 @@ import { amount, metricRows, MISSING } from './prismFormat.js';
 import './RippleMotion.css';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-const WAVE_LIFETIME = 1000;
+const WAVE_LIFETIME = 1600; // the CSS wave: 1200ms + the last ring's 320ms delay
 const METRIC_DURATION = 640;
 
 function subscribeToMotionPreference(callback) {

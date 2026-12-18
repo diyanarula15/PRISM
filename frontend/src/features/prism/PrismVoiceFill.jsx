@@ -174,7 +174,9 @@ export default function PrismVoiceFill({
   }
 
   const candidateIssues = (lastResult?.issues ?? []).filter((i) => i.candidates?.length);
-  const errorIssues = (lastResult?.issues ?? []).filter((i) => i.severity === 'error' && !i.candidates?.length);
+  // When a phrase isn't understood, Clara's reply already says what is set so far; the generic notice would ask for it all again.
+  const errorIssues = (lastResult?.issues ?? []).filter((i) => i.severity === 'error' && !i.candidates?.length
+    && !(i.code === 'UNSUPPORTED_INTENT' && lastResult.concierge_reply));
   const warningIssues = (lastResult?.issues ?? []).filter((i) => (i.severity === 'warning' || i.severity === 'clarification') && !i.candidates?.length);
 
   return (

@@ -21,6 +21,7 @@ import {
   previewPackageChange,
 } from '../services/travelApi.js';
 import { isFieldBlocked } from '../features/quick-request/applyableFields.js';
+import { itineraryChanges } from '../features/itineraryRipple.js';
 
 /** The 7 request fields, as the traveler typed them (strings). */
 export const EMPTY_FORM = Object.freeze({
@@ -110,6 +111,14 @@ export const bookingStore = createStore({
   optionsBack: null,
   /** Live visual spotlight when Clara inspects or updates an itinerary item on screen. */
   claraHighlight: { itemId: null, date: null, kind: null, label: null },
+  /**
+   * The ripple for the last saved change (see features/itineraryRipple.js), or null:
+   * { id, started, origin, steps, removedDates, totalDelta }. `started` once the page has scrolled to it.
+   */
+  itineraryRipple: null,
+  /** Clara's corner chat. Here, not in the component, so it carries on from the option list into the trip. */
+  claraOpen: false,
+  claraMessages: [], // { from: 'you' | 'clara', text }
 });
 
 const get = bookingStore.getState;
@@ -354,6 +363,7 @@ function showResult(result, focus = true) {
     exporting: { status: 'idle', name: null, error: null },
     alternatives: { status: 'idle', data: null, error: null },
     claraHighlight: { itemId: null, date: null, kind: null, label: null },
+    itineraryRipple: null,
     // a different package: its attraction picks and open details no longer apply
     ...(state.result.packageId !== result.packageId
       ? { attractionSelection: [], attractionDetails: { open: false, attraction_id: null, item_id: null, date: null },
@@ -431,6 +441,7 @@ export async function choosePackageOption(optionId, { acceptOverBudget = false }
     });
     writePackageIdToUrl(packageId, 'push');
     showResult({ status: response.status, packageId, response });
+    queueItineraryRipple(null, response.package);
   } catch (error) {
     if (mine !== resultSeq) return;
     const expired = error instanceof ApiError && (error.status === 404 || error.status === 410);
@@ -488,6 +499,8 @@ export function startNewSearch() {
     liveFill: { recentlyFilled: [], previousForm: null, lastApplied: [], lastAction: null },
     submit: IDLE_SUBMIT,
     optionsBack: null,
+    claraOpen: false,
+    claraMessages: [],
   });
 }
 
@@ -536,6 +549,7 @@ export function openPackage(packageId) {
 export function acceptCityPlan(response) {
   const pkg = response.package;
   if (!pkg || get().result.packageId !== pkg.id) return;
+  const before = currentPackage();
   showResult({ status: response.status, packageId: pkg.id, response }, false);
   set({
     attractionSelection: [],
@@ -544,6 +558,7 @@ export function acceptCityPlan(response) {
     panel: null,
     change: { ...CLOSED_CHANGE, notice: `New route saved. Your holiday is now version ${pkg.version}.` },
   });
+  queueItineraryRipple(before, pkg);
   writePackageIdToUrl(pkg.id, 'replace');
 }
 
@@ -774,6 +789,7 @@ export async function applyChange() {
       delay: CLOSED_DELAY,
       ...(addedBatch ? { attractionSelection: [] } : {}),
     }));
+    queueItineraryRipple(result.response?.package, response.package, change.target?.stay_id ?? change.target?.item_id);
     writePackageIdToUrl(result.packageId, 'replace');
     restoreFocus();
   } catch (error) {
@@ -963,6 +979,7 @@ export async function applyDelayRescue() {
       delay: { ...CLOSED_DELAY, selected: state.delay.selected },
       change: { ...CLOSED_CHANGE, notice },
     }));
+    queueItineraryRipple(result.response?.package, response.package);
     restoreDelayFocus();
   } catch (error) {
     if (mine !== delaySeq) return;
@@ -973,6 +990,14 @@ export async function applyDelayRescue() {
 
 
 // ── Clara live itinerary spotlight & authoritative response commit ──────────
+export function setClaraOpen(open) {
+  set({ claraOpen: open });
+}
+
+export function addClaraMessage(from, text) {
+  set((state) => ({ claraMessages: [...state.claraMessages, { from, text }] }));
+}
+
 let claraHighlightTimer = null;
 
 /** Spotlight a specific timeline event or day while Clara inspects or updates it live. */
@@ -994,8 +1019,30 @@ export function clearClaraHighlight() {
   set({ claraHighlight: { itemId: null, date: null, kind: null, label: null } });
 }
 
+// ── Ripple: show what a saved change touched ───────────────────────────────
+const RIPPLE_MS = 4000;
+let rippleSeq = 0;
+let rippleTimer = null;
+
+/** Queue the ripple for a saved package; `before` is null for a brand-new itinerary. ItineraryRipple starts it. */
+function queueItineraryRipple(before, after, focusItemId = null) {
+  clearTimeout(rippleTimer);
+  const changes = after ? itineraryChanges(before ?? null, after, focusItemId) : null;
+  set({ itineraryRipple: changes && { id: ++rippleSeq, started: false, ...changes } });
+}
+
+/** The page has scrolled to the change: light the rows up, then clear the ripple. */
+export function startItineraryRipple(id) {
+  if (get().itineraryRipple?.id !== id) return;
+  set((state) => ({ itineraryRipple: { ...state.itineraryRipple, started: true } }));
+  clearTimeout(rippleTimer);
+  rippleTimer = setTimeout(() => {
+    if (get().itineraryRipple?.id === id) set({ itineraryRipple: null });
+  }, RIPPLE_MS);
+}
+
 /** Commit an authoritative backend `applyPackageChange` response executed by Clara. */
-export function commitClaraPackageResponse(response, notice) {
+export function commitClaraPackageResponse(response, notice, focusItemId = null) {
   const { result } = get();
   if (!result.packageId || !response?.package) return;
   changeSeq += 1;
@@ -1006,5 +1053,6 @@ export function commitClaraPackageResponse(response, notice) {
     change: { ...CLOSED_CHANGE, notice: notice || `Saved. Your holiday is now version ${response.package.version}.` },
     delay: CLOSED_DELAY,
   }));
+  queueItineraryRipple(result.response?.package, response.package, focusItemId);
   writePackageIdToUrl(result.packageId, 'replace');
 }

@@ -2101,3 +2101,54 @@
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
+
+/* ── Ripple: rows, days and the total a saved change touched ──────────────
+   Two identical keyframes, so a second change to the same row restarts it. */
+.is-rippling {
+  position: relative;
+}
+
+.is-rippling::after {
+  content: '';
+  position: absolute;
+  inset: -8px -12px;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: itinerary-ripple-0 1500ms var(--ease-out) calc(180ms + var(--ripple-delay, 0ms)) 2 both;
+}
+
+.is-rippling--1::after {
+  animation-name: itinerary-ripple-1;
+}
+
+.budget__delta {
+  margin-left: var(--space-1);
+  color: var(--color-accent);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+@keyframes itinerary-ripple-0 {
+  0% { opacity: 0; transform: scale(0.97); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.03, 1.14); }
+}
+
+@keyframes itinerary-ripple-1 {
+  0% { opacity: 0; transform: scale(0.97); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.03, 1.14); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-rippling::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}

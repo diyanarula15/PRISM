@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { parseItineraryCommand } from './itineraryActions.js';
 import ItineraryConcierge from './ItineraryConcierge.jsx';
-import { bookingStore } from '../../state/bookingStore.js';
+import { bookingStore, startNewSearch } from '../../state/bookingStore.js';
 
 vi.mock('../../services/travelApi.js', () => ({
   getPackageOptions: vi.fn(),
@@ -75,7 +75,13 @@ const MOCK_PKG = {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  startNewSearch();
 });
+
+async function openChat(user) {
+  await user.click(screen.getByRole('button', { name: 'Ask Clara' }));
+  return screen.getByLabelText(/Ask Clara to adjust this itinerary/i);
+}
 
 describe('parseItineraryCommand (Clara live decisions)', () => {
   it('understands natural attraction shift/swap, hotel search with amenities, delay rescue, save trip & option pick', () => {
@@ -111,6 +117,54 @@ describe('parseItineraryCommand (Clara live decisions)', () => {
     });
     expect(c6.kind).toBe('CHOOSE_OPTION');
     expect(c6.option.option_id).toBe('opt-best');
+  });
+});
+
+describe('Clara remembers what was just discussed', () => {
+  const hotel = parseItineraryCommand('Find a cheaper hotel', { pkg: MOCK_PKG });
+
+  it('answers a waiting proposal with a plain yes or no', () => {
+    const waiting = { pkg: MOCK_PKG, hasProposal: true };
+    for (const text of ['yes', 'Yes please', 'ok, go ahead', 'apply it']) expect(parseItineraryCommand(text, waiting).kind).toBe('CONFIRM');
+    for (const text of ['no', 'No thanks', 'keep current']) expect(parseItineraryCommand(text, waiting).kind).toBe('DISMISS');
+    expect(parseItineraryCommand('yes', { pkg: MOCK_PKG }).kind).toBe('UNKNOWN');
+    expect(parseItineraryCommand('no, find a faster flight', waiting).kind).toBe('SWAP_FLIGHT');
+  });
+
+  it('continues the last topic, keeping what was already asked for', () => {
+    const pool = parseItineraryCommand('with a pool', { pkg: MOCK_PKG, previous: hotel });
+    expect(pool).toMatchObject({ kind: 'SWAP_HOTEL', pref: { cheaper: true, requestedAmenities: ['pool'] } });
+    const better = parseItineraryCommand('something nicer', { pkg: MOCK_PKG, previous: pool });
+    expect(better.pref).toMatchObject({ upgrade: true, cheaper: false, requestedAmenities: ['pool'] });
+    const another = parseItineraryCommand('show me another', { pkg: MOCK_PKG, previous: { ...hotel, exclude: ['h-2'] } });
+    expect(another).toMatchObject({ kind: 'SWAP_HOTEL', exclude: ['h-2'] });
+    expect(parseItineraryCommand('hello', { pkg: MOCK_PKG, previous: hotel }).kind).toBe('UNKNOWN');
+  });
+});
+
+describe('Clara corner chat', () => {
+  it('starts as a small button, opens on click, and closes with × or Escape', async () => {
+    const user = userEvent.setup();
+    render(<ItineraryConcierge pkg={MOCK_PKG} />);
+    expect(screen.queryByRole('region', { name: 'Chat with Clara' })).toBeNull();
+
+    const input = await openChat(user);
+    expect(document.activeElement).toBe(input);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Chat with Clara' })).toBeNull();
+
+    await openChat(user);
+    await user.click(screen.getByRole('button', { name: 'Close chat' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ask Clara' })));
+  });
+
+  it('keeps the conversation and a waiting proposal when closed and reopened', async () => {
+    const user = userEvent.setup();
+    render(<ItineraryConcierge pkg={MOCK_PKG} />);
+    await user.type(await openChat(user), 'hello{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Close chat' }));
+    await openChat(user);
+    expect(screen.getByText('hello')).toBeTruthy();
   });
 });
 
@@ -157,7 +211,7 @@ describe('ItineraryConcierge safe preview-before-apply, undo & silent typed UX',
     });
 
     render(<ItineraryConcierge pkg={MOCK_PKG} />);
-    const input = screen.getByLabelText(/Ask Clara to adjust this itinerary/i);
+    const input = await openChat(user);
     await user.type(input, 'Shift the attraction on Day 2 to something else{Enter}');
 
     // 1. Preview shown WITHOUT calling applyPackageChange and WITHOUT speaking aloud on typed input
@@ -182,6 +236,7 @@ describe('ItineraryConcierge safe preview-before-apply, undo & silent typed UX',
     expect(bookingStore.getState().result.response.package.version).toBe(3);
     expect(bookingStore.getState().claraHighlight.itemId).toBe('visit:meiji');
     expect(bookingStore.getState().claraHighlight.kind).toBe('updated');
+    expect(bookingStore.getState().itineraryRipple).toMatchObject({ origin: { itemId: 'visit:meiji' }, totalDelta: 4000 });
 
     // 3. One-click Undo restores Senso-ji Temple
     previewPackageChange
@@ -218,7 +273,7 @@ describe('ItineraryConcierge safe preview-before-apply, undo & silent typed UX',
     });
 
     render(<ItineraryConcierge pkg={MOCK_PKG} />);
-    const input = screen.getByLabelText(/Ask Clara to adjust this itinerary/i);
+    const input = await openChat(user);
     await user.type(input, 'Find me a cheaper hotel in Tokyo with a pool{Enter}');
 
     const proposal = await screen.findByRole('region', { name: 'Proposed itinerary change' });
@@ -234,7 +289,7 @@ describe('ItineraryConcierge safe preview-before-apply, undo & silent typed UX',
     saveTrip.mockResolvedValueOnce({ package_id: 'pkg-japan-1', name: 'Japan Dream' });
 
     render(<ItineraryConcierge pkg={MOCK_PKG} />);
-    const input = screen.getByLabelText(/Ask Clara to adjust this itinerary/i);
+    const input = await openChat(user);
     await user.type(input, 'Save this trip as Japan Dream{Enter}');
 
     await waitFor(() => {

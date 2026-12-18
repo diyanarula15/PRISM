@@ -11,6 +11,7 @@ import {
   previewRemoveAttraction,
 } from '../state/bookingStore.js';
 import { formatDay, formatDuration, formatINR, formatTime, humanize, plural } from './format.js';
+import { rippleStep } from './itineraryRipple.js';
 import './AttractionDetails.css'; // styles the attraction name button below
 
 const DAY_TITLE = {
@@ -176,11 +177,12 @@ function DelayButton({ event }) {
   );
 }
 
-function Event({ event, day, editable, preview, highlight }) {
+function Event({ event, day, editable, preview, highlight, ripple }) {
   const rowRef = useRef(null);
   const [time, title, detail] = describe(event, day, preview);
   const price = event.price_inr == null ? '' : event.price_inr === 0 ? 'Free' : formatINR(event.price_inr);
   const isHighlighted = !preview && Boolean(highlight?.itemId && highlight.itemId === event.item_id);
+  const step = rippleStep(ripple, event);
   const highlightCls = isHighlighted ? ` event--clara-${highlight.kind || 'inspecting'}` : '';
 
   useEffect(() => {
@@ -191,7 +193,12 @@ function Event({ event, day, editable, preview, highlight }) {
 
   // Photos appear only in the attraction and hotel detail drawers, not in the timeline.
   return (
-    <li ref={rowRef} className={`event event--${event.kind.toLowerCase()}${highlightCls}`} data-item-id={event.item_id}>
+    <li
+      ref={rowRef}
+      className={`event event--${event.kind.toLowerCase()}${highlightCls}${step == null ? '' : ` is-rippling is-rippling--${ripple.id % 2}`}`}
+      style={step == null ? undefined : { '--ripple-delay': `${step * 70}ms` }}
+      data-item-id={event.item_id}
+    >
       <div className="event__time">{time}</div>
       <div className="event__body">
         {isHighlighted && (
@@ -227,6 +234,8 @@ function Event({ event, day, editable, preview, highlight }) {
  */
 export default function DayTimeline({ days, editable = false, preview = false }) {
   const highlight = useStore(bookingStore, (s) => s.claraHighlight);
+  const saved = useStore(bookingStore, (s) => s.itineraryRipple);
+  const ripple = !preview && saved?.started ? saved : null;
   const dayRefs = useRef({});
   useEffect(() => {
     if (!preview && highlight?.date && !highlight.itemId) {
@@ -242,7 +251,7 @@ export default function DayTimeline({ days, editable = false, preview = false })
         <li
           key={day.date}
           ref={(el) => { dayRefs.current[day.date] = el; }}
-          className={`day${dayLit ? ` day--clara-${highlight.kind || 'inspecting'}` : ''}`}
+          className={`day${dayLit ? ` day--clara-${highlight.kind || 'inspecting'}` : ''}${ripple?.removedDates.includes(day.date) ? ` is-rippling is-rippling--${ripple.id % 2}` : ''}`}
           data-day-date={day.date}
         >
           <header className="day__header">
@@ -254,7 +263,7 @@ export default function DayTimeline({ days, editable = false, preview = false })
           </header>
           <ol className="events">
             {day.events.map((event) => (
-              <Event key={`${event.kind}:${event.item_id}`} event={event} day={day.date} editable={editable && !preview} preview={preview} highlight={highlight} />
+              <Event key={`${event.kind}:${event.item_id}`} event={event} day={day.date} editable={editable && !preview} preview={preview} highlight={highlight} ripple={ripple} />
             ))}
           </ol>
           {editable && !preview && day.day_type !== 'DEPARTURE' && (

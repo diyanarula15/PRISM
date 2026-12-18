@@ -431,4 +431,34 @@ describe('Clara Concierge: conversational replies, quick picks & flexible-dates 
     expect(onPick).toHaveBeenCalledWith('departure', 'BLR');
     expect(onOpenFlex).toHaveBeenCalledTimes(1);
   });
+
+  it('tells the parser what Clara asked, and never repeats a question the form already answers', async () => {
+    const user = userEvent.setup();
+    const reply = (patch, asked_field, concierge_reply) => ({
+      intent: 'PLAN_HOLIDAY', status: 'NEEDS_DETAILS', action: 'NEW_OR_ADD', patch, merged_fields: patch, cleared_fields: [],
+      missing_fields: [], remaining_missing: ['nights', 'adults', 'budget', 'start_date'], issues: [], interpretations: {},
+      flexible_dates: false, ui_action: null, quick_picks: [], asked_field, concierge_reply,
+    });
+    parseQuickRequest
+      .mockResolvedValueOnce(reply({ country: 'Japan', departure: 'BLR' }, 'nights', 'How many nights were you hoping to stay?'))
+      .mockResolvedValueOnce(reply({ adults: 2 }, 'budget', 'And what total budget?'));
+
+    function Harness() {
+      return <TalkToFillBar open form={bookingStore.getState().form} departures={[]} onLiveFill={applyLiveFill} speechCtor={FakeSpeechRecognition} />;
+    }
+    const { rerender } = render(<Harness />);
+    const input = screen.getByLabelText(/Speak or type trip details/);
+    await user.type(input, 'Japan from Bengaluru{Enter}');
+    rerender(<Harness />);
+    expect(await screen.findByText(/How many nights/)).toBeTruthy();
+
+    // the traveler fills that field by hand: Clara moves on
+    setField('nights', '5');
+    rerender(<Harness />);
+    expect(screen.queryByText(/How many nights/)).toBeNull();
+    expect(screen.getByText(/how many adults/)).toBeTruthy();
+
+    await user.type(input, '2{Enter}');
+    expect(parseQuickRequest.mock.calls[1][1].currentForm).toMatchObject({ nights: '5', country: 'Japan', asked_field: 'adults' });
+  });
 });

@@ -16,23 +16,24 @@
   left: 0;
   width: var(--prism-wave-size, 100vmax);
   aspect-ratio: 1;
-  border: 2px solid var(--color-accent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--color-accent) 15%, transparent);
+  border: 3px solid var(--color-accent);
   border-radius: 50%;
+  /* a soft band behind the edge: it scales with the ring, so the wave is visible from the first frames */
+  background: radial-gradient(closest-side, transparent 60%, color-mix(in srgb, var(--color-accent) 32%, transparent) 99%);
   opacity: 0;
-  animation: prism-ripple-wave 760ms var(--ease-out) forwards;
+  animation: prism-ripple-wave 1200ms var(--ease-out) forwards;
 }
 
 .prism-ripple-wave__origin span:nth-child(2) {
-  animation-delay: 100ms;
+  animation-delay: 160ms;
 }
 
 .prism-ripple-wave__origin span:nth-child(3) {
-  animation-delay: 200ms;
+  animation-delay: 320ms;
 }
 
 @keyframes prism-ripple-wave {
-  from { transform: translate(-50%, -50%) scale(0.015); opacity: 0.45; }
+  from { transform: translate(-50%, -50%) scale(0.015); opacity: 0.85; }
   to { transform: translate(-50%, -50%) scale(1); opacity: 0; }
 }
 

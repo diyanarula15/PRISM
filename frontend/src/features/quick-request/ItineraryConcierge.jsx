@@ -1,21 +1,22 @@
 /**
- * ItineraryConcierge: Post-Search Live Decision Clara Concierge.
+ * ItineraryConcierge: Clara's chat box while a trip (or the list of trip options) is on screen.
  *
- * Lives cleanly inside `PackagePanel` (open PLANNED itinerary) and `PackageOptions`
- * (pick-your-trip screen). Listens by voice (`⌥ Space` or orbital medallion) or text,
- * previews authoritative backend swaps before applying (with one-click Undo), and only
+ * A small "Ask Clara" button in the bottom-right corner that opens a chat window above it. Rendered by
+ * `PackagePanel` (open PLANNED itinerary) and `PackageOptions` (pick-your-trip screen) into <body>, so it
+ * takes no room in the page. Listens by voice (`⌥ Space` or the mic) or text, previews authoritative backend swaps before applying (with one-click Undo), and only
  * speaks out loud when the traveler initiates voice input (or presses ▸ replay).
  */
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  BRITISH_VOICE_PRESETS,
   createConciergeVoice,
   unlockConciergeAudio,
   useConciergeVoiceSettings,
 } from '../../services/speech/conciergeVoice.js';
 import { playEarcon } from '../../services/speech/earcons.js';
 import { createSpeechController, isSpeechSupported } from '../../services/speech/speechRecognizer.js';
-import { clearClaraHighlight, openChange } from '../../state/bookingStore.js';
+import { addClaraMessage, bookingStore, clearClaraHighlight, openChange, setClaraOpen } from '../../state/bookingStore.js';
+import { useStore } from '../../state/store.js';
 import { formatINR, formatSignedINR } from '../format.js';
 import ClaraMedallion from './ClaraMedallion.jsx';
 import {
@@ -26,11 +27,6 @@ import {
   undoClaraAction,
 } from './itineraryActions.js';
 import './QuickRequest.css';
-
-const SPECTRUM_WEIGHTS = [
-  0.22, 0.36, 0.52, 0.68, 0.84, 0.96, 1.0, 0.92,
-  0.98, 0.88, 0.74, 0.58, 0.44, 0.32, 0.22,
-];
 
 const PACKAGE_SUGGESTIONS = [
   { label: 'Shift an attraction', text: 'Shift the attraction on Day 2 to something else' },
@@ -45,17 +41,34 @@ const OPTION_SUGGESTIONS = [
   { label: 'Pick best rated', text: 'Choose the best rated option' },
 ];
 
+/** True while the trip is on screen. The chat belongs to the trip, so it steps aside when the traveler scrolls back up to the form. */
+function useTripInView() {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const trip = document.getElementById('holiday');
+    if (!trip || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: '0px 0px -25% 0px' });
+    observer.observe(trip);
+    return () => observer.disconnect();
+  }, []);
+  return inView;
+}
+
 export default function ItineraryConcierge({ pkg = null, options = null, onOpenAtlas, speechCtor }) {
   const isOptionsMode = Boolean(!pkg && Array.isArray(options) && options.length > 0);
   const [input, setInput] = useState('');
-  const [lastHeard, setLastHeard] = useState('');
+  const open = useStore(bookingStore, (s) => s.claraOpen);
+  const tripInView = useTripInView();
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState([]);
-  const [reply, setReply] = useState(
-    isOptionsMode
+  const said = useStore(bookingStore, (s) => s.claraMessages);
+  const messages = said.length ? said : [{
+    from: 'clara',
+    text: isOptionsMode
       ? 'Tell me which option feels right (cheapest, fastest, or best rated) and I will open it for you.'
-      : "I'm right here while you review your itinerary. Ask me to shift an attraction, compare a cheaper hotel, test a flight delay, or save this trip.",
-  );
+      : 'Ask me to shift an attraction, compare a cheaper hotel, test a flight delay, or save this trip.',
+  }];
+  const [unread, setUnread] = useState(false);
   const [pendingProposal, setPendingProposal] = useState(null);
   const [lastUndo, setLastUndo] = useState(null);
   const [quickPicks, setQuickPicks] = useState([]);
@@ -77,7 +90,34 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
   const runCommandRef = useRef(null);
   const toggleMicRef = useRef(null);
   const mountedRef = useRef(true);
-  const rootRef = useRef(null);
+  const inputRef = useRef(null);
+  const launcherRef = useRef(null);
+  const threadEndRef = useRef(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  // The last thing asked about, so "something cheaper" or "with a pool" continues it instead of starting over.
+  const topicRef = useRef(null);
+
+  const say = (text) => {
+    addClaraMessage('clara', text);
+    if (!openRef.current) setUnread(true);
+  };
+
+  function openChat() {
+    setUnread(false);
+    setClaraOpen(true);
+  }
+
+  function closeChat() {
+    if (controllerRef.current) controllerRef.current.cancel();
+    speakerRef.current?.stop();
+    setClaraOpen(false);
+    requestAnimationFrame(() => launcherRef.current?.focus());
+  }
+
+  useEffect(() => { if (open) inputRef.current?.focus({ preventScroll: true }); }, [open]);
+  // Keep the newest message in view.
+  useEffect(() => { threadEndRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [open, said, busy, pendingProposal, quickPicks, voiceSnap.status]);
 
   useEffect(() => { pkgRef.current = pkg; }, [pkg]);
   useEffect(() => { optionsRef.current = options; }, [options]);
@@ -91,7 +131,20 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
     void speakerRef.current?.speak(text, { voice: vs.preset, force });
   }
 
-  async function handleApplyProposal() {
+  /** On a phone the chat covers most of the trip: step aside so the saved change can be seen. */
+  function showChangeOnPage() {
+    if (!window.matchMedia?.('(max-width: 640px)')?.matches) return;
+    openRef.current = false;
+    setClaraOpen(false);
+  }
+
+  function dismissProposal() {
+    clearClaraHighlight();
+    setPendingProposal(null);
+    say('Kept your current itinerary unchanged.');
+  }
+
+  async function handleApplyProposal({ fromVoice = false } = {}) {
     if (!pendingProposal || busy) return;
     speakerRef.current?.stop();
     setError('');
@@ -102,12 +155,14 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       });
       if (!mountedRef.current) return;
       playEarcon(outcome.ok ? 'complete' : 'error');
-      setReply(outcome.speech);
       if (outcome.ok) {
         setPendingProposal(null);
         setLastUndo(outcome.undoAction ?? null);
         setQuickPicks(outcome.quickPicks ?? []);
+        showChangeOnPage();
       }
+      say(outcome.speech);
+      if (fromVoice) speakLine(outcome.speech);
     } catch (err) {
       if (mountedRef.current) {
         setError(err?.message || 'Could not apply that change.');
@@ -130,8 +185,11 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       });
       if (!mountedRef.current) return;
       playEarcon(outcome.ok ? 'complete' : 'error');
-      setReply(outcome.speech);
-      if (outcome.ok) setLastUndo(null);
+      if (outcome.ok) {
+        setLastUndo(null);
+        showChangeOnPage();
+      }
+      say(outcome.speech);
       if (fromVoice) speakLine(outcome.speech);
     } catch (err) {
       if (mountedRef.current) {
@@ -148,24 +206,35 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
     if (!clean || busy) return;
     speakerRef.current?.stop();
     setError('');
-    setQuickPicks([]);
-    setPendingProposal(null);
+    setInput('');
     setSteps([]);
-    if (fromVoice) setLastHeard(clean);
+    addClaraMessage('you', clean);
 
     const cmd = parseItineraryCommand(clean, {
       pkg: pkgRef.current,
       options: optionsRef.current,
       delayOpen: getActiveBookingDelayOpen(),
+      hasProposal: Boolean(pendingProposal),
+      previous: topicRef.current,
     });
 
+    if (cmd.kind === 'CONFIRM') {
+      await handleApplyProposal({ fromVoice });
+      return;
+    }
+    if (cmd.kind === 'DISMISS') {
+      dismissProposal();
+      return;
+    }
+    setQuickPicks([]);
+    setPendingProposal(null);
+
     if (cmd.kind === 'UNDO_LAST') {
-      setInput('');
       if (lastUndoRef.current) {
         await handleUndo({ fromVoice });
       } else {
         const msg = 'There is no recent change to undo.';
-        setReply(msg);
+        say(msg);
         if (fromVoice) speakLine(msg);
       }
       return;
@@ -175,14 +244,13 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       const hint = isOptionsMode
         ? 'Say "pick the cheapest", "pick the fastest", or "choose the best rated" and I will select it for you.'
         : 'Try asking me to shift an attraction on Day 2, compare a cheaper hotel, test a 3-hour flight delay, or save this trip.';
-      setReply(hint);
+      say(hint);
       playEarcon('error');
       if (fromVoice) speakLine(hint);
       return;
     }
 
     setBusy(true);
-    setInput('');
     try {
       const outcome = await executeItineraryCommand(cmd, {
         pkg: pkgRef.current,
@@ -191,9 +259,15 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
         },
         onOpenAtlas,
       });
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) {
+        // choosing an option replaces this list with the trip, whose own chat shows the reply
+        if (cmd.kind === 'CHOOSE_OPTION' && bookingStore.getState().result.packageId) addClaraMessage('clara', outcome.speech);
+        return;
+      }
       playEarcon(outcome.ok ? 'complete' : 'error');
-      setReply(outcome.speech);
+      const suggestedId = outcome.pendingProposal?.suggestedId;
+      topicRef.current = cmd.pref ? { ...cmd, exclude: [...(cmd.exclude ?? []), ...(suggestedId ? [suggestedId] : [])] } : null;
+      say(outcome.speech);
       setPendingProposal(outcome.pendingProposal ?? null);
       setQuickPicks(outcome.quickPicks ?? []);
       // Only auto-speak out loud when the traveler spoke via microphone; typed/clicked requests stay silent.
@@ -253,7 +327,8 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
 
     const onPtt = () => {
       if (!mountedRef.current) return;
-      rootRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+      setUnread(false);
+      setClaraOpen(true);
       toggleMicRef.current?.();
     };
     window.addEventListener('clara:ptt-itinerary', onPtt);
@@ -291,15 +366,6 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
   }
   toggleMicRef.current = toggleMic;
 
-  function cycleVoicePreset() {
-    unlockConciergeAudio();
-    const idx = BRITISH_VOICE_PRESETS.findIndex((p) => p.id === voiceSettings.preset);
-    const next = BRITISH_VOICE_PRESETS[(idx + 1) % BRITISH_VOICE_PRESETS.length];
-    voiceSettings.setPreset(next.id);
-    if (!voiceSettings.enabled) voiceSettings.setEnabled(true);
-    void speakerRef.current?.speak('Hello, Clara here.', { voice: next.id, force: true });
-  }
-
   const medallionState = isListening
     ? 'listening'
     : isComposing
@@ -309,7 +375,7 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
         : 'idle';
   const medallionLevel = isListening ? voiceSnap.audioLevel : isSpeaking ? speakLevel : 0;
 
-  const statusTag = isListening
+  const status = isListening
     ? 'Listening'
     : isTranscribing
       ? 'Transcribing'
@@ -319,296 +385,191 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
           ? 'Composing'
           : isSpeaking
             ? 'Speaking'
-            : isAudioBlocked
-              ? 'Tap ▸ to hear'
-              : pendingProposal
-                ? 'Review change'
-                : 'Live Agent';
+            : pendingProposal
+              ? 'Review change'
+              : isOptionsMode ? 'Helps you choose' : 'Helps you adjust this trip';
+  const active = isListening || isComposing || isSpeaking;
 
+  const lastReplyIndex = messages.findLastIndex((m) => m.from === 'clara');
   // Never hide Clara's reply text behind voice synthesis latency.
-  const visibleReply = (voiceSettings.enabled && isSpeaking && typeof spokenSubtitle === 'string' && spokenSubtitle.length > 0)
-    ? spokenSubtitle
-    : reply;
+  const textOf = (message, index) => (
+    index === lastReplyIndex && voiceSettings.enabled && isSpeaking && spokenSubtitle ? spokenSubtitle : message.text
+  );
   const suggestions = isOptionsMode ? OPTION_SUGGESTIONS : PACKAGE_SUGGESTIONS;
+  const activeStep = steps.at(-1)?.label;
 
-  return (
-    <section
-      ref={rootRef}
-      className={`talk-fill concierge concierge--editorial concierge--itinerary is-state-${medallionState}`}
-      aria-label="Clara live itinerary concierge"
+  return createPortal(
+    <div
+      className={`clara-dock concierge--itinerary${open ? ' is-open' : ''}${tripInView || active ? '' : ' is-away'}`}
+      onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeChat(); } }}
     >
-      <header className="concierge__head">
-        <div className="concierge__identity">
-          <span className={`concierge__status-dot${isListening || isSpeaking || isComposing ? ' is-live' : ''}`} aria-hidden="true" />
-          <span className="concierge__name">Clara</span>
-          <span className="concierge__sep" aria-hidden="true">/</span>
-          <span className="concierge__role">{isOptionsMode ? 'Option Concierge' : 'Live Itinerary Agent'}</span>
-          <span className={`concierge__badge${isListening || isSpeaking || isComposing ? ' is-live' : ''}`}>{statusTag}</span>
-        </div>
-
-        <div className="concierge__tools" role="toolbar" aria-label="Itinerary concierge controls">
-          <span className="concierge__kbd-hint" title="Push-to-talk shortcut">⌥ Space</span>
-          <span className="concierge__hairline-div" aria-hidden="true" />
-          <button
-            type="button"
-            className={`concierge__tool${voiceSettings.enabled ? ' is-on' : ' is-muted'}`}
-            aria-pressed={voiceSettings.enabled}
-            onClick={() => {
-              unlockConciergeAudio();
-              const next = !voiceSettings.enabled;
-              voiceSettings.setEnabled(next);
-              if (!next) speakerRef.current?.stop();
-            }}
-          >
-            <span>{voiceSettings.enabled ? voiceSettings.presetLabel : 'Voice off'}</span>
-          </button>
-          {voiceSettings.enabled && (
+      {open && (
+        <section id="clara-chat" className={`clara-chat concierge is-state-${medallionState}`} aria-label="Chat with Clara">
+          <header className="clara-chat__head">
+            <span className={`concierge__status-dot${active ? ' is-live' : ''}`} aria-hidden="true" />
+            <p className="clara-chat__who"><strong>Clara</strong> <span>{status}</span></p>
             <button
               type="button"
-              className="concierge__tool concierge__tool--icon"
-              aria-label={`Switch British voice style, currently ${voiceSettings.presetLabel}`}
-              onClick={cycleVoicePreset}
+              className={`concierge__tool${voiceSettings.enabled ? ' is-on' : ' is-muted'}`}
+              aria-pressed={voiceSettings.enabled}
+              aria-label="Clara's voice"
+              onClick={() => {
+                unlockConciergeAudio();
+                const next = !voiceSettings.enabled;
+                voiceSettings.setEnabled(next);
+                if (!next) speakerRef.current?.stop();
+              }}
             >
-              ↻
+              {voiceSettings.enabled ? 'Voice on' : 'Voice off'}
             </button>
-          )}
-        </div>
-      </header>
+            <button type="button" className="clara-chat__close" aria-label="Close chat" onClick={closeChat}>×</button>
+          </header>
 
-      <div className="concierge__stage">
-        <div className="concierge__medallion-col">
-          <ClaraMedallion
-            state={medallionState}
-            level={medallionLevel}
-            disabled={busy || !micAvailable}
-            ariaLabel={isListening ? 'Stop itinerary voice input' : isTranscribing ? 'Cancel transcription' : 'Ask Clara to adjust itinerary'}
-            ariaPressed={isListening}
-            onClick={toggleMic}
-          />
-        </div>
-
-        <div className="concierge__body-col">
-          {steps.length > 0 && (
-            <ol className="concierge__steps" aria-label="Clara live actions">
-              {steps.map((st, idx) => (
-                <li key={`${st.label}-${idx}`} className={`concierge__step is-${st.status}`}>
-                  <span className="concierge__step-mark" aria-hidden="true">
-                    {st.status === 'done' ? '✓' : '●'}
-                  </span>
-                  <span>{st.label}</span>
+          <div className="clara-chat__thread">
+            <ol className="clara-chat__messages" role="log" aria-label="Conversation with Clara">
+              {messages.map((message, index) => (
+                <li key={index} className={`clara-chat__message is-${message.from}`}>
+                  <span>{textOf(message, index)}</span>
+                  {index === lastReplyIndex && voiceSettings.enabled && (
+                    <button
+                      type="button"
+                      className={`concierge__replay${isAudioBlocked ? ' is-blocked' : ''}`}
+                      aria-label={isSpeaking ? 'Stop speaking' : 'Play this reply'}
+                      onClick={() => {
+                        unlockConciergeAudio();
+                        if (isSpeaking) speakerRef.current?.stop();
+                        else speakLine(message.text, { force: true });
+                      }}
+                    >
+                      {isSpeaking ? '■' : isAudioBlocked ? '▸ Tap to hear' : '▸'}
+                    </button>
+                  )}
                 </li>
               ))}
             </ol>
-          )}
 
-          {isListening && (
-            <div className="concierge__acoustic" role="status" aria-live="polite">
-              <div className="concierge__spectrum" aria-hidden="true">
-                {SPECTRUM_WEIGHTS.map((w, idx) => (
-                  <span
-                    key={idx}
-                    className="concierge__spectrum-bar"
-                    style={{ height: `${Math.round(3 + w * Math.max(0.18, voiceSnap.audioLevel) * 18)}px` }}
-                  />
-                ))}
-              </div>
-              <p className="concierge__live-transcript">
-                {voiceSnap.finalText && <span>{voiceSnap.finalText} </span>}
-                {voiceSnap.interimText && <em className="talk-fill__interim">{voiceSnap.interimText}</em>}
-                {!voiceSnap.finalText && !voiceSnap.interimText && (
-                  <span className="concierge__listen-prompt">
-                    Listening: tell Clara what to shift, compare, test, or save…
-                  </span>
-                )}
-              </p>
-            </div>
-          )}
-
-          {!isListening && (isTranscribing || busy) && (
-            <div className="concierge__composing" role="status" aria-live="polite">
-              <span className="concierge__composing-label">
-                {isTranscribing ? 'Listening to your note' : 'Clara is checking live options'}
+            {(busy || isTranscribing) && (
+              <p className="clara-chat__working" role="status">
+                {isTranscribing ? 'Writing down what you said' : activeStep ?? 'Checking live options'}
                 <span className="concierge__dots" aria-hidden="true"><i /><i /><i /></span>
-              </span>
-              <span className="concierge__shimmer-rule" aria-hidden="true" />
-            </div>
-          )}
-
-          {!isListening && !isTranscribing && !busy && (
-            <div className="concierge__dialogue">
-              <p className={`concierge__reply talk-fill__nudge${isSpeaking ? ' is-speaking' : ''}`} role="status" aria-live="polite">
-                <span className="concierge__quote-text">{visibleReply}</span>
-                {isSpeaking && <span className="concierge__cursor-bead" aria-hidden="true" />}
-                {voiceSettings.enabled && (
-                  <button
-                    type="button"
-                    className={`concierge__replay${isAudioBlocked ? ' is-blocked' : ''}`}
-                    aria-label={isSpeaking ? 'Stop speaking' : 'Replay concierge reply'}
-                    onClick={() => {
-                      unlockConciergeAudio();
-                      if (isSpeaking) speakerRef.current?.stop();
-                      else speakLine(reply, { force: true });
-                    }}
-                  >
-                    {isSpeaking ? '■' : isAudioBlocked ? '▸ Tap to hear' : '▸'}
-                  </button>
-                )}
               </p>
+            )}
 
-              {pendingProposal && (
-                <div className="concierge__proposal" role="region" aria-label="Proposed itinerary change">
-                  <p className="eyebrow">{pendingProposal.title}</p>
-                  <p className="concierge__proposal-diff">
-                    <strong>{pendingProposal.beforeLabel}</strong> → <strong>{pendingProposal.afterLabel}</strong>
-                    {Number.isFinite(pendingProposal.priceDiff) && (
-                      <> · <span>{pendingProposal.priceDiff === 0 ? 'Same total' : formatSignedINR(pendingProposal.priceDiff)}</span></>
-                    )}
-                    {Number.isFinite(pendingProposal.newTotal) && (
-                      <> · New total {formatINR(pendingProposal.newTotal)}</>
+            {pendingProposal && !busy && (
+              <div className="concierge__proposal" role="region" aria-label="Proposed itinerary change">
+                <p className="eyebrow">{pendingProposal.title}</p>
+                <p className="concierge__proposal-diff">
+                  <strong>{pendingProposal.beforeLabel}</strong> → <strong>{pendingProposal.afterLabel}</strong>
+                  {Number.isFinite(pendingProposal.priceDiff) && (
+                    <> · <span>{pendingProposal.priceDiff === 0 ? 'Same total' : formatSignedINR(pendingProposal.priceDiff)}</span></>
+                  )}
+                  {Number.isFinite(pendingProposal.newTotal) && (
+                    <> · New total {formatINR(pendingProposal.newTotal)}</>
+                  )}
+                </p>
+                {pendingProposal.starDropWarning && (
+                  <p className="concierge__proposal-warn">{pendingProposal.starDropWarning}</p>
+                )}
+                {pendingProposal.amenityNote && (
+                  <p className="concierge__proposal-note">
+                    {pendingProposal.amenityNote}{' '}
+                    {pendingProposal.hotelOnlyUrl && (
+                      <a className="link-button" href={pendingProposal.hotelOnlyUrl}>
+                        Open Hotels &amp; stays →
+                      </a>
                     )}
                   </p>
-                  {pendingProposal.starDropWarning && (
-                    <p className="concierge__proposal-warn">{pendingProposal.starDropWarning}</p>
-                  )}
-                  {pendingProposal.amenityNote && (
-                    <p className="concierge__proposal-note">
-                      {pendingProposal.amenityNote}{' '}
-                      {pendingProposal.hotelOnlyUrl && (
-                        <a className="link-button" href={pendingProposal.hotelOnlyUrl}>
-                          Open Hotels &amp; stays →
-                        </a>
-                      )}
-                    </p>
-                  )}
-                  <div className="concierge__proposal-actions">
-                    <button
-                      type="button"
-                      className="btn btn--small btn--primary"
-                      disabled={busy}
-                      onClick={handleApplyProposal}
-                    >
-                      Apply change
-                    </button>
-                    {pendingProposal.browseTarget && (
-                      <button
-                        type="button"
-                        className="btn btn--small"
-                        disabled={busy}
-                        onClick={() => {
-                          const target = pendingProposal.browseTarget;
-                          clearClaraHighlight();
-                          setPendingProposal(null);
-                          openChange(target);
-                        }}
-                      >
-                        Browse all options
-                      </button>
-                    )}
+                )}
+                <div className="concierge__proposal-actions">
+                  <button type="button" className="btn btn--small btn--primary" onClick={() => void handleApplyProposal()}>
+                    Apply change
+                  </button>
+                  {pendingProposal.browseTarget && (
                     <button
                       type="button"
                       className="btn btn--small"
-                      disabled={busy}
                       onClick={() => {
+                        const target = pendingProposal.browseTarget;
                         clearClaraHighlight();
                         setPendingProposal(null);
-                        setReply('Kept your current itinerary unchanged.');
+                        openChange(target);
                       }}
                     >
-                      Keep current
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {(lastUndo || quickPicks.length > 0) && (
-                <div className="concierge__picks" role="group" aria-label="Follow-up actions">
-                  {lastUndo && (
-                    <button
-                      type="button"
-                      className="concierge__pick"
-                      disabled={busy}
-                      onClick={() => void handleUndo()}
-                    >
-                      {lastUndo.label || 'Undo last change'}
+                      Browse all options
                     </button>
                   )}
-                  {quickPicks.map((p, idx) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      className="concierge__pick"
-                      style={{ '--stagger-idx': idx }}
-                      onClick={() => {
-                        if (p.text) void runCommand(p.text);
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
+                  <button type="button" className="btn btn--small" onClick={dismissProposal}>Keep current</button>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {!isListening && (
-            <div className={`concierge__input-rail${isTranscribing || busy ? ' is-busy' : ''}`}>
-              <input
-                type="text"
-                className="talk-fill__input concierge__input"
-                aria-label="Ask Clara to adjust this itinerary"
-                value={input}
-                maxLength={500}
-                disabled={busy || isTranscribing}
-                placeholder={
-                  isOptionsMode
-                    ? 'Ask Clara: "pick the cheapest", "choose the best rated", or "open the fastest"'
-                    : 'Ask Clara: "shift the Day 2 attraction", "find a cheaper hotel", "test 3h delay", or "save this trip"'
-                }
-                onChange={(e) => { speakerRef.current?.stop(); setInput(e.target.value); setError(''); }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void runCommand(input);
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="concierge__submit"
-                disabled={busy || isTranscribing || !input.trim()}
-                onClick={() => { void runCommand(input); }}
-              >
-                {busy ? 'Working…' : 'Ask Clara'}
-                {!busy && <span className="concierge__arrow" aria-hidden="true">→</span>}
-              </button>
-            </div>
-          )}
+            {!busy && !isListening && !isTranscribing && !pendingProposal && (
+              <div className="concierge__picks" role="group" aria-label="Suggestions">
+                {lastUndo && (
+                  <button type="button" className="concierge__pick" onClick={() => void handleUndo()}>
+                    {lastUndo.label || 'Undo last change'}
+                  </button>
+                )}
+                {(lastUndo || quickPicks.length ? quickPicks : suggestions).map((pick) => (
+                  <button key={pick.label} type="button" className="concierge__pick" onClick={() => void runCommand(pick.text)}>
+                    {pick.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span ref={threadEndRef} />
+          </div>
 
-          {lastHeard && !isListening && !isTranscribing && (
-            <p className="talk-fill__heard">
-              <span>Heard: “{lastHeard}”</span>
-            </p>
-          )}
-          {error && <p className="talk-fill__error concierge__notice" role="alert">{error}</p>}
-        </div>
-      </div>
+          {error && <p className="talk-fill__error concierge__notice clara-chat__error" role="alert">{error}</p>}
 
-      <footer className="concierge__footer">
-        <div className="talk-fill__samples concierge__samples concierge__samples--flush" aria-label="Concierge actions">
-          <span className="talk-fill__samples-label">Ask</span>
-          {suggestions.map((s) => (
-            <button
-              key={s.label}
-              type="button"
-              className="talk-fill__sample"
-              disabled={busy || isListening || isTranscribing}
-              onClick={() => { void runCommand(s.text); }}
-            >
-              {s.label}
+          <form
+            className="clara-chat__composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runCommand(input);
+            }}
+          >
+            <ClaraMedallion
+              compact
+              state={medallionState}
+              level={medallionLevel}
+              disabled={busy || !micAvailable}
+              ariaLabel={isListening ? 'Stop listening' : isTranscribing ? 'Cancel transcription' : 'Talk to Clara'}
+              ariaPressed={isListening}
+              onClick={toggleMic}
+            />
+            <input
+              ref={inputRef}
+              type="text"
+              className="clara-chat__input"
+              aria-label="Ask Clara to adjust this itinerary"
+              value={input}
+              maxLength={500}
+              readOnly={busy || isListening || isTranscribing}
+              placeholder={isListening ? 'Listening…' : isOptionsMode ? 'Try "pick the cheapest"' : 'Try "find a cheaper hotel"'}
+              onChange={(e) => { speakerRef.current?.stop(); setInput(e.target.value); setError(''); }}
+            />
+            <button type="submit" className="clara-chat__send" aria-label="Send" disabled={busy || isListening || isTranscribing || !input.trim()}>
+              ↑
             </button>
-          ))}
-        </div>
-      </footer>
-    </section>
+          </form>
+        </section>
+      )}
+
+      {!open && (
+        <button
+          ref={launcherRef}
+          type="button"
+          className="clara-dock__launcher"
+          aria-expanded="false"
+          onClick={openChat}
+        >
+          <span className={`concierge__status-dot${unread || pendingProposal || active ? ' is-live' : ''}`} aria-hidden="true" />
+          Ask Clara
+          {unread && <span className="clara-dock__sr">, new reply</span>}
+        </button>
+      )}
+    </div>,
+    document.body,
   );
 }

@@ -1355,11 +1355,6 @@
   }
 }
 
-/* ── Clara Post-Search Live Action Trail & Real-Time DayTimeline Spotlight ── */
-.concierge--itinerary {
-  margin-bottom: var(--space-2);
-}
-
 .concierge__kbd-hint {
   font-family: var(--font-body);
   font-size: 10px;
@@ -1371,48 +1366,222 @@
   border-radius: 4px;
 }
 
-.concierge__samples--flush {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
+/* ── Clara's corner chat while a trip is on screen ──────────────────────
+   Above the page (calendar 30). */
+.clara-dock {
+  position: fixed;
+  right: max(var(--space-2), env(safe-area-inset-right));
+  bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  z-index: 50;
+  transition: opacity 180ms var(--ease-out), visibility 180ms;
 }
 
-.concierge__steps {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  padding: 0 0 5px;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+/* Drawers and dialogs sit inside the page's own layer, so the chat hides while one is open instead of covering its buttons. */
+body:has([role="dialog"]) .clara-dock,
+.clara-dock.is-away {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-.concierge__step {
+.clara-dock__launcher {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--ink-muted);
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--box-border);
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--color-ink) 55%, transparent);
+  transition: transform 180ms var(--ease-spring);
+}
+
+.clara-dock__launcher:hover {
+  transform: translateY(-2px);
+}
+
+.clara-dock__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.clara-chat {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100vw - 2 * var(--space-2)));
+  height: min(500px, calc(100dvh - var(--nav-height) - 2 * var(--space-2)));
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+  box-shadow: 0 24px 64px -24px color-mix(in srgb, var(--color-ink) 50%, transparent);
+  overflow: hidden;
   animation: clara-fade-up 220ms var(--ease-spring) both;
 }
 
-.concierge__step.is-done {
+.clara-chat__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px var(--space-2);
+  border-bottom: 1px solid var(--ink-hair);
+}
+
+.clara-chat__who {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--step--1);
+}
+
+.clara-chat__who span {
+  margin-left: 4px;
+  color: var(--ink-muted);
+}
+
+.clara-chat .concierge__tool {
+  min-height: 40px;
+  padding: 0 var(--space-1);
+  font-size: var(--step--1);
+}
+
+.clara-chat__close {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-box);
+  background: transparent;
   color: var(--color-ink);
+  font: inherit;
+  font-size: var(--step-2);
+  line-height: 1;
+  cursor: pointer;
 }
 
-.concierge__step.is-done .concierge__step-mark {
+.clara-chat__close:hover {
   color: var(--color-accent);
-  font-weight: 700;
 }
 
-.concierge__step.is-active {
-  color: var(--color-accent);
-  font-weight: var(--weight-medium);
+.clara-chat__thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.concierge__step.is-active .concierge__step-mark {
-  animation: clara-core-pulse 1s ease-in-out infinite;
+.clara-chat__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clara-chat__message {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 10px 12px;
+  border-radius: var(--radius-card) var(--radius-card) var(--radius-card) 2px;
+  background: color-mix(in srgb, var(--color-ink) 6%, var(--color-canvas));
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.clara-chat__message.is-you {
+  align-self: flex-end;
+  border-radius: var(--radius-card) var(--radius-card) 2px;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+
+.clara-chat__working {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.clara-chat .concierge__proposal {
+  margin: 0;
+}
+
+.clara-chat .concierge__pick {
+  min-height: 32px;
+  font-size: var(--step--1);
+}
+
+.clara-chat__error {
+  margin: 0 var(--space-2) var(--space-1);
+}
+
+.clara-chat__composer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-top: 1px solid var(--ink-hair);
+}
+
+.clara-chat__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-box);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit; /* 16px, so a phone does not zoom in on focus */
+}
+
+.clara-chat__send {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--step-1);
+  cursor: pointer;
+}
+
+.clara-chat__send:disabled {
+  background: var(--ink-hair);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.clara-dock :is(button, input):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Room at the end of the page, so the closed button never covers the last line. */
+body:has(.clara-dock) {
+  padding-bottom: var(--space-10);
+}
+
+@media (max-width: 640px) {
+  .clara-chat {
+    height: min(60dvh, 460px);
+  }
 }
 
 /* Live DayTimeline event/day spotlight while Clara inspects or updates it */
@@ -1484,7 +1653,7 @@
 @media (prefers-reduced-motion: reduce) {
   .event--clara-updated,
   .event__clara-dot,
-  .concierge__step.is-active .concierge__step-mark {
+  .clara-chat {
     animation: none !important;
   }
 }

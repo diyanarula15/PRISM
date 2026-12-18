@@ -114,7 +114,7 @@ describe('RippleWave', () => {
     expect(center.style.left).toBe('75px');
     expect(center.style.top).toBe('186px');
     expect(center.children).toHaveLength(3);
-    act(() => vi.advanceTimersByTime(1200));
+    act(() => vi.advanceTimersByTime(1600));
     expect(document.body.querySelector('.prism-ripple-wave')).toBeNull();
   });
 

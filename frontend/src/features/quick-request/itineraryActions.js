@@ -143,13 +143,50 @@ function extractDelayMinutes(text) {
   return 180;
 }
 
+const answerRe = (words) => new RegExp(`^(?:${words})(?:[\\s,.!]+(?:${words}|please|thanks|thank you))*[\\s,.!]*$`, 'i');
+const YES_RE = answerRe('yes|yeah|yep|sure|ok(?:ay)?|go ahead|do it|do that|apply(?: (?:it|that|this|the change|change))?|confirm|sounds good|perfect|haan');
+const NO_RE = answerRe("no|nope|nah|never ?mind|don't|do not|cancel|keep(?: (?:it|this|current|the current one))?|leave it|not now|nahi");
+const ANOTHER_RE = /\b(?:another|different|something else|other|next one|not (?:this|that)(?: one)?)\b/i;
+
+/** "something cheaper", "with a pool" or "on day 3" continues the last topic. Null when the text adds nothing to it. */
+function continueTopic(text, previous, { pref, dayNumber, pkg }) {
+  if (!previous?.pref) return null;
+  const cityStay = findCityMention(text, pkg);
+  const another = ANOTHER_RE.test(text);
+  const asks = another || pref.cheaper || pref.upgrade || pref.faster || pref.nonStop || pref.childFriendly
+    || pref.categories.length || pref.requestedAmenities.length || dayNumber || cityStay;
+  if (!asks) return null;
+  const was = previous.pref;
+  return {
+    ...previous,
+    // a new day or city means a different item, not a different suggestion for the same one
+    ...(dayNumber ? { dayNumber, named: null } : {}),
+    ...(cityStay ? { cityStay } : {}),
+    exclude: another ? previous.exclude : [],
+    pref: {
+      ...was,
+      cheaper: pref.cheaper || (was.cheaper && !pref.upgrade),
+      freeOnly: pref.freeOnly || (was.freeOnly && !pref.upgrade),
+      upgrade: pref.upgrade || (was.upgrade && !pref.cheaper),
+      faster: pref.faster || was.faster,
+      nonStop: pref.nonStop || was.nonStop,
+      childFriendly: pref.childFriendly || was.childFriendly,
+      categories: pref.categories.length ? pref.categories : was.categories,
+      requestedAmenities: [...new Set([...was.requestedAmenities, ...pref.requestedAmenities])],
+    },
+  };
+}
+
 /**
  * Pure parser: map a natural spoken/typed post-search instruction into a structured command.
+ * `hasProposal`: a change is waiting for a yes or no. `previous`: the last hotel, flight or attraction command.
  */
-export function parseItineraryCommand(rawText, { pkg = null, options = null, delayOpen = false } = {}) {
+export function parseItineraryCommand(rawText, { pkg = null, options = null, delayOpen = false, hasProposal = false, previous = null } = {}) {
   const text = String(rawText || '').trim();
   if (!text) return { kind: 'UNKNOWN' };
   const lower = text.toLowerCase();
+  if (hasProposal && YES_RE.test(text)) return { kind: 'CONFIRM' };
+  if (hasProposal && NO_RE.test(text)) return { kind: 'DISMISS' };
   const pref = extractPreference(text);
   const dayNumber = extractDayNumber(text);
 
@@ -244,7 +281,8 @@ export function parseItineraryCommand(rawText, { pkg = null, options = null, del
     return { kind: 'SWAP_TRANSFER', pref };
   }
 
-  return { kind: 'UNKNOWN' };
+  // 10. A short follow-up to the last suggestion
+  return continueTopic(text, previous, { pref, dayNumber, pkg }) ?? { kind: 'UNKNOWN' };
 }
 
 function scoreAttractionOption(opt, pref) {
@@ -454,7 +492,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
 
       const optsResp = await getPackageOptions(packageId, { kind: 'attraction', date: day.date });
       const allAlts = (optsResp?.alternatives ?? optsResp?.options ?? [])
-        .filter((o) => !o.current && o.catalog_id !== oldEv.catalog_id);
+        .filter((o) => !o.current && o.catalog_id !== oldEv.catalog_id && !cmd.exclude?.includes(o.catalog_id));
       const validAlts = allAlts.filter((o) => o.valid);
       const pool = validAlts.length ? validAlts : allAlts;
       const candidates = [...pool].sort((a, b) => scoreAttractionOption(b, cmd.pref) - scoreAttractionOption(a, cmd.pref));
@@ -481,6 +519,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
         speech: `I found ${chosen.name} to replace ${oldEv.name} on Day ${day.day_number}${estDiff != null ? ` (${estDiff === 0 ? 'same price' : formatSignedINR(estDiff)})` : ''}. Review below before I change anything.`,
         pendingProposal: {
           kind: 'SWAP_ATTRACTION',
+          suggestedId: chosen.catalog_id,
           title: `Swap Day ${day.day_number} attraction`,
           beforeLabel: oldEv.name,
           afterLabel: chosen.name,
@@ -502,7 +541,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
 
       const optsResp = await getPackageOptions(packageId, { kind: 'attraction', date: day.date });
       const candidates = (optsResp?.alternatives ?? optsResp?.options ?? [])
-        .filter((o) => o.valid && !o.current)
+        .filter((o) => o.valid && !o.current && !cmd.exclude?.includes(o.catalog_id))
         .sort((a, b) => scoreAttractionOption(b, cmd.pref) - scoreAttractionOption(a, cmd.pref));
       const browseTarget = { kind: 'attraction', date: day.date, label: `Add attraction on ${formatDay(day.date)}` };
       if (!candidates.length) {
@@ -527,6 +566,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
         speech: `I can add ${chosen.name} on Day ${day.day_number} (${formatSignedINR(preview.price_difference_inr)} · new total ${formatINR(preview.new_total_inr)}). Confirm below to apply.`,
         pendingProposal: {
           kind: 'ADD_ATTRACTION',
+          suggestedId: chosen.catalog_id,
           title: `Add attraction on Day ${day.day_number}`,
           beforeLabel: `Day ${day.day_number} (${day.city})`,
           afterLabel: `+ ${chosen.name}`,
@@ -635,7 +675,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
         });
       }
 
-      const chosen = pickHotelOption(allOptions, cmd.pref);
+      const chosen = pickHotelOption(allOptions.filter((o) => !cmd.exclude?.includes(o.catalog_id)), cmd.pref);
       if (!chosen) {
         clearClaraHighlight();
         openChange(browseTarget);
@@ -686,6 +726,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
         speech: summaryParts.join(' '),
         pendingProposal: {
           kind: 'SWAP_HOTEL',
+          suggestedId: chosen.catalog_id,
           title: cmd.browseOnly ? 'Cheapest / matching hotel found' : 'Proposed hotel change',
           beforeLabel,
           afterLabel,
@@ -729,7 +770,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
       const optsResp = await getPackageOptions(packageId, { kind: cmd.leg });
       const allOptions = optsResp?.alternatives ?? optsResp?.options ?? [];
       const currentOpt = allOptions.find((o) => o.current);
-      const chosen = pickFlightOption(allOptions, cmd.pref);
+      const chosen = pickFlightOption(allOptions.filter((o) => !cmd.exclude?.includes(o.catalog_id)), cmd.pref);
       if (!chosen) {
         clearClaraHighlight();
         openChange(browseTarget);
@@ -758,6 +799,7 @@ export async function executeItineraryCommand(cmd, { pkg, onStep, onOpenAtlas })
         speech: `Found ${chosen.name} (${formatSignedINR(preview.price_difference_inr)} · new total ${formatINR(preview.new_total_inr)}). Confirm below to switch.`,
         pendingProposal: {
           kind: 'SWAP_FLIGHT',
+          suggestedId: chosen.catalog_id,
           title: `Proposed ${cmd.leg === 'return_flight' ? 'return' : 'arrival'} flight change`,
           beforeLabel: ev.name,
           afterLabel: chosen.name,
@@ -857,6 +899,7 @@ export async function applyClaraProposal(proposal, pkgProp, { onStep } = {}) {
       commitClaraPackageResponse(
         added.response,
         `Clara swapped ${oldEv.name} → ${chosen.name} on Day ${day.day_number} (${diffNote}). Version ${finalPkg.version}.`,
+        newEv?.item_id,
       );
       setClaraHighlight({
         itemId: newEv?.item_id ?? null,
@@ -910,6 +953,7 @@ export async function applyClaraProposal(proposal, pkgProp, { onStep } = {}) {
     commitClaraPackageResponse(
       appliedResponse,
       `Clara ${spec.actionVerb} ${spec.chosenName} (${formatSignedINR(diff)}). Version ${finalPkg.version}.`,
+      spec.highlightItemId,
     );
 
     let undoAction = null;
@@ -1021,7 +1065,7 @@ export async function undoClaraAction(undoAction, pkgProp, { onStep } = {}) {
       return { ok: false, speech: `Could not undo: ${res.reason}` };
     }
     const finalPkg = res.response.package;
-    commitClaraPackageResponse(res.response, `Undid change · restored ${undoAction.restoredName}. Version ${finalPkg.version}.`);
+    commitClaraPackageResponse(res.response, `Undid change · restored ${undoAction.restoredName}. Version ${finalPkg.version}.`, undoAction.highlightItemId);
     setClaraHighlight({
       itemId: undoAction.highlightItemId ?? null,
       date: undoAction.highlightDate ?? null,
