@@ -33,6 +33,12 @@ Open the frontend URL displayed in the terminal. The setup script installs depen
 
 ## Try it
 
+The opt-in **PRISM** multi-supplier travel intelligence experience is available at `http://localhost:5173/?demo=prism` after startup (or through **PRISM demo** in the navigation), with the **Inventory Operator Console** at `http://localhost:5173/?demo=prism&view=operator`. It adds 6-destination discovery (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur), canonical entity resolution, Supplier X-Ray, Stay Gravity, Bayesian Supplier Trust Radar, Travel DNA presets, saved itinerary persistence (`Save` / `Revalidate` / `Revert`), calculated Trip Ripple previews, and operator match review using clearly labeled sample supplier data. The original planner remains at `/`. See [PRISM implementation and verification](docs/PRISM_IMPLEMENTATION.md), [PRISM Feature Completion Record](docs/FEATURE_COMPLETION_RECORD.md), and the [3-minute walkthrough](DEMO_WALKTHROUGH.md).
+
+The independent [technical audit](audit/IMPLEMENTATION_AUDIT.md) records the actual architecture, database restart/rollback checks, algorithm evaluation, defect fixes, API inventory and desktop/mobile verification. Its [test results](audit/TEST_RESULTS.md) supersede the earlier implementation-phase counts and explicitly retain failed probes and remaining verification limits.
+
+The follow-up [interactive Ripple Effect and opening-motion repair](docs/RIPPLE_MOTION_IMPLEMENTATION.md) adds data-driven rings, counters and selective itinerary highlights, with exact demo steps and newer frontend verification.
+
 Paste this into **Describe your trip**, or enter the same details in **Build my holiday**:
 
 > Plan a 6-night holiday in Japan from Bangalore starting 10 April 2027 for 2 adults and our 6-year-old child, with a budget of ₹3.5 lakh.
@@ -90,13 +96,24 @@ start.sh           Local application startup
 
 The homepage preview is stored at `assets/homepage.png`, next to the root `README.md`. Keep both paths unchanged so GitHub displays the image.
 
-See `docs/ARCHITECTURE.md` for the implementation overview, `docs/DEMO.md` for the judging flow, and `images/ATTRIBUTIONS.md` for image credits.
+See `docs/ARCHITECTURE.md` for the implementation overview, `docs/DEMO.md` for the judging flow, `docs/COMPONENT_GRAPH.md` for the connected-components map, and `images/ATTRIBUTIONS.md` for image credits.
+
+### PRISM database & multi-destination datasets
+
+PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur) in the existing SQLite database (`backend/app.db`, schema v7, 71 tables, 1 derived Knowledge Graph view + materialized indexed `prism_kg_edges`, 57 composite indexes, and exact 4 legacy triggers) while preserving all legacy Build My Holiday tables, triggers, and saved reservations untouched. Manage migrations, backups, dataset profiles (`demo`, `full`, `stress`), validation, matching evaluation, and benchmarks with `scripts/prism_db.py`:
+
+- [PRISM Feature Specifications (`01`–`30`)](docs/features/README.md) & [30-Feature Database Mapping](docs/FEATURE_DATA_MAPPING.md)
+- [Database Architecture](docs/database/DATABASE_ARCHITECTURE.md) & [Schema Reference](docs/database/DATABASE_SCHEMA.md)
+- [PRISM Data Dictionary](docs/database/DATA_DICTIONARY.md) & [Dataset Generation](docs/database/DATASET_GENERATION.md)
+- [Dataset Report](docs/database/DATASET_REPORT.md), [Migration & Recovery Guide](docs/database/MIGRATION_GUIDE.md) & [Validation & Benchmarks](docs/database/DATABASE_VALIDATION.md)
 <img width="1672" height="941" alt="image" src="https://github.com/user-attachments/assets/a5906217-c666-47a1-bb16-3a255b9ca21f" />
 
 
 ## Verification
 
-The project includes backend/frontend tests, end-to-end flows, and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, reservation persistence, and judge-compatible exports.
+The project includes **1,166** backend pytest checks, **290** frontend Vitest checks (36 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
+
+Earlier verification baselines are archived in the [reliability and smoothness review](audit/SMOOTHNESS_REVIEW.md) and [feature completion record](docs/FEATURE_COMPLETION_RECORD.md).
 
 ## Contributing & license
 

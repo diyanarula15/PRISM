@@ -1,0 +1,49 @@
+
+> wanderline-travel-shell@0.1.0 test
+> vitest run --maxWorkers=2 --minWorkers=1
+
+
+ RUN  v2.1.9 /Users/apple/Desktop/TBO/frontend
+
+ ✓ src/features/price-landscape/PriceLandscape.test.jsx (31 tests) 3549ms
+   ✓ month navigation and loading > renders the month of the start date and fetches that month 328ms
+ ✓ src/features/package-options/PackageOptions.test.jsx (10 tests) 368ms
+ ✓ src/features/price-landscape/landscapeModel.test.js (41 tests) 14ms
+ ✓ src/features/prism/rippleChanges.test.js (10 tests) 13ms
+ ✓ src/features/prism/PrismDemo.test.jsx (9 tests) 6353ms
+   ✓ PRISM demo > submits personalized dates and preferences, selects a scenario, and resets from the server 1247ms
+   ✓ PRISM demo > shows comparable rates, traps keyboard focus, and applies a feasible change with locks 2447ms
+   ✓ PRISM demo > ignores a dismissed preview that resolves after a newer preview 2028ms
+ ✓ src/state/bookingStore.test.js (14 tests) 40ms
+ ✓ src/features/prism/RippleMotion.test.jsx (10 tests) 167ms
+ ✓ src/features/saved-trips/SavedTrips.test.jsx (10 tests) 602ms
+ ✓ src/features/atlas/ExplorerAtlas.test.jsx (10 tests) 1311ms
+ ✓ src/features/atlas/CountryMap.test.jsx (6 tests) 205ms
+ ✓ src/features/atlas/AtlasPanels.test.jsx (5 tests) 412ms
+   ✓ Atlas route panels > shows focused stop, night controls, errors and supplied route actions 333ms
+ ✓ src/features/AttractionDetails.test.jsx (6 tests) 238ms
+ ✓ src/scene/createScene.test.js (7 tests) 571ms
+ ✓ src/scene/choreography.test.js (9 tests) 37ms
+ ✓ src/features/quick-request/quickRequestIntegration.test.jsx (6 tests) 673ms
+   ✓ S1 form and planner handoff > applies only on review, then uses the existing option search with manual corrections 388ms
+ ✓ src/features/AttractionPicker.test.jsx (6 tests) 460ms
+ ✓ src/features/price-landscape/dateUtils.test.js (25 tests) 9ms
+ ✓ src/features/quick-request/QuickRequest.test.jsx (4 tests) 319ms
+ ✓ src/scene/SceneCanvas.test.jsx (7 tests) 58ms
+ ✓ src/features/DateField.test.jsx (5 tests) 467ms
+ ✓ src/features/reservations/ConfirmHoliday.test.jsx (2 tests) 421ms
+ ✓ src/features/atlas/routeDraft.test.js (7 tests) 7ms
+ ✓ src/services/datePricesApi.test.js (5 tests) 10ms
+ ✓ src/features/price-landscape/ExploreDatesButton.test.jsx (2 tests) 200ms
+ ✓ src/services/apiClient.test.js (6 tests) 10ms
+ ✓ src/features/PhotoCredits.test.jsx (1 test) 164ms
+ ✓ src/features/atlas/geography.test.js (4 tests) 10ms
+ ✓ src/App.test.jsx (2 tests) 43ms
+ ✓ src/features/atlas/cityPlanState.test.js (2 tests) 21ms
+ ✓ src/features/reservations/ReservationLookup.test.jsx (1 test) 219ms
+
+ Test Files  30 passed (30)
+      Tests  263 passed (263)
+   Start at  15:15:30
+   Duration  22.58s (transform 1.55s, setup 0ms, collect 6.28s, tests 16.97s, environment 13.14s, prepare 2.08s)
+

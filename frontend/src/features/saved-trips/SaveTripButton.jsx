@@ -5,8 +5,10 @@
  * package renders nothing (it is already a confirmed reservation).
  */
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { listSavedTrips, renameSavedTrip, saveTrip } from '../../services/savedTripsApi.js';
+import { bookingStore } from '../../state/bookingStore.js';
+import { useStore } from '../../state/store.js';
 import { formatDate } from '../format.js';
 import './SavedTrips.css';
 
@@ -39,27 +41,32 @@ export default function SaveTripButton({ pkg, onViewSaved }) {
   const packageId = pkg.id ?? pkg.package_id;
   const inputId = useId();
   const [saved, setSaved] = useState(null); // the saved-trip card once this holiday is bookmarked
-  const [justSaved, setJustSaved] = useState(false);
+  const [savedName, setSavedName] = useState(null);
   const [mode, setMode] = useState('idle'); // idle | form | rename
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const revision = useStore(bookingStore, (state) => state.savedTripsRevision);
+  const pendingLookup = useRef(0);
 
   // Show the true state when the holiday was already bookmarked. A failed lookup is not an error
   // here: the save button still works.
   useEffect(() => {
     let active = true;
     if (pkg.status !== 'PLANNED') return undefined;
+    const mine = ++pendingLookup.current;
     listSavedTrips()
       .then((trips) => {
-        const found = trips.find((t) => t.package_id === packageId);
-        if (active && found) setSaved(found);
+        if (!active || mine !== pendingLookup.current || revision !== bookingStore.getState().savedTripsRevision) return;
+        const found = trips.find((t) => t.package_id === packageId) ?? null;
+        setSaved(found);
+        setSavedName((name) => name === found?.name ? name : null);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [packageId, pkg.status]);
+  }, [packageId, pkg.status, revision]);
 
   if (pkg.status !== 'PLANNED') return null;
 
@@ -82,15 +89,17 @@ export default function SaveTripButton({ pkg, onViewSaved }) {
       return;
     }
     const name = value.trim();
+    pendingLookup.current += 1;
     setBusy(true);
     setError(null);
     try {
       if (mode === 'rename') {
         setSaved(await renameSavedTrip(packageId, name));
-        setJustSaved(false);
+        setSavedName(null);
       } else {
-        setSaved(await saveTrip(packageId, name));
-        setJustSaved(true);
+        const card = await saveTrip(packageId, name);
+        setSaved(card);
+        setSavedName(card.name);
       }
       setMode('idle');
     } catch (err) {
@@ -135,6 +144,7 @@ export default function SaveTripButton({ pkg, onViewSaved }) {
   }
 
   if (saved) {
+    const justSaved = saved.name === savedName;
     return (
       <div className="saved-trip-state">
         <p className="saved-trip-state__text" role="status">

@@ -2,14 +2,13 @@
 
 Input is a package dict (see to_trip_json). The input is never mutated.
 """
-import re
 from datetime import date, datetime
 
 from app.catalog.load import load_catalog
+from app.lib.ref import valid_reference
 from app.lib.time import fmt_dt
 
 _TRIP_STATUSES = ("PLANNED", "BOOKED")
-_REFERENCE_RE = re.compile(r"[0-9]{10}")
 
 
 def _dt_out(v):
@@ -42,7 +41,16 @@ def _indexes(data):
     return getattr(data, "indexes", data)
 
 
-def _fill(item: dict, idx) -> tuple:
+def _departure_transfer_name(rec: dict) -> str | None:
+    """Reverse an airport-to-area catalog name ('... to Riverside' -> '... from Riverside') for the ride home."""
+    raw = rec.get("name")
+    if not raw or not rec.get("airport"):
+        return raw
+    head, sep, area = raw.rpartition(" to ")
+    return f"{head} from {area}" if sep else raw
+
+
+def _fill(item: dict, idx, *, end_date: str | None = None) -> tuple:
     """Return (name, city) for an item, using catalog defaults for anything missing."""
     name = item.get("name")
     city = item.get("city")
@@ -66,7 +74,12 @@ def _fill(item: dict, idx) -> tuple:
         city = city if city is not None else rec.get("city")
     elif kind == "transfer":
         rec = idx.transfers_by_id.get(cid) or {}
-        name = name if name is not None else rec.get("name")
+        if name is None:
+            is_departure = bool(
+                item.get("_role") == "AIRPORT_DEPARTURE"
+                or (rec.get("airport") and end_date and _date_out(item.get("start")) == end_date)
+            )
+            name = _departure_transfer_name(rec) if is_departure else rec.get("name")
         if city is None:
             city = rec.get("city") or rec.get("to_city")
 
@@ -90,9 +103,8 @@ def to_trip_json(package: dict, data=None) -> dict:
         raise ValueError(f"status must be PLANNED or BOOKED, got {status!r}")
 
     reference = package.get("booking_reference")
-    if status == "BOOKED":
-        if not isinstance(reference, str) or not _REFERENCE_RE.fullmatch(reference):
-            raise ValueError("booking_reference must be exactly 10 digits when status is BOOKED")
+    if status == "BOOKED" and not valid_reference(reference):
+        raise ValueError("booking_reference must be exactly 10 digits when status is BOOKED")
 
     idx = _indexes(data)
 
@@ -106,10 +118,11 @@ def to_trip_json(package: dict, data=None) -> dict:
         "child_ages": child_ages,
     }
 
+    trip_end = _date_out(package.get("end_date"))
     items = []
     for n, item in enumerate(package.get("items") or [], start=1):
         kind = item.get("type")
-        name, city = _fill(item, idx)
+        name, city = _fill(item, idx, end_date=trip_end)
         if kind == "hotel":
             start = _date_out(item.get("start"))
             end = _date_out(item.get("end"))

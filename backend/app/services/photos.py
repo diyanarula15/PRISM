@@ -72,3 +72,74 @@ def credit_rows() -> tuple[dict, ...]:
             }
         )
     return tuple(rows)
+
+
+import hashlib
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+_THUMB_CACHE: dict[tuple[str, int, int], tuple[bytes, str]] = {}
+
+
+def _resize_jpeg_bytes(path: Path, max_width: int) -> bytes | None:
+    """Resize a local JPEG to `max_width` using Pillow or macOS sips; return None if unavailable."""
+    try:
+        from PIL import Image  # type: ignore
+        from io import BytesIO
+        with Image.open(path) as img:
+            if img.width <= max_width:
+                return path.read_bytes()
+            ratio = max_width / float(img.width)
+            resized = img.convert("RGB").resize((max_width, max(1, int(img.height * ratio))), Image.LANCZOS)
+            buf = BytesIO()
+            resized.save(buf, format="JPEG", quality=78, optimize=True)
+            return buf.getvalue()
+    except Exception:
+        pass
+
+    sips = shutil.which("sips")
+    if sips:
+        tmp = None
+        try:
+            with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tf:
+                tmp = Path(tf.name)
+            proc = subprocess.run(
+                [sips, "-Z", str(max_width), "-s", "format", "jpeg", "-s", "formatOptions", "75", str(path), "--out", str(tmp)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=5,
+                check=False,
+            )
+            if proc.returncode == 0 and tmp.is_file() and tmp.stat().st_size > 0:
+                return tmp.read_bytes()
+        except Exception:
+            pass
+        finally:
+            if tmp is not None:
+                try:
+                    tmp.unlink(missing_ok=True)
+                except OSError:
+                    pass
+    return None
+
+
+def cached_image_bytes(path: Path, width: int | None = None) -> tuple[bytes, str]:
+    """Return (jpeg_bytes, etag) for `path`, optionally resized to bounded thumbnail width and cached in RAM."""
+    stat = path.stat()
+    norm_w = 0
+    if width is not None:
+        norm_w = max(80, min(640, int(width)))
+    key = (str(path.resolve()), stat.st_mtime_ns, norm_w)
+    hit = _THUMB_CACHE.get(key)
+    if hit is not None:
+        return hit
+    data = _resize_jpeg_bytes(path, norm_w) if norm_w > 0 else None
+    if data is None:
+        data = path.read_bytes()
+    etag = '"' + hashlib.sha256(data).hexdigest()[:16] + '"'
+    if len(_THUMB_CACHE) >= 128:
+        _THUMB_CACHE.clear()
+    _THUMB_CACHE[key] = (data, etag)
+    return data, etag

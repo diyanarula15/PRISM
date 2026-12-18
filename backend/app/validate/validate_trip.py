@@ -3,9 +3,11 @@
 It never trusts client values for prices, durations, capacity or availability: everything is
 re-derived from the catalog. It shares only the pure rule predicates in app/rules with the planner.
 """
+import math
 import re
 from datetime import date, datetime, timedelta
 
+from app.lib.ref import valid_reference
 from app.lib.time import parse_date, parse_dt, in_window
 from app.rules import pricing
 from app.rules.attractions import check_attractions
@@ -21,7 +23,6 @@ ITEM_TYPES = ("flight", "hotel", "transfer", "attraction")
 STATUSES = ("PLANNED", "BOOKED")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$")
-_REF = re.compile(r"^\d{10}$")
 
 
 def _is_int(v) -> bool:
@@ -29,7 +30,7 @@ def _is_int(v) -> bool:
 
 
 def _is_num(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return _is_int(v) or (isinstance(v, float) and math.isfinite(v))
 
 
 def _valid_date(s) -> bool:
@@ -133,7 +134,7 @@ def check_schema(trip) -> list[Violation]:
             if not _valid_dt(st) or not _valid_dt(en):
                 E("start and end must be local date-times YYYY-MM-DDTHH:MM.")
         elif t == "transfer":
-            if not _valid_dt(st) or not (en is None or _valid_dt(en)):
+            if not _valid_dt(st) or "end" not in it or not (en is None or _valid_dt(en)):
                 E("transfer start must be a local date-time; end a date-time or null.")
     return v
 
@@ -158,7 +159,7 @@ def _booking_checks(items) -> list[Violation]:
         b = it.get("booking")
         if it["status"] == "BOOKED":
             ref = b.get("reference") if isinstance(b, dict) else None
-            if not isinstance(ref, str) or not _REF.match(ref):
+            if not valid_reference(ref):
                 v.append(Violation("R-BOOK-1", f"Item {it['item_id']}: a BOOKED item needs booking.reference "
                                                "as a 10-digit string.", it["item_id"]))
             else:
@@ -195,6 +196,8 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
         "children_ages": tr["child_ages"], "budget": trip["budget_inr"]}, data)
     co = _country(trip, data)
     v += _booking_checks(trip["items"])
+    if any(error.rule in ("R-REQ-3", "R-REQ-4", "R-REQ-5") for error in v):
+        return v  # The stay and transfer rules need a supported trip window.
 
     # Known catalog ids only go further; unknown ones are reported once here.
     lookup = {"flight": ix.flights_by_id, "hotel": ix.hotels_by_id,
@@ -215,14 +218,26 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
     stays = sorted((Stay(it["item_id"], it["catalog_id"], it["room_id"], it["city"],
                          parse_date(it["start"]), parse_date(it["end"]), it["quantity"])
                     for it in items if it["type"] == "hotel"), key=lambda s: (s.check_in, s.item_id))
-    visits = [Visit(it["item_id"], it["catalog_id"], parse_dt(it["start"]), parse_dt(it["end"]))
-              for it in items if it["type"] == "attraction"]
+    visits = []
+    for it in items:
+        if it["type"] == "attraction":
+            start = parse_dt(it["start"])
+            if start_date <= start.date() <= end_date:
+                visits.append(Visit(it["item_id"], it["catalog_id"], start, parse_dt(it["end"])))
+            else:
+                v.append(Violation("R-ATT-2", f"Visit {it['item_id']} starts outside the trip dates.", it["item_id"]))
     arrival_tr, departure_tr, moves, city_tr = [], [], [], []
+    arrivals_by_item = {}
     for it in items:
         if it["type"] != "transfer":
             continue
         rec = ix.transfers_by_id[it["catalog_id"]]
         sel = TransferSel(it["item_id"], it["catalog_id"], parse_dt(it["start"]))
+        if not start_date <= sel.pickup.date() <= end_date:
+            rule = "R-ATR-1" if rec.get("airport") else "R-TRN-1"
+            v.append(Violation(rule, f"Transfer {sel.item_id} starts outside the trip dates.", sel.item_id))
+            continue
+        arrivals_by_item[sel.item_id] = sel.pickup + timedelta(minutes=rec["duration_minutes"])
         if rec.get("airport"):
             if sel.pickup.date() == end_date:
                 departure_tr.append(sel)
@@ -244,7 +259,14 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
     v += check_city_plan(stays, co["code"], start_date, nights, data)
     v += check_flights(flights, tr["home_airport"], co["code"], first_city, last_city,
                        start_date, end_date, party, data)
-    v += check_hotels(stays, party, data)
+    # An invalid exported stay could otherwise cause millions of nightly lookups.
+    valid_stay_dates = []
+    for stay in stays:
+        if start_date <= stay.check_in < stay.check_out <= end_date:
+            valid_stay_dates.append(stay)
+        elif stay.check_in < stay.check_out:
+            v.append(Violation("R-PLAN-6", f"Stay {stay.item_id} extends outside the trip dates.", stay.item_id))
+    v += check_hotels(valid_stay_dates, party, data)
 
     out, inb, _ = classify_flights(flights, co["code"], data)
     outbound = out[0][1] if len(out) == 1 else None
@@ -268,11 +290,11 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
     # Transfer end, when given, must equal pickup + catalog duration.
     busy: list[Busy] = []
     for it in items:
-        if it["type"] != "transfer":
+        if it["item_id"] not in arrivals_by_item:
             continue
         rec = ix.transfers_by_id[it["catalog_id"]]
         p = parse_dt(it["start"])
-        arrive = p + timedelta(minutes=rec["duration_minutes"])
+        arrive = arrivals_by_item[it["item_id"]]
         busy.append(Busy(p, arrive, it["item_id"], rec["name"]))
         if it["end"] is not None and parse_dt(it["end"]) != arrive:
             v.append(Violation("R-TRN-1", f"Transfer {it['item_id']}: end {it['end']} does not equal pickup + "
@@ -281,8 +303,7 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
     # When the traveler reaches the city on the arrival day and on each city-change day.
     ready_at: dict[date, datetime] = {}
     if len(arrival_tr) == 1:
-        rec = ix.transfers_by_id[arrival_tr[0].transfer_id]
-        ready_at[start_date] = arrival_tr[0].pickup + timedelta(minutes=rec["duration_minutes"])
+        ready_at[start_date] = arrivals_by_item[arrival_tr[0].item_id]
         # nothing can be visited before the traveler reaches the first hotel, even if that is
         # after midnight on the following day
         busy.append(Busy(datetime.min, ready_at[start_date], arrival_tr[0].item_id, "the arrival transfer"))
@@ -291,8 +312,8 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
             rec = ix.transfers_by_id[m.transfer_id]
             if (rec.get("from_city"), rec.get("to_city")) == (hotel_city(a), hotel_city(b)) \
                     and m.pickup.date() == a.check_out:
-                ready_at[a.check_out] = m.pickup + timedelta(minutes=rec["duration_minutes"])
-    v += check_attractions(visits, stays, start_date, end_date, ready_at, busy, mode, data)
+                ready_at[a.check_out] = arrivals_by_item[m.item_id]
+    v += check_attractions(visits, valid_stay_dates, start_date, end_date, ready_at, busy, mode, data)
 
     # ---- prices: recomputed from the catalog, never trusted
     stay_by_item = {s.item_id: s for s in stays}

@@ -40,6 +40,8 @@ export const EMPTY_FORM = Object.freeze({
  * result.focus: bumped whenever the result section should scroll into view.
  */
 const EMPTY_RESULT = Object.freeze({ status: 'EMPTY', packageId: null, response: null, error: null });
+const IDLE_SUBMIT = Object.freeze({ status: 'idle', fieldErrors: {}, message: null });
+const CLOSED_PICK = Object.freeze({ previewId: null, selectingId: null, error: null });
 
 /**
  * change.status: closed | loading | options | previewing | preview | applying | error
@@ -74,8 +76,9 @@ export const bookingStore = createStore({
   meta: { status: 'idle', data: null, error: null },
   form: EMPTY_FORM,
   naturalLanguage: { active: false, unresolved: [] },
+  liveFill: { recentlyFilled: [], previousForm: null, lastApplied: [], lastAction: null },
   /** submit.status: idle | loading | invalid | error */
-  submit: { status: 'idle', fieldErrors: {}, message: null },
+  submit: IDLE_SUBMIT,
   result: { ...EMPTY_RESULT, focus: 0 },
   exporting: { status: 'idle', name: null, error: null },
   change: CLOSED_CHANGE,
@@ -93,23 +96,31 @@ export const bookingStore = createStore({
   hotelDetails: { open: false, hotel_id: null, stay_id: null },
   /** Which top-level overlay is open: null | 'landscape' | 'saved' | 'lookup' */
   panel: null,
+  savedTripsRevision: 0,
   /**
    * The "pick your trip" step (Phase 8B). The options themselves are result.response when
    * result.status === 'OPTIONS' (result.status === 'SEARCHING' while they load).
    * previewId: option whose details are open; selectingId: option being saved; error: message.
    */
-  optionPick: { previewId: null, selectingId: null, error: null },
+  optionPick: CLOSED_PICK,
   /**
    * The options list a package was chosen from, so "Back to all options" can show it again:
    * { response, chosen: [package ids picked from it] } | null. Cleared by a new search.
    */
   optionsBack: null,
+  /** Live visual spotlight when Clara inspects or updates an itinerary item on screen. */
+  claraHighlight: { itemId: null, date: null, kind: null, label: null },
 });
 
 const get = bookingStore.getState;
 const set = bookingStore.setState;
 /** Increments on every new result so a slower, older response can never overwrite a newer one. */
 let resultSeq = 0;
+let alternativesSeq = 0;
+let changeSeq = 0;
+let changeTrigger = null;
+let delaySeq = 0;
+let delayTrigger = null;
 
 // ── URL: the durable reference to the open package ─────────────────────────
 const PARAM = 'package';
@@ -122,8 +133,12 @@ export function packageIdFromUrl() {
 /** @param {string | null} packageId @param {'push' | 'replace'} mode */
 function writePackageIdToUrl(packageId, mode = 'push') {
   const url = new URL(window.location.href);
-  if (packageId) url.searchParams.set(PARAM, packageId);
-  else url.searchParams.delete(PARAM);
+  if (packageId) {
+    url.searchParams.set(PARAM, packageId);
+    if (url.searchParams.get('demo') === 'prism') url.searchParams.delete('demo');
+  } else {
+    url.searchParams.delete(PARAM);
+  }
   if (url.href !== window.location.href) {
     window.history[mode === 'replace' ? 'replaceState' : 'pushState'](null, '', url);
   }
@@ -138,7 +153,7 @@ export function startUrlSync() {
     const packageId = packageIdFromUrl();
     const { result } = get();
     if (packageId && packageId !== result.packageId) loadPackage(packageId);
-    else if (!packageId && result.packageId) {
+    else if (!packageId && (result.packageId || result.status === 'SEARCHING')) {
       // browser Back from a package chosen from options returns to those options
       if (canGoBackToOptions(get())) showResult({ status: 'OPTIONS', packageId: null, response: get().optionsBack.response }, false);
       else showResult(EMPTY_RESULT, false);
@@ -191,6 +206,93 @@ export function applyParsedTrip(values, baseForm, result, { replaceExisting = fa
   return { applied, skipped };
 }
 
+let liveFillTimer = null;
+
+export function clearRecentlyFilled() {
+  if (liveFillTimer) clearTimeout(liveFillTimer);
+  liveFillTimer = null;
+  set((state) => (state.liveFill.recentlyFilled.length
+    ? { liveFill: { ...state.liveFill, recentlyFilled: [] } }
+    : {}));
+}
+
+/**
+ * Incrementally apply a Talk-to-Fill parse result directly onto the live form.
+ * Saves the pre-patch form snapshot so the user can undo in one click. Never submits.
+ */
+export function applyLiveFill(result) {
+  const state = get();
+  if (!result || state.submit.status === 'loading') return { applied: [], cleared: [], reset: false };
+  const previousForm = { ...state.form };
+  const form = { ...state.form };
+  const applied = [];
+  const cleared = [];
+
+  if (result.action === 'RESET_FORM') {
+    if (liveFillTimer) clearTimeout(liveFillTimer);
+    set({
+      form: { ...EMPTY_FORM },
+      submit: IDLE_SUBMIT,
+      naturalLanguage: { active: false, unresolved: [] },
+      liveFill: { recentlyFilled: [], previousForm, lastApplied: [], lastAction: 'RESET_FORM' },
+    });
+    return { applied: [], cleared: Object.keys(EMPTY_FORM), reset: true };
+  }
+
+  for (const name of result.cleared_fields ?? []) {
+    if (name in form && form[name] !== '') {
+      form[name] = '';
+      cleared.push(name);
+    }
+  }
+
+  const patch = result.patch ?? {};
+  for (const name of Object.keys(EMPTY_FORM)) {
+    const value = patch[name];
+    if (value == null || isFieldBlocked(name, result)) continue;
+    const formatted = name === 'child_ages' ? (Array.isArray(value) ? value.join(', ') : String(value)) : String(value);
+    if (form[name] !== formatted) {
+      form[name] = formatted;
+      applied.push(name);
+    } else if (formatted !== '' || name === 'child_ages') {
+      applied.push(name);
+    }
+  }
+
+  const touched = [...new Set([...applied, ...cleared])];
+  if (!touched.length) return { applied: [], cleared: [], reset: false };
+
+  const fieldErrors = { ...state.submit.fieldErrors };
+  for (const name of touched) delete fieldErrors[name];
+
+  const unresolved = (result.remaining_missing ?? result.missing_fields ?? [])
+    .filter((name) => form[name] === '' && (name !== 'child_ages' || (result.issues ?? []).some((i) => i.field === 'child_ages' && i.code !== 'MISSING_FIELD')));
+
+  if (liveFillTimer) clearTimeout(liveFillTimer);
+  set({
+    form,
+    submit: { ...state.submit, fieldErrors, message: null },
+    naturalLanguage: { active: true, applied, skipped: [], unresolved },
+    liveFill: { recentlyFilled: touched, previousForm, lastApplied: touched, lastAction: result.action ?? 'NEW_OR_ADD' },
+  });
+  liveFillTimer = setTimeout(clearRecentlyFilled, 2400);
+  return { applied, cleared, reset: false };
+}
+
+/** Undo the most recent Talk-to-Fill update in one click. */
+export function undoLiveFill() {
+  const { liveFill, submit } = get();
+  if (!liveFill.previousForm) return false;
+  if (liveFillTimer) clearTimeout(liveFillTimer);
+  liveFillTimer = null;
+  set({
+    form: { ...liveFill.previousForm },
+    submit: { ...submit, fieldErrors: {}, message: null },
+    liveFill: { recentlyFilled: [], previousForm: null, lastApplied: [], lastAction: null },
+  });
+  return true;
+}
+
 /** A typed number as a number; anything else is sent as typed so the backend can explain it. */
 function asNumber(text) {
   const s = String(text ?? '').trim();
@@ -216,34 +318,46 @@ export function toRequestBody(form) {
   };
 }
 
-/** Fill an untouched form from a saved package's request, so "edit the trip" starts from it. */
+let prefilledForm = null;
+
+/** Keep a form with manual edits intact when the traveler opens another saved holiday. */
 function prefillForm(request) {
-  if (!request || Object.values(get().form).some((v) => v !== '')) return;
+  const { form } = get();
+  if (!request || (form !== prefilledForm && Object.values(form).some((v) => v !== ''))) return;
   const text = (v) => (v === null || v === undefined ? '' : String(v));
-  set({
-    form: {
-      departure: text(request.departure),
-      country: text(request.country),
-      start_date: text(request.start_date),
-      nights: text(request.nights),
-      adults: text(request.adults),
-      child_ages: Array.isArray(request.child_ages) ? request.child_ages.join(', ') : '',
-      budget: text(request.budget),
-    },
-  });
+  prefilledForm = {
+    departure: text(request.departure),
+    country: text(request.country),
+    start_date: text(request.start_date),
+    nights: text(request.nights),
+    adults: text(request.adults),
+    child_ages: Array.isArray(request.child_ages) ? request.child_ages.join(', ') : '',
+    budget: text(request.budget),
+  };
+  set({ form: prefilledForm });
 }
 
 // ── Results ────────────────────────────────────────────────────────────────
 function showResult(result, focus = true) {
   resultSeq += 1;
+  alternativesSeq += 1;
+  changeSeq += 1;
+  delaySeq += 1;
+  changeTrigger = null;
+  delayTrigger = null;
   set((state) => ({
     result: { ...EMPTY_RESULT, ...result, focus: state.result.focus + (focus ? 1 : 0) },
+    ...(result.status !== 'SEARCHING' && state.submit.status === 'loading' ? { submit: IDLE_SUBMIT } : {}),
+    optionPick: CLOSED_PICK,
     change: CLOSED_CHANGE,
+    delay: CLOSED_DELAY,
     exporting: { status: 'idle', name: null, error: null },
     alternatives: { status: 'idle', data: null, error: null },
+    claraHighlight: { itemId: null, date: null, kind: null, label: null },
     // a different package: its attraction picks and open details no longer apply
     ...(state.result.packageId !== result.packageId
-      ? { attractionSelection: [], attractionDetails: { open: false, attraction_id: null, item_id: null, date: null } }
+      ? { attractionSelection: [], attractionDetails: { open: false, attraction_id: null, item_id: null, date: null },
+          hotelDetails: { open: false, hotel_id: null, stay_id: null } }
       : {}),
   }));
 }
@@ -257,26 +371,29 @@ export async function generatePackage({ objective } = {}) {
   if (get().submit.status === 'loading') return;
   const body = { ...toRequestBody(get().form), ...(objective ? { objective } : {}) };
   const previous = get().result;
-  set({ submit: { status: 'loading', fieldErrors: {}, message: null }, optionPick: CLOSED_PICK, optionsBack: null });
-  showResult({ status: 'SEARCHING', request: body }); // option cards show as skeletons meanwhile
+  set({ submit: { status: 'loading', fieldErrors: {}, message: null } });
+  // Keep the open URL's package ID until a search succeeds so browser Back can still leave it.
+  showResult({ status: 'SEARCHING', packageId: previous.packageId, request: body });
   const mine = resultSeq;
   try {
     const response = await searchPackageOptions(body);
     if (mine !== resultSeq) return;
-    set({ submit: { status: 'idle', fieldErrors: {}, message: null } });
+    set({ optionsBack: null });
     if (response.status === 'OPTIONS') {
       // nothing is saved yet: the traveler picks one first
       writePackageIdToUrl(null, 'push');
       showResult({ status: 'OPTIONS', packageId: null, response }, false);
-      return;
+      return response;
     }
     const packageId = response.package?.id ?? null;
     writePackageIdToUrl(packageId, 'push');
     showResult({ status: response.status, packageId, response }, false);
     // no trip, or no trip within budget: look for the nearest searches that do work
     if (response.status === 'INFEASIBLE' || response.status === 'OVER_BUDGET') loadAlternatives(body);
+    return response;
   } catch (error) {
-    if (mine === resultSeq) showResult(previous, false); // keep what was open before the search
+    if (mine !== resultSeq) return;
+    showResult(previous, false); // keep what was open before the search
     if (error instanceof ApiError && error.status === 422 && error.body?.field_errors) {
       set({
         submit: { status: 'invalid', fieldErrors: error.body.field_errors, message: error.body.message },
@@ -288,8 +405,6 @@ export async function generatePackage({ objective } = {}) {
 }
 
 // ── Pick your trip (Phase 8B) ───────────────────────────────────────────────
-const CLOSED_PICK = Object.freeze({ previewId: null, selectingId: null, error: null });
-
 /** Open (or with null, close) the read-only details of one option. Nothing is saved. */
 export function previewPackageOption(optionId) {
   set((state) => ({ optionPick: { ...state.optionPick, previewId: optionId, error: null } }));
@@ -303,20 +418,21 @@ export async function choosePackageOption(optionId, { acceptOverBudget = false }
   const { result, optionPick } = get();
   if (result.status !== 'OPTIONS' || optionPick.selectingId) return;
   const searchId = result.response.search_id;
+  const mine = resultSeq;
   set({ optionPick: { previewId: null, selectingId: optionId, error: null } });
   try {
     const response = await postSelectOption(searchId, optionId, { acceptOverBudget });
-    if (get().result.status !== 'OPTIONS' || get().result.response?.search_id !== searchId) return;
+    if (mine !== resultSeq) return;
     const packageId = response.package?.id ?? null;
     const back = get().optionsBack;
     const chosen = back?.response?.search_id === searchId ? back.chosen : [];
     set({
-      optionPick: CLOSED_PICK,
       optionsBack: { response: result.response, chosen: packageId ? [...new Set([...chosen, packageId])] : chosen },
     });
     writePackageIdToUrl(packageId, 'push');
     showResult({ status: response.status, packageId, response });
   } catch (error) {
+    if (mine !== resultSeq) return;
     const expired = error instanceof ApiError && (error.status === 404 || error.status === 410);
     set({
       optionPick: {
@@ -329,8 +445,6 @@ export async function choosePackageOption(optionId, { acceptOverBudget = false }
 }
 
 // ── No trip possible: nearest searches that work ───────────────────────────
-let alternativesSeq = 0;
-
 /** Ask the backend which one-field changes of this request do have a holiday. */
 export async function loadAlternatives(body) {
   alternativesSeq += 1;
@@ -366,15 +480,13 @@ export function searchAlternative(suggestion) {
 
 /** Leave the open package (it stays saved) and go back to an empty form and result for a new search. */
 export function startNewSearch() {
-  alternativesSeq += 1;
   writePackageIdToUrl(null, 'push');
   showResult(EMPTY_RESULT, false);
   set({
     form: EMPTY_FORM,
     naturalLanguage: { active: false, unresolved: [] },
-    submit: { status: 'idle', fieldErrors: {}, message: null },
-    alternatives: { status: 'idle', data: null, error: null },
-    optionPick: CLOSED_PICK,
+    liveFill: { recentlyFilled: [], previousForm: null, lastApplied: [], lastAction: null },
+    submit: IDLE_SUBMIT,
     optionsBack: null,
   });
 }
@@ -394,7 +506,6 @@ export function backToOptions() {
   if (!back) return;
   writePackageIdToUrl(null, 'push');
   showResult({ status: 'OPTIONS', packageId: null, response: back.response });
-  set({ optionPick: CLOSED_PICK });
 }
 
 /** Load a saved package by id (from the URL, the "open" box, or a retry). */
@@ -425,14 +536,11 @@ export function openPackage(packageId) {
 export function acceptCityPlan(response) {
   const pkg = response.package;
   if (!pkg || get().result.packageId !== pkg.id) return;
-  changeSeq += 1;
-  delaySeq += 1;
-  alternativesSeq += 1;
   showResult({ status: response.status, packageId: pkg.id, response }, false);
   set({
-    delay: { ...CLOSED_DELAY },
     attractionSelection: [],
     attractionDetails: { open: false, attraction_id: null, item_id: null, date: null },
+    hotelDetails: { open: false, hotel_id: null, stay_id: null },
     panel: null,
     change: { ...CLOSED_CHANGE, notice: `New route saved. Your holiday is now version ${pkg.version}.` },
   });
@@ -449,19 +557,19 @@ export function retryResult() {
 export async function exportCurrentPackage() {
   const { result, exporting } = get();
   if (!result.packageId || exporting.status === 'loading') return;
+  const mine = resultSeq;
   set({ exporting: { status: 'loading', name: null, error: null } });
   try {
     const { name } = await exportPackage(result.packageId);
+    if (mine !== resultSeq) return;
     set({ exporting: { status: 'done', name, error: null } });
   } catch (error) {
+    if (mine !== resultSeq) return;
     set({ exporting: { status: 'error', name: null, error: error.message } });
   }
 }
 
 // ── Package changes ────────────────────────────────────────────────────────
-let changeSeq = 0;
-let changeTrigger = null;
-
 export const optionKey = (option) => `${option.catalog_id}|${option.room_id ?? ''}`;
 
 function changeError(error) {
@@ -630,6 +738,10 @@ export function closePanel() {
   set({ panel: null });
 }
 
+export function refreshSavedTrips() {
+  set((state) => ({ savedTripsRevision: state.savedTripsRevision + 1 }));
+}
+
 /** Re-run the last preview (after "preview outdated"). */
 export function repreviewChange() {
   const { command, target } = get().change;
@@ -652,12 +764,14 @@ export async function applyChange() {
       preview_token: change.preview.preview_token,
     });
     if (mine !== changeSeq) return;
-    resultSeq += 1;
+    delaySeq += 1;
+    delayTrigger = null;
     const notice = `Saved. Your holiday is now version ${response.package?.version ?? response.change?.version}.`;
     const addedBatch = change.command?.kind === 'ADD_ATTRACTIONS';
     set((state) => ({
       result: { ...EMPTY_RESULT, ...state.result, status: response.status ?? 'FOUND', response },
       change: { ...CLOSED_CHANGE, notice },
+      delay: CLOSED_DELAY,
       ...(addedBatch ? { attractionSelection: [] } : {}),
     }));
     writePackageIdToUrl(result.packageId, 'replace');
@@ -681,13 +795,16 @@ export async function reloadLatest() {
   const { result, change } = get();
   if (!result.packageId || !change.target) return;
   const { target } = change;
-  changeSeq += 1;
+  const mine = ++changeSeq;
   patchChange({ status: 'loading', error: null, preview: null, command: null });
   try {
     const response = await getPackage(result.packageId);
-    resultSeq += 1;
-    set((state) => ({ result: { ...state.result, status: response.status, response, error: null } }));
+    if (mine !== changeSeq) return;
+    delaySeq += 1;
+    delayTrigger = null;
+    set((state) => ({ result: { ...state.result, status: response.status, response, error: null }, delay: CLOSED_DELAY }));
   } catch (error) {
+    if (mine !== changeSeq) return;
     patchChange({ status: 'error', error: changeError(error) });
     return;
   }
@@ -715,9 +832,6 @@ function restoreFocus() {
 // ── Delay rescue (simulated arrival delays) ────────────────────────────────
 // Every outcome, price and time here is the backend's. A proposal is only ever shown in the
 // panel: the itinerary on the page changes solely after the traveler saves it.
-let delaySeq = 0;
-let delayTrigger = null;
-
 const VERSION_NOTICE =
   'Your holiday changed while this check was running, so its results were discarded. The latest saved version is shown below.';
 
@@ -733,19 +847,19 @@ function patchDelay(patch) {
 }
 
 /** Re-read the saved package into the page (no reload). Used after a version conflict. */
-async function refreshPackage(packageId) {
-  resultSeq += 1;
+async function refreshPackage(packageId, mine) {
   try {
     const response = await getPackage(packageId);
+    if (mine !== delaySeq) return;
     set((state) => ({ result: { ...state.result, status: response.status, response, error: null } }));
   } catch {
     // The conflict notice still applies; the next open of the panel loads again.
   }
 }
 
-async function enterVersionConflict(packageId) {
+async function enterVersionConflict(packageId, mine) {
   patchDelay({ status: 'version_conflict', batch: null, error: null, message: VERSION_NOTICE });
-  await refreshPackage(packageId);
+  await refreshPackage(packageId, mine);
 }
 
 /** Request the four scenarios for one package version. */
@@ -759,7 +873,7 @@ async function loadDelayBatch(packageId, baseVersion) {
     patchDelay({ status: 'ready', batch });
   } catch (error) {
     if (mine !== delaySeq) return;
-    if (isVersionConflict(error)) await enterVersionConflict(packageId);
+    if (isVersionConflict(error)) await enterVersionConflict(packageId, mine);
     else patchDelay({ status: 'error', batch: null, error: delayError(error) });
   }
 }
@@ -840,7 +954,8 @@ export async function applyDelayRescue() {
       preview_token: preview.preview_token,
     });
     if (mine !== delaySeq) return;
-    resultSeq += 1;
+    changeSeq += 1;
+    changeTrigger = null;
     const version = response.package?.version ?? response.change?.version;
     const notice = `Saved. Your holiday is now version ${version}, repaired for a +${command.delay_minutes / 60} h arrival delay.`;
     set((state) => ({
@@ -851,7 +966,45 @@ export async function applyDelayRescue() {
     restoreDelayFocus();
   } catch (error) {
     if (mine !== delaySeq) return;
-    if (isVersionConflict(error)) await enterVersionConflict(result.packageId);
+    if (isVersionConflict(error)) await enterVersionConflict(result.packageId, mine);
     else patchDelay({ status: 'error', error: delayError(error) });
   }
+}
+
+
+// ── Clara live itinerary spotlight & authoritative response commit ──────────
+let claraHighlightTimer = null;
+
+/** Spotlight a specific timeline event or day while Clara inspects or updates it live. */
+export function setClaraHighlight({ itemId = null, date = null, kind = 'inspecting', label = null, autoClearMs = 0 } = {}) {
+  if (claraHighlightTimer) clearTimeout(claraHighlightTimer);
+  claraHighlightTimer = null;
+  set({ claraHighlight: { itemId, date, kind, label } });
+  if (autoClearMs > 0) {
+    claraHighlightTimer = setTimeout(() => {
+      claraHighlightTimer = null;
+      set({ claraHighlight: { itemId: null, date: null, kind: null, label: null } });
+    }, autoClearMs);
+  }
+}
+
+export function clearClaraHighlight() {
+  if (claraHighlightTimer) clearTimeout(claraHighlightTimer);
+  claraHighlightTimer = null;
+  set({ claraHighlight: { itemId: null, date: null, kind: null, label: null } });
+}
+
+/** Commit an authoritative backend `applyPackageChange` response executed by Clara. */
+export function commitClaraPackageResponse(response, notice) {
+  const { result } = get();
+  if (!result.packageId || !response?.package) return;
+  changeSeq += 1;
+  delaySeq += 1;
+  delayTrigger = null;
+  set((state) => ({
+    result: { ...EMPTY_RESULT, ...state.result, status: response.status ?? 'FOUND', response },
+    change: { ...CLOSED_CHANGE, notice: notice || `Saved. Your holiday is now version ${response.package.version}.` },
+    delay: CLOSED_DELAY,
+  }));
+  writePackageIdToUrl(result.packageId, 'replace');
 }

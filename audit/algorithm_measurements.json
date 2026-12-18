@@ -1,0 +1,312 @@
+{
+  "environment": {
+    "python": "3.14.0 (v3.14.0:ebf955df7a8, Oct  7 2025, 08:20:14) [Clang 16.0.0 (clang-1600.0.26.6)]",
+    "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "os_reported_logical_cpus": 8
+  },
+  "method": "Single process, sequential perf_counter timings of in-memory calls with warm Python imports; fixture loading, HTTP, UI, SQL and serialization are excluded. Ranking reuses prebuilt groups. Replica districts retain supplier variations but use separate names and shifted pins.",
+  "runs_per_operation": 3,
+  "prism": [
+    {
+      "hotels": 11,
+      "experiences": 10,
+      "hotel_groups": 4,
+      "experience_groups": 6,
+      "plans_evaluated": 740,
+      "cap": 12000,
+      "truncated": false,
+      "matching": {
+        "median_ms": 6.462,
+        "samples_ms": [
+          6.748,
+          6.048,
+          6.462
+        ]
+      },
+      "offer_ranking_without_matching": {
+        "median_ms": 0.39,
+        "samples_ms": [
+          0.419,
+          0.39,
+          0.33
+        ]
+      },
+      "discovery": {
+        "median_ms": 142.098,
+        "samples_ms": [
+          147.391,
+          142.098,
+          135.473
+        ]
+      },
+      "hotel_ripple": {
+        "median_ms": 19.862,
+        "samples_ms": [
+          20.749,
+          19.862,
+          19.704
+        ]
+      }
+    },
+    {
+      "hotels": 22,
+      "experiences": 20,
+      "hotel_groups": 8,
+      "experience_groups": 12,
+      "plans_evaluated": 12000,
+      "cap": 12000,
+      "truncated": true,
+      "matching": {
+        "median_ms": 16.843,
+        "samples_ms": [
+          16.211,
+          16.928,
+          16.843
+        ]
+      },
+      "offer_ranking_without_matching": {
+        "median_ms": 0.832,
+        "samples_ms": [
+          0.736,
+          0.832,
+          0.864
+        ]
+      },
+      "discovery": {
+        "median_ms": 3244.867,
+        "samples_ms": [
+          2853.119,
+          3244.867,
+          3686.984
+        ]
+      },
+      "hotel_ripple": {
+        "median_ms": 651.109,
+        "samples_ms": [
+          646.969,
+          678.077,
+          651.109
+        ]
+      }
+    },
+    {
+      "hotels": 44,
+      "experiences": 40,
+      "hotel_groups": 16,
+      "experience_groups": 24,
+      "plans_evaluated": 12000,
+      "cap": 12000,
+      "truncated": true,
+      "matching": {
+        "median_ms": 44.258,
+        "samples_ms": [
+          43.98,
+          44.258,
+          45.209
+        ]
+      },
+      "offer_ranking_without_matching": {
+        "median_ms": 2.344,
+        "samples_ms": [
+          3.541,
+          1.929,
+          2.344
+        ]
+      },
+      "discovery": {
+        "median_ms": 4824.429,
+        "samples_ms": [
+          4824.429,
+          4725.834,
+          4939.548
+        ]
+      },
+      "hotel_ripple": {
+        "median_ms": 3082.549,
+        "samples_ms": [
+          4217.055,
+          3046.713,
+          3082.549
+        ]
+      }
+    }
+  ],
+  "bali_hotel_switch": {
+    "before": {
+      "accommodation": 12420,
+      "activities": 4320,
+      "transport": 2069,
+      "total": 18809,
+      "travel_minutes": 164,
+      "fit_score": 89.93
+    },
+    "after": {
+      "accommodation": 9270,
+      "activities": 4320,
+      "transport": 2431,
+      "total": 16021,
+      "travel_minutes": 192,
+      "fit_score": 86.87
+    },
+    "delta": {
+      "accommodation": -3150,
+      "activities": 0,
+      "transport": 362,
+      "total": -2788,
+      "travel_minutes": 28,
+      "fit_score": -3.06
+    }
+  },
+  "bali_experience_switch": {
+    "before": {
+      "accommodation": 9270,
+      "activities": 4320,
+      "transport": 2431,
+      "total": 16021,
+      "travel_minutes": 192,
+      "fit_score": 86.87
+    },
+    "after": {
+      "accommodation": 9270,
+      "activities": 6620,
+      "transport": 2128,
+      "total": 18018,
+      "travel_minutes": 192,
+      "fit_score": 86.64
+    },
+    "delta": {
+      "accommodation": 0,
+      "activities": 2300,
+      "transport": -303,
+      "total": 1997,
+      "travel_minutes": 0,
+      "fit_score": -0.23
+    }
+  },
+  "original_loaded_catalog": {
+    "catalog_sizes": {
+      "airports": 24,
+      "flights": 2183,
+      "hotels": 279,
+      "rooms": 787,
+      "availability": 15740,
+      "transfers": 204,
+      "attractions": 201
+    },
+    "request": {
+      "departure_airport": "BLR",
+      "destination_country": "JP",
+      "start_date": "2027-04-10",
+      "nights": 6,
+      "adults": 2,
+      "children_ages": [
+        6
+      ],
+      "budget": 350000
+    },
+    "minimum_cost": {
+      "status": "FOUND",
+      "search_complete": true,
+      "total": 215544,
+      "stats_last_run": {
+        "city_plans": 27,
+        "arrival_flights": 3,
+        "return_flights": 2,
+        "flight_pairs": 36,
+        "hotel_options": 586,
+        "combinations_evaluated": 1,
+        "branches_pruned": 2,
+        "packages_validated": 2,
+        "validator_rejections": 0,
+        "elapsed_ms": 64.8
+      },
+      "median_ms": 69.683,
+      "samples_ms": [
+        69.683,
+        75.437,
+        67.086
+      ]
+    }
+  },
+  "original_synthetic_catalogs": [
+    {
+      "hotels": 16,
+      "room_types": 16,
+      "airport_transfer_services": 2,
+      "date_eligible_flights_each_direction": 2,
+      "attractions": 3,
+      "total": 5760,
+      "stats_last_run": {
+        "city_plans": 1,
+        "arrival_flights": 2,
+        "return_flights": 2,
+        "flight_pairs": 4,
+        "hotel_options": 16,
+        "combinations_evaluated": 1,
+        "branches_pruned": 2,
+        "packages_validated": 1,
+        "validator_rejections": 0,
+        "elapsed_ms": 6.44
+      },
+      "median_ms": 3.965,
+      "samples_ms": [
+        3.702,
+        3.965,
+        6.558
+      ]
+    },
+    {
+      "hotels": 64,
+      "room_types": 64,
+      "airport_transfer_services": 2,
+      "date_eligible_flights_each_direction": 2,
+      "attractions": 3,
+      "total": 5760,
+      "stats_last_run": {
+        "city_plans": 1,
+        "arrival_flights": 2,
+        "return_flights": 2,
+        "flight_pairs": 4,
+        "hotel_options": 64,
+        "combinations_evaluated": 1,
+        "branches_pruned": 2,
+        "packages_validated": 1,
+        "validator_rejections": 0,
+        "elapsed_ms": 5.3
+      },
+      "median_ms": 5.19,
+      "samples_ms": [
+        4.844,
+        5.19,
+        5.693
+      ]
+    },
+    {
+      "hotels": 256,
+      "room_types": 256,
+      "airport_transfer_services": 2,
+      "date_eligible_flights_each_direction": 2,
+      "attractions": 3,
+      "total": 5760,
+      "stats_last_run": {
+        "city_plans": 1,
+        "arrival_flights": 2,
+        "return_flights": 2,
+        "flight_pairs": 4,
+        "hotel_options": 256,
+        "combinations_evaluated": 1,
+        "branches_pruned": 2,
+        "packages_validated": 1,
+        "validator_rejections": 0,
+        "elapsed_ms": 9.62
+      },
+      "median_ms": 10.703,
+      "samples_ms": [
+        11.773,
+        10.49,
+        10.703
+      ]
+    }
+  ]
+}

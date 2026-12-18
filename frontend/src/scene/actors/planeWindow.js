@@ -265,6 +265,9 @@ export function createPlaneWindow({ palette }) {
   // The shade's coral tab must fade with the wall, so it gets its own instance.
   const tabMaterial = materials.accent.clone();
   interiorMaterials.push(tabMaterial);
+  // Keep one shader/rendering variant throughout the fade. Changing opaque
+  // materials to transparent mid-flight causes a compile/sort hitch.
+  for (const material of interiorMaterials) material.transparent = true;
 
   const root = new THREE.Group();
   root.position.fromArray(CABIN.position);
@@ -323,8 +326,8 @@ export function createPlaneWindow({ palette }) {
     interior.visible = opacity > 0.002;
     interior.scale.setScalar(state.cabinScale);
     for (const material of interiorMaterials) {
-      material.transparent = opacity < 1;
       material.opacity = opacity;
+      material.depthWrite = opacity >= 0.999;
     }
     placard.material.opacity = opacity;
     placard.material.alphaTest = 0.5 * opacity; // keep the card visible while fading

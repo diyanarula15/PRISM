@@ -37,6 +37,11 @@
   height: var(--scroll-track);
 }
 
+/* Wave 3 B7: PRISM opens directly at the settled hero stage above the fold without a 280vh intro track. */
+.scroll-track--prism {
+  height: auto;
+}
+
 /* No 3D sequence to scrub (reduced motion / WebGL unavailable) → no track. */
 [data-stage="static"] .scroll-track {
   height: auto;
@@ -261,6 +266,7 @@
 /* ── Stage 1 scroll cue (bottom-left, unboxed) ─────────────────────────── */
 .cue {
   position: absolute;
+  z-index: 3;
   left: var(--gutter);
   bottom: var(--space-5);
   display: flex;
@@ -288,8 +294,8 @@
 
 /* The nav is hidden during the intro, so this is the one click straight to the form. */
 .cue__skip {
-  margin-left: var(--space-2);
-  padding: 0;
+  margin: -8px 0 -8px var(--space-2);
+  padding: 8px 4px;
   border: 0;
   background: none;
   font: inherit;
@@ -374,6 +380,13 @@
 [data-stage="flight"] .slot--preferences {
   opacity: 0;
   transform: translateY(var(--space-2));
+  pointer-events: none;
+  visibility: hidden;
+}
+
+/* Override `.slot--preferences > * { pointer-events: auto; }` while hidden so it never swallows `.cue__skip` taps. */
+[data-stage="cabin"] .slot--preferences > *,
+[data-stage="flight"] .slot--preferences > * {
   pointer-events: none;
 }
 
@@ -512,4 +525,34 @@
   font-weight: var(--weight-medium);
   letter-spacing: 0.08em;
   color: var(--color-accent);
+}
+
+/* ── Direct y=0 Operator Console Shell (no 3D scroll track) ───────────── */
+.hud-operator-shell {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-canvas);
+}
+
+.hud-operator-shell .nav {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.hud-operator-main {
+  padding-top: var(--space-3);
+}
+
+.slot--operator-header {
+  display: block;
+  padding: 0 var(--gutter) var(--space-2);
+}
+
+.slot--operator-header .planner {
+  width: 100%;
+  margin: 0;
 }

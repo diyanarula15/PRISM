@@ -7,6 +7,7 @@ that none exists. Preferences (child friendly, 10:00 start) only break ties, nev
 """
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 from app.engine.model import CityPlan, TransferOption, VisitOption
 from app.lib.time import at, overlaps, parse_date, weekday_code, window_on
@@ -113,6 +114,37 @@ def _party(request) -> Party:
     return Party(request.adults, tuple(request.children_ages))
 
 
+def _overnight_assignment(candidates, starts, days, static, party):
+    """Find the cheapest distinct visits if independent daily choices overlapped across midnight."""
+    midnights = [at(day, "00:00") for day in days]
+    prices = [attraction_price(a, party)[1] for a in candidates]
+
+    @lru_cache(maxsize=None)
+    def choose(j, used, ready):
+        if j == len(days):
+            return 0, ()
+        blocks = static + [(midnights[j], ready)] if ready > midnights[j] else static
+        best = None
+        for i, attraction in enumerate(candidates):
+            if used & (1 << i) or starts[i][j] is None:
+                continue
+            # For a fixed visit choice, its earliest start leaves at least as much room for
+            # every later visit as any other start would.
+            start = find_start(attraction, days[j], blocks, prefer=midnights[j])
+            if start is None:
+                continue
+            visit = make_visit(attraction, start, party)
+            next_ready = max(visit.end, midnights[j + 1]) if j + 1 < len(days) else None
+            rest = choose(j + 1, used | (1 << i), next_ready)
+            if rest is not None:
+                cost = prices[i] + rest[0]
+                if best is None or cost < best[0]:
+                    best = cost, (visit, *rest[1])
+        return best
+
+    return choose(0, 0, midnights[0])
+
+
 def schedule_attractions(plan: CityPlan, transfers, request, catalog, *,
                          excluded=frozenset(), pinned: tuple[VisitOption, ...] = (),
                          second: str = "NONE", budget_left: int | None = None
@@ -128,18 +160,17 @@ def schedule_attractions(plan: CityPlan, transfers, request, catalog, *,
     party = _party(request)
     arrival, intercity, departure = transfers
     static = transfer_blocks(plan, arrival, intercity, departure)
+    static.extend((v.start, v.end) for v in pinned)
     A = catalog.indexes.attractions_by_city
     used = {v.attraction_id for v in pinned}
-    pinned_blocks: dict[date, list[Block]] = {}
-    for v in pinned:
-        pinned_blocks.setdefault(v.start.date(), []).append((v.start, v.end))
+    pinned_days = {v.start.date() for v in pinned}
 
     days = classify_days(plan)
     visits: list[VisitOption] = list(pinned)
     total = 0
 
     for city in dict.fromkeys(plan.cities):
-        need = [s.day for s in days if s.city == city and s.kind == FULL and s.day not in pinned_blocks]
+        need = [s.day for s in days if s.city == city and s.kind == FULL and s.day not in pinned_days]
         if not need:
             continue
         cands = sorted((a for a in A.get(city, [])
@@ -172,10 +203,17 @@ def schedule_attractions(plan: CityPlan, transfers, request, catalog, *,
                 False, (), 0, f"{city} does not have enough distinct open attractions for its "
                               f"{len(need)} full day(s).", need[0])
         cost, chosen = dp[full]
+        scheduled = sorted((make_visit(cands[i], starts[i][j], party) for i, j in chosen),
+                           key=lambda v: v.start)
+        if any(a.end > b.start for a, b in zip(scheduled, scheduled[1:])):
+            assignment = _overnight_assignment(cands, starts, need, static, party)
+            if assignment is None:
+                return AttractionScheduleResult(
+                    False, (), 0, f"{city} does not have enough distinct visits without overnight overlaps.", need[0])
+            cost, scheduled = assignment
         total += cost
-        for i, j in chosen:
-            visits.append(make_visit(cands[i], starts[i][j], party))
-            used.add(cands[i]["attraction_id"])
+        visits.extend(scheduled)
+        used.update(v.attraction_id for v in scheduled)
 
     if second in ("FREE", "BUDGET"):
         left = budget_left if second == "BUDGET" else 0
@@ -187,7 +225,7 @@ def schedule_attractions(plan: CityPlan, transfers, request, catalog, *,
                 continue
             first = todays[0]
             gap = timedelta(minutes=GAP_MINUTES)
-            blocks = static + [(first.start - gap, first.end + gap)]
+            blocks = static + [(v.start, v.end) for v in visits] + [(first.start - gap, first.end + gap)]
             options = sorted((a for a in A.get(s.city, [])
                               if a["attraction_id"] not in excluded and a["attraction_id"] not in used),
                              key=lambda a: (_rank(a, party)[0], attraction_price(a, party)[1],

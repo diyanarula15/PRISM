@@ -1,4 +1,4 @@
-/* Describe-your-trip section. Reuses .btn, .eyebrow and the underline field look from features.css. */
+/* Describe-your-trip + Talk-to-Fill surfaces. Strictly uses 60/30/10 tokens from tokens.css. */
 .quick-request { margin: 0 0 var(--space-2); }
 .quick-request__body { padding-bottom: var(--space-1); }
 
@@ -23,7 +23,8 @@
 
 .quick-request__actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); margin-top: var(--space-1); }
 .quick-request__count { color: var(--ink-muted); font-size: var(--step--1); }
-.quick-request__actions .btn { margin-left: auto; }
+.quick-request__actions .btn:first-of-type { margin-left: auto; }
+.quick-request__mic.is-listening { border-color: var(--color-accent); color: var(--color-accent); }
 
 .quick-request__status, .quick-request__error, .quick-request__applied { margin: var(--space-1) 0 0; font-size: var(--step--1); }
 .quick-request__status { color: var(--ink-muted); }
@@ -48,3 +49,1442 @@
 .quick-request__replace { display: flex; align-items: center; gap: var(--space-1); margin: var(--space-2) 0 var(--space-1); color: var(--ink-muted); font-size: var(--step--1); }
 .quick-request__replace input { accent-color: var(--color-accent); }
 .quick-request__apply { width: 100%; }
+
+/* ── Talk-to-Fill Bar (Wanderline & PRISM shared) ─────────────────────── */
+.talk-fill__head-btn.is-open,
+.talk-fill__head-btn.is-listening {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.talk-fill {
+  margin: 0 0 var(--space-1);
+  padding: 10px 14px;
+  border: 1.5px solid var(--box-border);
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+  box-shadow: var(--box-shadow);
+}
+.prism-voice-fill {
+  margin: 0 0 8px;
+  padding: 6px 12px;
+}
+.prism-voice-fill .talk-fill__bar {
+  padding: 2px 4px;
+}
+.prism-voice-fill .talk-fill__mic {
+  width: 32px;
+  height: 32px;
+}
+.prism-voice-fill .talk-fill__input {
+  padding: 4px 4px;
+  font-size: 14px;
+}
+.prism-voice-fill .talk-fill__samples {
+  margin-top: 6px;
+}
+.prism-voice-fill .talk-fill__sample {
+  padding: 2px 8px;
+}
+
+.talk-fill__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 4px 6px;
+  border-bottom: 1.5px solid var(--ink-hair);
+  transition: border-color 200ms var(--ease-out);
+}
+.talk-fill__bar:focus-within,
+.talk-fill__bar.is-listening {
+  border-bottom-color: var(--color-accent);
+}
+
+.talk-fill__mic {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid var(--box-border);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+.talk-fill__mic:hover:not(:disabled),
+.talk-fill__mic:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.talk-fill__mic:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.talk-fill__mic:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.talk-fill__mic.is-active {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.talk-fill__mic.is-transcribing {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.talk-fill__stop-sq {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.talk-fill__input-wrap {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.talk-fill__input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  padding: 6px 4px;
+}
+.talk-fill__input::placeholder { color: var(--ink-soft); }
+.talk-fill__input:focus { outline: none; }
+
+.talk-fill__live-caption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 34px;
+  padding: 2px 4px;
+}
+.talk-fill__wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  flex: none;
+}
+.talk-fill__wave-bar {
+  width: 3px;
+  border-radius: 99px;
+  background: var(--color-accent);
+  transition: height 90ms linear;
+}
+.talk-fill__caption-text {
+  font-size: 15px;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.talk-fill__interim {
+  color: var(--ink-muted);
+  font-style: italic;
+}
+.talk-fill__placeholder {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.talk-fill__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.talk-fill__chip-btn {
+  padding: 5px 8px;
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-box);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--step--2);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.talk-fill__chip-btn:hover,
+.talk-fill__chip-btn:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+  outline: none;
+}
+.talk-fill__chip-btn.is-muted { opacity: 0.55; }
+
+.talk-fill__close {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 20px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.talk-fill__close:hover { color: var(--color-accent); }
+
+.talk-fill__slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-1);
+}
+.talk-fill__progress {
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-right: 4px;
+}
+.talk-fill__slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-box);
+  border: 1px dashed var(--ink-hair);
+  font-size: var(--step--2);
+  color: var(--ink-muted);
+}
+.talk-fill__slot.is-filled {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+.talk-fill__slot.is-fresh {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-canvas));
+  color: var(--color-ink);
+}
+.talk-fill__undo {
+  margin-left: auto;
+  font-size: var(--step--1);
+}
+
+.talk-fill__choices {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--ink-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+.talk-fill__choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.talk-fill__choice-btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.talk-fill__choice-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-box);
+  border: 1.5px solid var(--color-accent);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--step--2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.talk-fill__choice-pill:hover {
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-canvas));
+}
+
+.talk-fill__heard {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 0;
+  font-size: var(--step--2);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.talk-fill__heard-edit {
+  flex: none;
+  font-size: var(--step--2);
+}
+.talk-fill__nudge {
+  margin: 6px 0 0;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+.talk-fill__error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--step--1);
+  color: var(--color-accent);
+}
+
+.talk-fill__samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-1);
+}
+.talk-fill__samples-label {
+  font-size: var(--step--2);
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.talk-fill__sample {
+  padding: 3px 9px;
+  border: 1px solid var(--ink-hair);
+  border-radius: var(--radius-box);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--step--2);
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.talk-fill__sample:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+
+/* Highlight pulse on form fields right when Talk-to-Fill populates them */
+.field--just-filled .field__control,
+.field--just-filled .date-field__trigger {
+  border-bottom-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  transition: background-color 400ms var(--ease-out), border-color 400ms var(--ease-out);
+}
+.field--just-filled .field__label {
+  color: var(--color-accent);
+}
+.prism-just-filled {
+  outline: 1.5px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-box);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk-fill__bar,
+  .talk-fill__mic,
+  .talk-fill__wave-bar,
+  .field--just-filled .field__control {
+    transition: none;
+  }
+}
+
+@media (max-height: 780px) and (min-width: 900px) {
+  .prism-voice-fill:not(:focus-within) .talk-fill__samples {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .talk-fill__bar {
+    flex-wrap: wrap;
+  }
+  .talk-fill__controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+/* ── Clara · Classical-Modern Architectural Travel Concierge (strictly tokens.css 60/30/10) ── */
+
+.concierge--editorial {
+  position: relative;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 13%, transparent);
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-ink) 5%, transparent),
+    0 10px 26px -16px color-mix(in srgb, var(--color-ink) 13%, transparent);
+  overflow: hidden;
+  transition: border-color 280ms var(--ease-spring), box-shadow 280ms var(--ease-spring);
+  animation: clara-enter 280ms var(--ease-spring) both;
+}
+
+.concierge--editorial.is-state-listening,
+.concierge--editorial.is-state-speaking {
+  border-color: color-mix(in srgb, var(--color-accent) 42%, var(--color-ink) 10%);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-accent) 8%, transparent),
+    0 18px 40px -18px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+@keyframes clara-enter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Classical Hairline Header ── */
+.concierge__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--ink-hair);
+  background: color-mix(in srgb, var(--color-ink) 1.5%, var(--color-canvas));
+}
+
+.concierge__head .talk-fill__close {
+  font-size: 16px;
+  line-height: 1;
+  padding: 1px 4px;
+}
+
+.concierge__identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.concierge__status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  transition: background-color 220ms var(--ease-spring), box-shadow 220ms var(--ease-spring);
+  flex: none;
+}
+
+.concierge__status-dot.is-live {
+  background: var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  animation: clara-dot-breathe 2.2s ease-in-out infinite;
+}
+
+@keyframes clara-dot-breathe {
+  0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 14%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 28%, transparent); }
+}
+
+.concierge__name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.concierge__sep {
+  color: var(--ink-hair);
+  font-size: 12px;
+  user-select: none;
+}
+
+.concierge__role {
+  font-size: 9.5px;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.concierge__badge {
+  margin-left: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-hair);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  transition: border-color 200ms var(--ease-spring), color 200ms var(--ease-spring), background-color 200ms var(--ease-spring);
+}
+
+.concierge__badge.is-live {
+  border-color: color-mix(in srgb, var(--color-accent) 42%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-canvas));
+  color: var(--color-accent);
+}
+
+/* Unboxed quiet hairline controls */
+.concierge__tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.concierge__tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 3px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 160ms var(--ease-spring);
+}
+
+.concierge__tool.is-on {
+  color: var(--color-ink);
+}
+
+.concierge__tool:hover,
+.concierge__tool:focus-visible {
+  color: var(--color-accent);
+  outline: none;
+}
+
+.concierge__tool--icon {
+  padding: 2px 4px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.concierge__mini-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ink-hair);
+  transition: background-color 180ms var(--ease-spring);
+}
+
+.concierge__mini-dot.is-on {
+  background: var(--color-accent);
+}
+
+.concierge__hairline-div {
+  width: 1px;
+  height: 12px;
+  background: var(--ink-hair);
+  flex: none;
+}
+
+/* ── Two-Column Classical Voice Stage ── */
+.concierge__stage {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px 7px;
+}
+
+.concierge__medallion-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.concierge__body-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Bespoke Orbital Compass Medallion (`ClaraMedallion.jsx`) ── */
+.clara-medallion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  flex: none;
+  transition: transform 240ms var(--ease-spring);
+}
+
+.clara-medallion.is-compact {
+  width: 38px;
+  height: 38px;
+}
+
+.clara-medallion:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.clara-medallion:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.clara-medallion:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.clara-medallion:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.clara-medallion__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.clara-medallion__compass {
+  stroke: color-mix(in srgb, var(--color-ink) 26%, transparent);
+  transform-origin: 40px 40px;
+  animation: clara-compass-drift 32s linear infinite;
+  transition: stroke 240ms var(--ease-spring);
+}
+
+.clara-medallion__frame {
+  stroke: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  transition: stroke 240ms var(--ease-spring);
+}
+
+.clara-medallion:hover:not(:disabled) .clara-medallion__compass,
+.clara-medallion.is-listening .clara-medallion__compass,
+.clara-medallion.is-speaking .clara-medallion__compass {
+  stroke: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.clara-medallion__orbit-group {
+  transform-origin: 40px 40px;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-spring);
+}
+
+.clara-medallion__orbit-arc {
+  stroke: var(--color-accent);
+}
+
+.clara-medallion__beacon {
+  fill: var(--color-accent);
+}
+
+.clara-medallion__orbit-inner {
+  stroke: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  transform-origin: 40px 40px;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-spring);
+}
+
+/* Idle: quiet PRISM beacon parked on the ring */
+.clara-medallion.is-idle .clara-medallion__orbit-group {
+  opacity: 1;
+}
+
+.clara-medallion.is-idle .clara-medallion__orbit-arc {
+  opacity: 0;
+}
+
+/* Composing / Transcribing / Preparing: fluid counter-rotating celestial orbit */
+.clara-medallion.is-composing .clara-medallion__compass {
+  animation-duration: 10s;
+}
+
+.clara-medallion.is-composing .clara-medallion__orbit-group {
+  opacity: 1;
+  animation: clara-orbit-cw 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.clara-medallion.is-composing .clara-medallion__orbit-inner {
+  opacity: 1;
+  animation: clara-orbit-ccw 2.1s linear infinite;
+}
+
+/* Concentric acoustic aura + ripple */
+.clara-medallion__aura,
+.clara-medallion__ripple {
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-spring), transform 95ms ease-out;
+}
+
+.clara-medallion__aura {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-accent) 22%, transparent) 0%,
+    color-mix(in srgb, var(--color-accent) 6%, transparent) 62%,
+    transparent 74%
+  );
+  transform: scale(var(--clara-ring-scale, 1));
+}
+
+.clara-medallion__ripple {
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+.clara-medallion.is-listening .clara-medallion__aura,
+.clara-medallion.is-speaking .clara-medallion__aura {
+  opacity: 1;
+}
+
+.clara-medallion.is-listening .clara-medallion__ripple {
+  opacity: 1;
+  animation: clara-ripple-out 1.8s var(--ease-spring) infinite;
+}
+
+.clara-medallion.is-speaking .clara-medallion__ripple {
+  opacity: 1;
+  animation: clara-ripple-out 2.2s var(--ease-spring) infinite;
+}
+
+/* Tactile Center Core */
+.clara-medallion__core {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-canvas);
+  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 8%, transparent);
+  transform: scale(var(--clara-core-scale, 1));
+  transition:
+    background-color 220ms var(--ease-spring),
+    border-color 220ms var(--ease-spring),
+    color 220ms var(--ease-spring),
+    transform 90ms ease-out;
+}
+
+.clara-medallion.is-compact .clara-medallion__core {
+  width: 24px;
+  height: 24px;
+}
+
+.clara-medallion:hover:not(:disabled) .clara-medallion__core {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.clara-medallion.is-listening .clara-medallion__core {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-canvas);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-accent) 36%, transparent);
+}
+
+.clara-medallion.is-speaking .clara-medallion__core {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-canvas);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-ink) 26%, transparent);
+}
+
+.clara-medallion.is-composing .clara-medallion__core {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+.clara-medallion__stop {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.clara-medallion.is-compact .clara-medallion__stop {
+  width: 8px;
+  height: 8px;
+}
+
+.clara-medallion__pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: clara-core-pulse 1.1s ease-in-out infinite;
+}
+
+/* 3-bar phonetic speaking cadence inside the medallion core */
+.clara-medallion__cadence {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+}
+
+.clara-medallion__cadence i {
+  display: block;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  height: calc(5px + 11px * var(--bar-w, 0.7) * max(0.25, var(--clara-level, 0.4)));
+  transition: height 75ms ease-out;
+}
+
+@keyframes clara-compass-drift {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes clara-orbit-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes clara-orbit-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes clara-ripple-out {
+  0% { transform: scale(0.88); opacity: 0.65; }
+  100% { transform: scale(1.48); opacity: 0; }
+}
+
+@keyframes clara-core-pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.55; }
+  50% { transform: scale(1.3); opacity: 1; }
+}
+
+/* ── Active Acoustic Listening Canvas ── */
+.concierge__acoustic {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0;
+  animation: clara-fade-up 220ms var(--ease-spring) both;
+}
+
+.concierge__spectrum {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+
+.concierge__spectrum-bar {
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  opacity: 0.88;
+  transition: height 75ms ease-out;
+}
+
+.concierge__live-transcript {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 17px;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.concierge__listen-prompt {
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+/* ── Editorial Shimmer-Horizon Composing State ── */
+.concierge__composing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0;
+  animation: clara-fade-up 200ms var(--ease-spring) both;
+}
+
+.concierge__composing-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 16.5px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+}
+
+.concierge__shimmer-rule {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--ink-hair);
+  overflow: hidden;
+}
+
+.concierge__shimmer-rule::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--color-accent) 50%,
+    transparent 100%
+  );
+  animation: clara-horizon-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes clara-horizon-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(340%); }
+}
+
+/* ── Classical Editorial Serif Dialogue ── */
+.concierge__dialogue {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: clara-fade-up 240ms var(--ease-spring) both;
+}
+
+.concierge__reply {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 16.5px;
+  line-height: 1.24;
+  letter-spacing: 0.005em;
+  color: var(--color-ink);
+  font-weight: 400;
+}
+
+.concierge__cursor-bead {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  vertical-align: middle;
+  animation: clara-core-pulse 0.9s ease-in-out infinite;
+}
+
+.concierge__replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--ink-hair);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: border-color 160ms var(--ease-spring), color 160ms var(--ease-spring), background-color 160ms var(--ease-spring);
+}
+
+.concierge__replay:hover,
+.concierge__replay:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  outline: none;
+}
+
+.concierge__replay.is-blocked {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-canvas));
+  color: var(--color-accent);
+}
+
+/* ── Staggered Contextual Quick Picks ── */
+.concierge__picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.concierge__flex-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-canvas));
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 180ms var(--ease-spring), color 180ms var(--ease-spring), transform 180ms var(--ease-spring);
+  animation: clara-pick-in 260ms var(--ease-spring) both;
+}
+
+.concierge__flex-btn:hover,
+.concierge__flex-btn:focus-visible {
+  background: var(--color-accent);
+  color: var(--color-canvas);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.concierge__flex-btn:hover .concierge__arrow,
+.concierge__submit:hover:not(:disabled) .concierge__arrow {
+  transform: translateX(3px);
+}
+
+.concierge__arrow {
+  display: inline-block;
+  transition: transform 180ms var(--ease-spring);
+}
+
+.concierge__pick {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--step--2);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-spring), color 180ms var(--ease-spring), background-color 180ms var(--ease-spring), transform 180ms var(--ease-spring);
+  animation: clara-pick-in 280ms var(--ease-spring) calc(var(--stagger-idx, 0) * 45ms) both;
+}
+
+.concierge__pick:hover,
+.concierge__pick:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-canvas));
+  transform: translateY(-1px);
+  outline: none;
+}
+
+@keyframes clara-pick-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes clara-fade-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Seamless Hairline Input Rail (echoes Wanderline form fields) ── */
+.concierge__input-rail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 16%, transparent);
+  transition: border-color 200ms var(--ease-spring);
+}
+
+.concierge__input-rail:focus-within {
+  border-bottom-color: var(--color-accent);
+}
+
+.concierge__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.concierge__input:focus {
+  outline: none;
+}
+
+.concierge__submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 18%, transparent);
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font: inherit;
+  font-size: var(--step--2);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  flex: none;
+  transition: background-color 180ms var(--ease-spring), border-color 180ms var(--ease-spring), opacity 180ms var(--ease-spring);
+}
+
+.concierge__submit:hover:not(:disabled) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.concierge__submit:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.concierge__notice {
+  margin: 0;
+  font-size: var(--step--2);
+  color: var(--ink-muted);
+}
+
+/* ── Dossier Progress Footer + Animated Coral Completion Hairline ── */
+.concierge__footer {
+  position: relative;
+  padding: 5px 14px;
+  border-top: 1px solid var(--ink-hair);
+  background: color-mix(in srgb, var(--color-ink) 1.5%, var(--color-canvas));
+}
+
+.concierge__footer--inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.concierge__footer--inline .concierge__samples {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.concierge__meter {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1.5px;
+  background: transparent;
+  overflow: hidden;
+}
+
+.concierge__meter-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 420ms var(--ease-spring);
+}
+
+.concierge__dossier {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  gap: 4px 8px;
+}
+
+.concierge--editorial .talk-fill__progress {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+
+.concierge--editorial .talk-fill__slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 11px;
+  color: var(--ink-soft);
+  transition: color 200ms var(--ease-spring);
+}
+
+.concierge--editorial .talk-fill__slot.is-filled {
+  border: none;
+  background: transparent;
+  color: var(--color-ink);
+  font-weight: var(--weight-medium);
+}
+
+.concierge--editorial .talk-fill__slot.is-filled .concierge__slot-mark {
+  color: var(--color-accent);
+}
+
+.concierge--editorial .talk-fill__slot.is-fresh {
+  color: var(--color-accent);
+  animation: clara-slot-pop 340ms var(--ease-spring) both;
+}
+
+@keyframes clara-slot-pop {
+  0% { opacity: 0.3; transform: translateY(3px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.concierge__samples {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid color-mix(in srgb, var(--color-ink) 7%, transparent);
+  gap: 4px 9px;
+}
+
+.concierge--editorial .talk-fill__samples-label {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+}
+
+.concierge--editorial .talk-fill__sample {
+  padding: 1px 0;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  font-size: 11px;
+  color: var(--ink-muted);
+  transition: color 160ms var(--ease-spring), border-color 160ms var(--ease-spring);
+}
+
+.concierge--editorial .talk-fill__sample:hover:not(:disabled) {
+  color: var(--color-ink);
+  border-bottom-color: var(--color-accent);
+}
+
+/* PRISM inline reply styling */
+.prism-voice-fill .concierge__reply {
+  margin-top: 6px;
+  font-size: 15.5px;
+}
+
+/* Breathing dots */
+.concierge__thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.concierge__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.concierge__dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0.35;
+  animation: concierge-dot 1.1s infinite ease-in-out;
+}
+.concierge__dots i:nth-child(2) { animation-delay: 0.18s; }
+.concierge__dots i:nth-child(3) { animation-delay: 0.36s; }
+
+@keyframes concierge-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1.25); }
+}
+
+@media (max-width: 640px) {
+  .concierge__head {
+    padding: 7px 12px;
+  }
+  .concierge__role {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  .concierge__stage {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 12px 8px;
+  }
+  .clara-medallion {
+    width: 42px;
+    height: 42px;
+  }
+  .clara-medallion__core {
+    width: 26px;
+    height: 26px;
+  }
+  .concierge__reply {
+    font-size: 16px;
+  }
+  .concierge__footer {
+    padding: 6px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .concierge--editorial,
+  .concierge__status-dot.is-live,
+  .clara-medallion__compass,
+  .clara-medallion__orbit-group,
+  .clara-medallion__orbit-inner,
+  .clara-medallion__ripple,
+  .clara-medallion__pulse-dot,
+  .concierge__shimmer-rule::after,
+  .concierge__cursor-bead,
+  .concierge__pick,
+  .concierge__flex-btn,
+  .concierge__dots i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── Clara Post-Search Live Action Trail & Real-Time DayTimeline Spotlight ── */
+.concierge--itinerary {
+  margin-bottom: var(--space-2);
+}
+
+.concierge__kbd-hint {
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  padding: 2px 6px;
+  border: 1px solid var(--ink-hair);
+  border-radius: 4px;
+}
+
+.concierge__samples--flush {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.concierge__steps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0 0 5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.concierge__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  animation: clara-fade-up 220ms var(--ease-spring) both;
+}
+
+.concierge__step.is-done {
+  color: var(--color-ink);
+}
+
+.concierge__step.is-done .concierge__step-mark {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.concierge__step.is-active {
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+}
+
+.concierge__step.is-active .concierge__step-mark {
+  animation: clara-core-pulse 1s ease-in-out infinite;
+}
+
+/* Live DayTimeline event/day spotlight while Clara inspects or updates it */
+.event--clara-inspecting,
+.event--clara-updated {
+  position: relative;
+  border-radius: var(--radius-box);
+  padding-left: 14px !important;
+  padding-right: 12px !important;
+  transition: background-color 280ms var(--ease-spring), box-shadow 280ms var(--ease-spring);
+}
+
+.event--clara-inspecting {
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-canvas));
+  box-shadow: inset 3px 0 0 var(--color-accent), 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+.event--clara-updated {
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-canvas));
+  box-shadow: inset 3px 0 0 var(--color-accent), 0 8px 24px -14px color-mix(in srgb, var(--color-accent) 42%, transparent);
+  animation: clara-row-updated 480ms var(--ease-spring) both;
+}
+
+.day--clara-inspecting,
+.day--clara-updated {
+  border-radius: var(--radius-card);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  padding-left: 14px;
+  background: color-mix(in srgb, var(--color-accent) 4%, transparent);
+  transition: background-color 280ms var(--ease-spring);
+}
+
+.event__clara-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-canvas);
+  color: var(--color-accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  animation: clara-fade-up 200ms var(--ease-spring) both;
+}
+
+.event__clara-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  animation: clara-core-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes clara-row-updated {
+  0% { opacity: 0.4; transform: translateX(8px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@media (max-width: 640px) {
+  .concierge__kbd-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event--clara-updated,
+  .event__clara-dot,
+  .concierge__step.is-active .concierge__step-mark {
+    animation: none !important;
+  }
+}

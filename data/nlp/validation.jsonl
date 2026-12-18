@@ -1,0 +1,764 @@
+{"text": "energetic fast pace in Phuket, 7 nights, just the two of us", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Japan escape on quiet recharge escape", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Japan departing New Delhi on 10 April 2027 for family of 4 with 2 kids aged 5 and 8 within dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Chennai, destination Dubai, 12 April, 5 nights, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Jaipur trip at a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Buy a new smartwatch online", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in cooking classes and food markets in Jaipur with a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking WL-1333 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in traditional tea ceremonies and artisan quarters in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in royal palaces and heritage museums in Penang", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in cliff jumping and ATV rides in Penang with a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "adjust stay length to 5N/6D", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Focus our Dubai escape on cliff jumping and ATV rides", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in shopping malls and retail therapy in Singapore", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Chennai to Osaka, 5 days beginning April 8 2027, solo, spending up to 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mera booking number WL-1444 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Penang escape on hawker stalls and fine dining", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mera booking number BK-4371 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Bali, 15 Apr 2027, 6 nights, 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the adventure field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Display my existing reservation BK-4219", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Dubai ghoomne jaana hai, 5 nights, me and my wife, saadhe teen lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Chennai se Jaipur ghoomne jaana hai, 4 nights, 3 adults, 2 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure New Delhi, destination Dubai, 10 April 2027, 5 days, 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "shift our departure city to Chennai", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Kyoto mein barish hogi kya April mein?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Singapore for just the two of us, 4 days, designer outlets and flea markets, keeping a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in folk dance and temple rituals in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "swap the destination over to Penang", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Mainly interested in hawker stalls and fine dining in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "adjust stay length to 3 nights", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Heading out of New Delhi to Hanoi, 5 days beginning April 10 to 16, 2 adults no kids, spending up to dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Japan for solo, 3 nights, laid-back resort downtime, keeping a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect children tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Focus our Osaka escape on souvenir hunting and night bazaars", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Penang in next week", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Abu Dhabi holiday for traditional tea ceremonies and artisan quarters", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Japan escape on kayaking and volcano climbs", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Delhi to Bali, 5 days beginning 15 Apr 2027, a couple, spending up to saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Jaipur departing Chennai on 15 Apr 2027 for just the two of us within 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Which power plugs does Bali use?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of New Delhi to Dubai, 5 nights beginning 14th of April, two adults and a 6 year old, spending up to dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit wellness from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Let us explore Penang starting 10/04/2027 for 5 days, leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking RES-2129 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Put together Hanoi for 2 adults no kids, 6 nights, historical forts and old town, keeping a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Revoke my Bali trip booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Jaipur holiday WL-1444", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Japan escape on ancient history sites", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "What are the entry rules for Phuket?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking BK-4067 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in cocktail bars and beach clubs in Penang", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Abu Dhabi for 3 adults, 5 days, safe all-ages family attractions, keeping a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Chennai, destination Japan, 12 April, 6 raat, 1.5L", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Singapore for family of 4 with 2 kids aged 5 and 8, 5N/6D, quiet recharge escape, keeping a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Kyoto departing Mumbai on April 8 2027 for two adults and a 6 year old within saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "steady balanced tempo in Kyoto, 7 nights, family of 4 with 2 kids aged 5 and 8", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 7 nights getaway to Abu Dhabi departing New Delhi on 8th April for solo within ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 3 nights getaway to Phuket departing Mumbai on 8th April for 2 adults within 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Phuket, 10/04/2027, 4 nights, ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in gastronomy and dessert cafes in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Chennai se Kyoto ghoomne jaana hai, 5N/6D, a couple, dedh lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Phuket for me and my wife, 4 days, shopping malls and retail therapy, keeping a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Japan escape on vibrant nightlife and lounges", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in rooftop bars and nightclubs in Dubai with a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Singapore trip at a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in quiet recharge escape in Abu Dhabi", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit children from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Keep our Abu Dhabi trip at a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Abu Dhabi holiday for souvenir hunting and night bazaars", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Japan starting 14th of April for 3 nights, leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Which power plugs does Jaipur use?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking WL-2184 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Bali with great local street food and vibrant nightlife and lounges, budget cap 2 lakh", "intent": "PLAN_HOLIDAY", "interests": ["food", "nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Delhi to Japan, 6 nights beginning 12 April, solo, spending up to 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Japan for 3 adults, 6 raat, cocktail bars and beach clubs, keeping a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in gastronomy and dessert cafes in Jaipur", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Kyoto escape on massage and hot spring onsen", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Hanoi for family of 4 with 2 kids aged 5 and 8, 4 nights, souvenir hunting and night bazaars, keeping a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Booking radd karni hai WL-2702", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Japan starting 14th of April for 5N/6D, take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto mein barish hogi kya May mein?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 4 plus 46", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Bali ghoomne jaana hai, 4 days, a couple, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Jaipur with hawker stalls and fine dining and designer outlets and flea markets, budget cap 80k", "intent": "PLAN_HOLIDAY", "interests": ["food", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of New Delhi to Phuket, 7 nights beginning 15 Apr 2027, a couple, spending up to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "modify travelers to a couple", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Heading out of Mumbai to Abu Dhabi, 7 nights beginning 15 Apr 2027, just the two of us, spending up to 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Kyoto escape on waterparks and science museums for kids", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Dubai", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Bali starting 12 April for 5 nights, steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4276", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in cooking classes and food markets in Bali", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Which power plugs does Singapore use?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in late-night pubs and DJ venues in Japan", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Osaka holiday RES-2100", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4010", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in traditional tea ceremonies and artisan quarters in Phuket with a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Phuket, 5 days beginning April 10 to 16, solo, spending up to 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Bali escape on natural waterfalls and forests", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect destination tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Set up a 5 days getaway to Kyoto departing Mumbai on 8th April for a couple within ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking BK-4390 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Singapore ghoomne jaana hai, 4 days, a couple, 250k ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Singapore escape on cultural heritage villages", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Delhi to Hanoi, 6 raat beginning 8th April, a couple, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Osaka trip at a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Booking radd karni hai WL-1703", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete child ages from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "swap the destination over to Jaipur", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "revise the budget cap to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Solve this math homework 70 plus 30", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bengaluru, destination Bali, April 8 2027, 5 nights, ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "What are the entry rules for Osaka?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Jaipur holiday for royal palaces and heritage museums", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Hanoi for me and my wife, 4 nights, traditional tea ceremonies and artisan quarters, keeping a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in kayaking and volcano climbs in Osaka with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in local boutiques and markets in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Hanoi trip with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Give me background info on Penang", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Call off my reservation WL-2258", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 7 plus 75", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Phuket with centuries-old monuments and museums and volcanic viewpoints and jungle trails, budget cap 80k", "intent": "PLAN_HOLIDAY", "interests": ["history", "nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in laid-back resort downtime in Jaipur with a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in royal palaces and heritage museums in Abu Dhabi with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "swap the destination over to Singapore", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Booking radd karni hai BK-4048", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Dubai, 10/04/2027, 4 nights, dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Bali ghoomne jaana hai, 5 days, 2 adults, ₹2,50,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Abu Dhabi starting April 8 2027 for 6 raat, energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Which power plugs does Dubai use?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking WL-2221", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Abu Dhabi trip with a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4352", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Call off my reservation RES-2303", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking RES-2593 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bombay to Dubai, 7 nights beginning 15 Apr 2027, 3 adults, spending up to 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Penang with historical forts and old town and modern skyscrapers and architecture, budget cap 80k", "intent": "PLAN_HOLIDAY", "interests": ["architecture", "history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bombay to Phuket, 5N/6D beginning 15 Apr 2027, 2 adults, spending up to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Mumbai, destination Singapore, 15 Apr 2027, 3 nights, 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Japan, next Friday, 6 raat, ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bombay to Phuket, 6 nights beginning 15 Apr 2027, 2 adults no kids, spending up to 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in quiet recharge escape in Phuket with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in massage and hot spring onsen in Osaka", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Singapore starting 15 Apr 2027 for 7 nights, packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bombay to Abu Dhabi, 7 nights beginning 10 April 2027, 2 adults no kids, spending up to saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Penang starting 8th April for 5N/6D, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Chennai, destination Bali, next Friday, 6 raat, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in waterparks and science museums for kids in Japan with a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for BK-4181", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Jaipur with unhurried seaside lounging and historical forts and old town, budget cap ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": ["history", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in cliff jumping and ATV rides in Osaka", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Japan with scenic cliffs and green islands and outdoor hiking and diving, budget cap saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": ["adventure", "nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Penang departing Bombay on 8th April for a couple within dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Hanoi holiday for outdoor hiking and diving", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Bombay se Jaipur ghoomne jaana hai, 7 nights, me and my wife, 250k ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Chennai to Phuket, 3 nights beginning next Friday, a couple, spending up to 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Abu Dhabi escape on fun family sightseeing with kids", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Hanoi for family of 4 with 2 kids aged 5 and 8, 3 nights, historical forts and old town, keeping a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4428", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Hanoi starting April 8 2027 for 4 days, steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Summarize this article about football", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Osaka for family of 4 with 2 kids aged 5 and 8, 7 nights, safe all-ages family attractions, keeping a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 19 plus 53", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit adventure from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "unselect start date tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Locate my booked Phuket holiday WL-1407", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in great local street food in Phuket with a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Mera booking number WL-1777 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5N/6D getaway to Singapore departing Bengaluru on April 10 to 16 for me and my wife within 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "swap the destination over to Osaka", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Let us explore Jaipur starting April 10 to 16 for 4 days, energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in late-night pubs and DJ venues in Singapore", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit adults from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Delhi se Phuket ghoomne jaana hai, 3 nights, 2 adults, dhai lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Hanoi starting 12 April for 3 nights, steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for WL-2295", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "turn the pace to active", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "UPDATE_FIELD"}
+{"text": "Dreaming of Bali with folk dance and temple rituals and hawker stalls and fine dining, budget cap 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": ["culture", "food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "View my past Osaka reservation RES-2535", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Osaka trip with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "modify travelers to me and my wife", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Summarize this article about clouds", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the departure city field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Focus our Singapore escape on rooftop bars and nightclubs", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the adults field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Dreaming of Penang with cultural heritage villages and great local street food, budget cap 65,000", "intent": "PLAN_HOLIDAY", "interests": ["culture", "food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect nights tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Terminate my confirmed Singapore booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Japan holiday for quiet recharge escape", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit shopping from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "turn the pace to balanced", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "UPDATE_FIELD"}
+{"text": "Does it snow in Japan in April?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Phuket ghoomne jaana hai, 5 nights, 2 adults no kids, 250k ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in holistic healing, thermal baths and massages in Japan", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the kids field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Heading out of Bombay to Osaka, 5 nights beginning 8th April, just the two of us, spending up to 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Kyoto get in this week?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Osaka holiday BK-4409", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete budget from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Mera booking number RES-2129 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Prefer a a good mix of exploring and downtime for Hanoi", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Hanoi with ornate domes, futuristic towers and architecture and unhurried seaside lounging, budget cap 2 lakh", "intent": "PLAN_HOLIDAY", "interests": ["architecture", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto holiday for child-friendly theme parks", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Phuket with modern skyscrapers and architecture and shopping malls and retail therapy, budget cap 65,000", "intent": "PLAN_HOLIDAY", "interests": ["architecture", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Penang escape on outdoor hiking and diving", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Japan ghoomne jaana hai, 4 days, 2 adults, saadhe teen lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit child ages from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Departure New Delhi, destination Hanoi, April 10 to 16, 4 nights, 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking WL-1111", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking BK-4238 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Bali starting next Friday for 6 raat, a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Abu Dhabi trip at a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 7 nights getaway to Japan departing Delhi on 10/04/2027 for a couple within 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Osaka starting April 8 2027 for 4 days, plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Japan, 12 April, 7 nights, 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Jaipur get in July?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5N/6D getaway to Singapore departing Delhi on next Friday for 2 adults no kids within 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in laid-back resort downtime in Dubai with a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Osaka, 8th April, 5N/6D, 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Chennai se Hanoi ghoomne jaana hai, 6 raat, two adults and a 6 year old, 4 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Jaipur with gastronomy and dessert cafes and souvenir hunting and night bazaars, budget cap ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": ["food", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking WL-2517", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "modify travelers to family of 4 with 2 kids aged 5 and 8", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "What travel documents are required to enter Abu Dhabi?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit nightlife from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Solve this math homework 8 plus 85", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mera booking number WL-2073 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the child ages field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "What are the entry rules for Dubai?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Terminate my confirmed Penang booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Jaipur starting 10/04/2027 for 4 days, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Phuket escape on cocktail bars and beach clubs", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "swap the destination over to Dubai", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Keep our Penang trip at a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Order pizza from Swiggy tonight", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Book a movie ticket for tonight", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in historical forts and old town in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Bali escape on kayaking and volcano climbs", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking BK-4219", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "fresh start please", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "RESET_FORM"}
+{"text": "Dreaming of Dubai with late-night pubs and DJ venues and lush botanical gardens and coastline, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["nature", "nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Tell me the rain forecast for Dubai", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking WL-1666", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 3 nights getaway to Singapore departing Bengaluru on next Friday for family of 4 with 2 kids aged 5 and 8 within 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Delhi to Osaka, 4 days beginning 12 April, just the two of us, spending up to 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the nights field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Put together Singapore for me and my wife, 4 days, relaxing peaceful vacation, keeping a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in lush botanical gardens and coastline in Jaipur with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Japan for just the two of us, 3 nights, safe all-ages family attractions, keeping a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 7 plus 79", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto mein barish hogi kya July mein?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Jaipur with cultural heritage villages and massage and hot spring onsen, budget cap 80k", "intent": "PLAN_HOLIDAY", "interests": ["culture", "wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Singapore holiday WL-1888", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in traditional tea ceremonies and artisan quarters in Osaka with a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Abu Dhabi get in this week?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Chennai to Japan, 4 days beginning 10 April 2027, solo, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Abu Dhabi ghoomne jaana hai, 6 nights, two adults and a 6 year old, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of New Delhi to Dubai, 6 nights beginning 10/04/2027, two adults and a 6 year old, spending up to dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Dubai starting 14th of April for 5 nights, energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking WL-1814 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in safe all-ages family attractions in Singapore", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 raat getaway to Jaipur departing Chennai on 12 April for family of 4 with 2 kids aged 5 and 8 within dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Singapore holiday for relaxing peaceful vacation", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 82 plus 23", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in modern skyscrapers and architecture in Bali", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "actually let us do April 8 2027 instead", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Current temperature in Jaipur", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in architectural landmarks and skyline in Jaipur", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of New Delhi to Kyoto, 6 nights beginning 15 Apr 2027, 2 adults no kids, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Osaka ka visa kaise milta hai?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Phuket holiday BK-4010", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Abu Dhabi get in next week?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Tell me the rain forecast for Bali", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Bali with local boutiques and markets and cocktail bars and beach clubs, budget cap ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": ["nightlife", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in authentic local culture and shrines in Japan", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Bali starting 8th April for 4 days, busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "shift our departure city to Delhi", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Abu Dhabi mein barish hogi kya December mein?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bombay to Dubai, 5N/6D beginning April 10 to 16, me and my wife, spending up to 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Delhi to Osaka, 3 nights beginning 14th of April, 2 adults no kids, spending up to 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Abu Dhabi, 4 days beginning April 10 to 16, two adults and a 6 year old, spending up to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Phuket escape on spa therapy and wellness", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Osaka, 10 April 2027, 5 nights, dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 4 nights getaway to Singapore departing Delhi on 10/04/2027 for a couple within 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Jaipur get in this week?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Singapore with waterparks and science museums for kids and great local street food, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["family", "food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Osaka with historical forts and old town and designer outlets and flea markets, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["history", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Bali starting 12 April for 5 nights, leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "modify travelers to two adults and a 6 year old", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Heading out of Bombay to Penang, 5 days beginning 8th April, two adults and a 6 year old, spending up to 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Phuket in this week", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Jaipur for just the two of us, 5 days, authentic local culture and shrines, keeping a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Booking radd karni hai WL-2221", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in authentic local culture and shrines in Jaipur with a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Dubai escape on great local street food", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bengaluru to Abu Dhabi, 5N/6D beginning April 10 to 16, solo, spending up to saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in late-night pubs and DJ venues in Bali with a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Order burgers from Swiggy tonight", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Phuket ka visa kaise milta hai?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Dubai ghoomne jaana hai, 5 nights, two adults and a 6 year old, 250k ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect kids tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Put together Japan for 3 adults, 5 days, hawker stalls and fine dining, keeping a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Call off my reservation WL-1999", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Jaipur holiday for massage and hot spring onsen", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Mumbai, destination Jaipur, April 8 2027, 7 nights, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "turn the pace to relaxed", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "UPDATE_FIELD"}
+{"text": "Penang ka visa kaise milta hai?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Penang, April 10 to 16, 5N/6D, dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Kyoto with natural waterfalls and forests and gastronomy and dessert cafes, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["food", "nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in relaxing peaceful vacation in Abu Dhabi", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Kyoto in May?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in safe all-ages family attractions in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Osaka in June", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dubai holiday for hawker stalls and fine dining", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Kyoto escape on grand palaces and iconic buildings", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Abu Dhabi starting 8th April for 5 nights, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Dubai starting 15 Apr 2027 for 4 nights, packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "delete departure city from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "We are interested in cooking classes and food markets in Hanoi with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Japan in October", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Singapore, 6 raat beginning 8th April, family of 4 with 2 kids aged 5 and 8, spending up to dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Terminate my confirmed Osaka booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Tell me the rain forecast for Kyoto", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bombay se Abu Dhabi ghoomne jaana hai, 5N/6D, solo, 3.5 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete nights from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Put together Dubai for 2 adults no kids, 5 nights, historical forts and old town, keeping a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect nightlife tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Mera booking number RES-2274 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Phuket holiday for waterparks and science museums for kids", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 67 plus 41", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Penang holiday RES-2129", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Dubai for 3 adults, 3 nights, scenic cliffs and green islands, keeping a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "packed itinerary seeing everything in Singapore, 4 days, 2 adults", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 nights getaway to Singapore departing Mumbai on 14th of April for just the two of us within 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Jaipur in next week?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in natural waterfalls and forests in Singapore", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Hanoi in next week", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in folk dance and temple rituals in Osaka with a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Hanoi with cocktail bars and beach clubs and lush botanical gardens and coastline, budget cap 2 lakh", "intent": "PLAN_HOLIDAY", "interests": ["nature", "nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Dubai with late-night pubs and DJ venues and laid-back resort downtime, budget cap ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": ["nightlife", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in great local street food in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in historical forts and old town in Kyoto with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "omit kids from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Dreaming of Kyoto with safe all-ages family attractions and royal palaces and heritage museums, budget cap 2 lakh", "intent": "PLAN_HOLIDAY", "interests": ["family", "history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Phuket trip with a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Japan, 12 April, 7 nights, ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the children field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "actually let us do 12 April instead", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Let us explore Dubai starting April 10 to 16 for 5N/6D, energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Order dosa from Swiggy tonight", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Phuket holiday for royal palaces and heritage museums", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Singapore starting April 8 2027 for 4 nights, a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Jaipur ghoomne jaana hai, 5N/6D, family of 4 with 2 kids aged 5 and 8, 65,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Kyoto escape on vibrant nightlife and lounges", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Dubai departing Mumbai on 12 April for 3 adults within 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "restart from blank now", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "RESET_FORM"}
+{"text": "Put together Dubai for 3 adults, 5 nights, ornate domes, futuristic towers and architecture, keeping a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Give me background info on Abu Dhabi", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Singapore in July", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Kyoto escape on quiet recharge escape", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Jaipur with adrenaline adventure excursions and cooking classes and food markets, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["adventure", "food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 raat getaway to Bali departing Delhi on 14th of April for two adults and a 6 year old within 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect adults tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "actually let us do 10 April 2027 instead", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "shift our departure city to Bengaluru", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "wipe the destination field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "flush all form fields", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "RESET_FORM"}
+{"text": "Heading out of Mumbai to Osaka, 4 nights beginning next Friday, 2 adults no kids, spending up to dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in souvenir hunting and night bazaars in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bengaluru, destination Abu Dhabi, 10/04/2027, 7 nights, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Hanoi with child-friendly theme parks and laid-back resort downtime, budget cap saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": ["family", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Penang get in December?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "modify travelers to 3 adults", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Solve this math homework 98 plus 12", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in holistic healing, thermal baths and massages in Dubai with a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Hanoi, April 10 to 16, 5 nights, 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 49 plus 13", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Call off my reservation RES-2564", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete nightlife from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Heading out of Delhi to Hanoi, 4 days beginning next Friday, solo, spending up to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in scenic cliffs and green islands in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Summarize this article about robots", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Summarize this article about space", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Chennai to Osaka, 3 nights beginning April 10 to 16, solo, spending up to dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Singapore for family of 4 with 2 kids aged 5 and 8, 5 days, waterparks and science museums for kids, keeping a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "New Delhi se Dubai ghoomne jaana hai, 5 days, solo, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Bali for solo, 5 nights, laid-back resort downtime, keeping a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking RES-2448 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Dubai with ancient history sites and laid-back resort downtime, budget cap 65,000", "intent": "PLAN_HOLIDAY", "interests": ["history", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Jaipur, 5N/6D beginning 10 April 2027, 2 adults, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking RES-2448", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Prefer a plenty of downtime, relaxed schedule for Dubai", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Chennai to Abu Dhabi, 6 raat beginning 10 April 2027, 2 adults, spending up to dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Osaka departing Chennai on 14th of April for me and my wife within 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Singapore holiday for scenic cliffs and green islands", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Singapore starting 12 April for 4 days, plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Jaipur holiday for holistic healing, thermal baths and massages", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Penang escape on gastronomy and dessert cafes", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation RES-2303", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Penang ghoomne jaana hai, 3 nights, me and my wife, ₹2,50,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dubai holiday for modern skyscrapers and architecture", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bali trip with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in rooftop bars and nightclubs in Japan with a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Japan", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Dubai with detox retreat and morning yoga and waterparks and science museums for kids, budget cap 80k", "intent": "PLAN_HOLIDAY", "interests": ["family", "wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Penang for 2 adults no kids, 5N/6D, natural waterfalls and forests, keeping a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "What are the entry rules for Japan?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Japan escape on folk dance and temple rituals", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Phuket starting 10 April 2027 for 4 days, busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Abu Dhabi escape on designer outlets and flea markets", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Abu Dhabi escape on cocktail bars and beach clubs", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in centuries-old monuments and museums in Jaipur", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4333", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit departure city from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Focus our Phuket escape on unhurried seaside lounging", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 68 plus 36", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Jaipur trip at a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation WL-2110", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Kyoto escape on safe all-ages family attractions", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Give me background info on Osaka", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bali holiday for adrenaline adventure excursions", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Jaipur holiday for natural waterfalls and forests", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Abu Dhabi", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Kya haal hai dost", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Osaka with unhurried seaside lounging and cultural heritage villages, budget cap saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": ["culture", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Dubai escape on shopping malls and retail therapy", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete start date from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "We are interested in holistic healing, thermal baths and massages in Penang with a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "steady balanced tempo in Singapore, 6 nights, solo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Jaipur trip with a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Revoke my Japan trip booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation BK-4352", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Mainly interested in historical forts and old town in Osaka", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in quiet recharge escape in Jaipur with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Bombay se Osaka ghoomne jaana hai, 4 nights, family of 4 with 2 kids aged 5 and 8, 65,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Hanoi trip at a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "delete shopping from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Mainly interested in souvenir hunting and night bazaars in Singapore", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dubai holiday for local boutiques and markets", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "reset all inputs", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "RESET_FORM"}
+{"text": "Put together Dubai for just the two of us, 6 raat, gastronomy and dessert cafes, keeping a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Abu Dhabi with great local street food and designer outlets and flea markets, budget cap 80k", "intent": "PLAN_HOLIDAY", "interests": ["food", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Dubai in December?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Phuket departing Bombay on next Friday for 3 adults within 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Hanoi ghoomne jaana hai, 4 days, solo, 65,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Osaka trip with a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Jaipur escape on cocktail bars and beach clubs", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Phuket holiday for unhurried seaside lounging", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Japan starting 8th April for 4 days, take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking WL-2110", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Revoke my Jaipur trip booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Terminate my confirmed Phuket booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Singapore for me and my wife, 7 nights, grand palaces and iconic buildings, keeping a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Phuket holiday WL-2591", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 nights getaway to Dubai departing New Delhi on 10/04/2027 for solo within 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in local boutiques and markets in Bali with a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "erase the whole form please", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "RESET_FORM"}
+{"text": "Heading out of Mumbai to Hanoi, 7 nights beginning next Friday, 2 adults, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Bali ghoomne jaana hai, 4 days, family of 4 with 2 kids aged 5 and 8, 250k ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Jaipur with holistic healing, thermal baths and massages and architectural landmarks and skyline, budget cap dedh lakh", "intent": "PLAN_HOLIDAY", "interests": ["architecture", "wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking RES-2506 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Phuket in October", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 raat getaway to Jaipur departing Chennai on 10/04/2027 for two adults and a 6 year old within 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect departure city tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Abu Dhabi holiday for cultural heritage villages", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Osaka trip with a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Osaka ghoomne jaana hai, 3 nights, two adults and a 6 year old, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in detox retreat and morning yoga in Singapore with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in outdoor hiking and diving in Phuket", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "a good mix of exploring and downtime in Japan, 3 nights, 2 adults no kids", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "New Delhi se Kyoto ghoomne jaana hai, 4 days, family of 4 with 2 kids aged 5 and 8, 250k ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Revoke my Abu Dhabi trip booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit nights from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Initiate refund for reservation WL-1037", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Hanoi ghoomne jaana hai, 5N/6D, family of 4 with 2 kids aged 5 and 8, saadhe teen lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Call off my reservation WL-1185", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Phuket in December", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Bali ghoomne jaana hai, 4 nights, 2 adults, ₹2,50,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4447", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in massage and hot spring onsen in Osaka with a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 raat getaway to Japan departing Mumbai on April 8 2027 for family of 4 with 2 kids aged 5 and 8 within 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4371", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the start date field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Let us explore Kyoto starting 8th April for 3 nights, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "View my past Jaipur reservation RES-2738", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bengaluru to Penang, 4 nights beginning next Friday, 2 adults no kids, spending up to dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Order biryani from Swiggy tonight", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Abu Dhabi starting 15 Apr 2027 for 6 raat, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Kyoto trip at a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation WL-2665", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Osaka starting next Friday for 5N/6D, plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Dubai escape on historical forts and old town", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 3 nights getaway to Jaipur departing Bombay on 10 April 2027 for 2 adults within dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Remind me to buy coffee", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Jaipur, 12 April, 3 nights, 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Abu Dhabi escape on cooking classes and food markets", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto holiday for lush botanical gardens and coastline", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Delhi, destination Phuket, 12 April, 6 nights, 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Jaipur escape on lush botanical gardens and coastline", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in cocktail bars and beach clubs in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in authentic local culture and shrines in Kyoto with a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "What are the entry rules for Penang?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Osaka escape on adrenaline adventure excursions", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Prefer a leisurely relaxed tempo for Phuket", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect child ages tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "We are interested in child-friendly theme parks in Phuket with a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Hey buddy how are you today", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect budget tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "actually let us do 8th April instead", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "New Delhi se Abu Dhabi ghoomne jaana hai, 5 nights, family of 4 with 2 kids aged 5 and 8, 2 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit destination from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Departure Delhi, destination Osaka, 14th of April, 4 nights, ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Abu Dhabi with lush botanical gardens and coastline and child-friendly theme parks, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["family", "nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 95 plus 93", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 55 plus 5", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Japan ka visa kaise milta hai?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Jaipur in July?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Kyoto departing Chennai on 8th April for two adults and a 6 year old within dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Booking radd karni hai WL-2776", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Penang escape on grand palaces and iconic buildings", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Bali in this week", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Booking radd karni hai WL-2813", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in cliff jumping and ATV rides in Japan with a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Bali escape on unhurried seaside lounging", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Phuket in tomorrow", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in cultural heritage villages in Japan with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "shift our departure city to New Delhi", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "New Delhi se Penang ghoomne jaana hai, 6 nights, 2 adults, ₹2,50,000 ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in rooftop bars and nightclubs in Kyoto with a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Japan for 2 adults no kids, 3 nights, grand palaces and iconic buildings, keeping a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the shopping field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Initiate refund for reservation BK-4409", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto holiday for spa therapy and wellness", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5N/6D getaway to Abu Dhabi departing Chennai on next Friday for solo within dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Bali for 3 adults, 6 nights, holistic healing, thermal baths and massages, keeping a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto holiday for traditional tea ceremonies and artisan quarters", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Abu Dhabi ghoomne jaana hai, 3 nights, 2 adults, dhai lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Osaka, 6 nights beginning 10 April 2027, solo, spending up to 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "leisurely relaxed tempo in Abu Dhabi, 6 nights, 2 adults", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "View my past Hanoi reservation BK-4257", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Japan for 2 adults no kids, 7 nights, massage and hot spring onsen, keeping a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in lush botanical gardens and coastline in Jaipur", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Hanoi departing New Delhi on 8th April for 2 adults within dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation WL-1444", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Penang starting 12 April for 4 days, steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Jaipur in May?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 4 nights getaway to Phuket departing Delhi on April 10 to 16 for 2 adults within 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "swap the destination over to Phuket", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Bombay se Abu Dhabi ghoomne jaana hai, 7 nights, family of 4 with 2 kids aged 5 and 8, 1.5L ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Penang holiday for local boutiques and markets", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Dubai with great local street food and lush botanical gardens and coastline, budget cap 250k", "intent": "PLAN_HOLIDAY", "interests": ["food", "nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Chennai, destination Osaka, 10/04/2027, 7 nights, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Phuket escape on historical forts and old town", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in ornate domes, futuristic towers and architecture in Penang", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Chennai se Dubai ghoomne jaana hai, 6 nights, 2 adults no kids, 3.5 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 raat getaway to Penang departing Chennai on April 8 2027 for two adults and a 6 year old within 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for WL-2739", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Chennai se Kyoto ghoomne jaana hai, 6 nights, a couple, 2 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bengaluru to Jaipur, 6 nights beginning 10 April 2027, family of 4 with 2 kids aged 5 and 8, spending up to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in royal palaces and heritage museums in Jaipur", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5N/6D getaway to Abu Dhabi departing New Delhi on 12 April for 3 adults within 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect wellness tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "We are interested in holistic healing, thermal baths and massages in Dubai with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Dubai starting April 8 2027 for 5 nights, a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Phuket for two adults and a 6 year old, 7 nights, modern skyscrapers and architecture, keeping a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Osaka with gastronomy and dessert cafes and unhurried seaside lounging, budget cap saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": ["food", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Bali for two adults and a 6 year old, 5N/6D, folk dance and temple rituals, keeping a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation BK-4314", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "shift our departure city to Mumbai", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Put together Hanoi for a couple, 5N/6D, grand palaces and iconic buildings, keeping a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Describe Penang to me", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Phuket escape on grand palaces and iconic buildings", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking RES-2680 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Solve this math homework 39 plus 41", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Prefer a take it easy with a slow pace for Osaka", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Buy a new smartphone online", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bengaluru to Kyoto, 5 nights beginning 12 April, 3 adults, spending up to 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Bali for solo, 5 days, hawker stalls and fine dining, keeping a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Kyoto starting 10/04/2027 for 5N/6D, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto holiday for massage and hot spring onsen", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in folk dance and temple rituals in Hanoi", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Jaipur escape on late-night pubs and DJ venues", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the nightlife field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "What travel documents are required to enter Hanoi?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation WL-1925", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "View my past Jaipur reservation RES-2390", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "View my past Singapore reservation RES-2274", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in authentic local culture and shrines in Phuket", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of New Delhi to Hanoi, 3 nights beginning April 10 to 16, just the two of us, spending up to 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Osaka", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "actually let us do 14th of April instead", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Solve this math homework 49 plus 97", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "What are the entry rules for Singapore?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bengaluru se Kyoto ghoomne jaana hai, 4 nights, just the two of us, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Terminate my confirmed Hanoi booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Mumbai, destination Japan, 8th April, 6 raat, 80k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for WL-2036", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Kyoto with souvenir hunting and night bazaars and folk dance and temple rituals, budget cap 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": ["culture", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Focus our Abu Dhabi escape on kayaking and volcano climbs", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Jaipur, April 10 to 16, 4 days, 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Which power plugs does Kyoto use?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Dubai in October?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect adventure tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Get my reservation copy for WL-1333", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "omit budget from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Get my reservation copy for BK-4219", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in cocktail bars and beach clubs in Dubai with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "delete adventure from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Booking radd karni hai RES-2448", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in great local street food in Abu Dhabi with a plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Prefer a steady balanced tempo for Japan", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Kyoto ghoomne jaana hai, 7 nights, a couple, 2 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Kyoto for family of 4 with 2 kids aged 5 and 8, 4 days, massage and hot spring onsen, keeping a moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "What travel documents are required to enter Singapore?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Bali departing Bengaluru on 10 April 2027 for 2 adults within 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5 days getaway to Singapore departing Delhi on April 10 to 16 for 2 adults no kids within 1.5L", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Hanoi holiday RES-2303", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mumbai se Bali ghoomne jaana hai, 4 nights, me and my wife, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Penang", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "View my past Osaka reservation BK-4238", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Tell me the rain forecast for Abu Dhabi", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Phuket, 5N/6D beginning 8th April, me and my wife, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Kyoto", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete destination from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Summarize this article about dogs", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete adults from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Departure Bombay, destination Singapore, April 8 2027, 5N/6D, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete wellness from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Heading out of Chennai to Jaipur, 5 days beginning 10 April 2027, just the two of us, spending up to ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in gastronomy and dessert cafes in Osaka", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Abu Dhabi with cultural heritage villages and rooftop bars and nightclubs, budget cap ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": ["culture", "nightlife"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of New Delhi to Phuket, 3 nights beginning 8th April, solo, spending up to 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "View my past Singapore reservation RES-2709", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in waterparks and science museums for kids in Bali", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check if booking WL-2073 is confirmed yet", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in historical forts and old town in Abu Dhabi with a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Hanoi holiday RES-2100", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the wellness field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Bombay se Bali ghoomne jaana hai, 6 nights, family of 4 with 2 kids aged 5 and 8, dedh lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Abu Dhabi in tomorrow", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Terminate my confirmed Japan booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Osaka, 15 Apr 2027, 5N/6D, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "How warm does Jaipur get in next week?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Phuket holiday for shopping malls and retail therapy", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Jaipur escape on centuries-old monuments and museums", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Chennai, destination Japan, 15 Apr 2027, 6 raat, saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Kyoto departing Mumbai on 10 April 2027 for solo within 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in adrenaline adventure excursions in Kyoto with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Delhi to Phuket, 5N/6D beginning 10 April 2027, 2 adults no kids, spending up to dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Japan escape on spa therapy and wellness", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Osaka starting 10/04/2027 for 3 nights, packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Bombay se Kyoto ghoomne jaana hai, 4 nights, 2 adults no kids, saadhe teen lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in massage and hot spring onsen in Phuket", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "What travel documents are required to enter Jaipur?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "packed itinerary seeing everything in Japan, 7 nights, me and my wife", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Osaka escape on detox retreat and morning yoga", "intent": "PLAN_HOLIDAY", "interests": ["wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Give me background info on Kyoto", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in adrenaline adventure excursions in Abu Dhabi", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Jaipur holiday for gastronomy and dessert cafes", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in cultural heritage villages in Japan", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Hanoi with cocktail bars and beach clubs and massage and hot spring onsen, budget cap 250k", "intent": "PLAN_HOLIDAY", "interests": ["nightlife", "wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Abu Dhabi departing New Delhi on 10/04/2027 for 2 adults no kids within 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for BK-4200", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Which power plugs does Hanoi use?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in kayaking and volcano climbs in Kyoto with a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Phuket with historical forts and old town and traditional tea ceremonies and artisan quarters, budget cap 65,000", "intent": "PLAN_HOLIDAY", "interests": ["culture", "history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Bali starting 10/04/2027 for 6 nights, leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Osaka starting April 10 to 16 for 7 nights, energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "omit start date from trip", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Describe Hanoi to me", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Abu Dhabi escape on safe all-ages family attractions", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "What travel documents are required to enter Osaka?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Chennai to Osaka, 4 nights beginning 12 April, two adults and a 6 year old, spending up to 250k", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Hanoi for a couple, 6 raat, vibrant nightlife and lounges, keeping a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Hanoi for family of 4 with 2 kids aged 5 and 8, 6 raat, ornate domes, futuristic towers and architecture, keeping a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "delete children from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Heading out of Delhi to Osaka, 4 days beginning next Friday, 2 adults no kids, spending up to dedh lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Japan in April", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Phuket for me and my wife, 3 nights, lush botanical gardens and coastline, keeping a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Abu Dhabi with laid-back resort downtime and authentic local culture and shrines, budget cap 2 lakh", "intent": "PLAN_HOLIDAY", "interests": ["culture", "relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Japan for family of 4 with 2 kids aged 5 and 8, 7 nights, cultural heritage villages, keeping a a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": ["culture"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in grand palaces and iconic buildings in Bali", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "plenty of downtime, relaxed schedule in Kyoto, 5 nights, two adults and a 6 year old", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4466", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my money back for booking BK-4409", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Abu Dhabi for a couple, 7 nights, architectural landmarks and skyline, keeping a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Phuket in tomorrow?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in royal palaces and heritage museums in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Prefer a busy active sightseeing schedule for Bali", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Display my existing reservation RES-2274", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "unselect shopping tag", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Mainly interested in unhurried seaside lounging in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in scenic cliffs and green islands in Phuket with a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Singapore starting next Friday for 3 nights, moderate balanced pace", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Locate my booked Singapore holiday RES-2448", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "swap the destination over to Abu Dhabi", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Mainly interested in ornate domes, futuristic towers and architecture in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Abu Dhabi trip at a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in quiet recharge escape in Singapore", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "wipe the budget field", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Set up a 3 nights getaway to Kyoto departing Bombay on 8th April for two adults and a 6 year old within 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in grand palaces and iconic buildings in Penang", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for WL-1703", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bengaluru, destination Singapore, 12 April, 5N/6D, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dreaming of Abu Dhabi with relaxing peaceful vacation and holistic healing, thermal baths and massages, budget cap 4 lakh", "intent": "PLAN_HOLIDAY", "interests": ["relaxation", "wellness"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Departure Bombay, destination Bali, April 10 to 16, 6 raat, 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Jaipur starting 10/04/2027 for 6 nights, busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "adjust stay length to 4 nights", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Singapore holiday for natural waterfalls and forests", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Call off my reservation RES-2332", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "What travel documents are required to enter Penang?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Describe Dubai to me", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Focus our Osaka escape on grand palaces and iconic buildings", "intent": "PLAN_HOLIDAY", "interests": ["architecture"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in child-friendly theme parks in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Climate outlook for Kyoto in next week", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "adjust stay length to 6 nights", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Set up a 4 days getaway to Hanoi departing Bombay on next Friday for a couple within saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "revise the budget cap to dhai lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "We are interested in cocktail bars and beach clubs in Abu Dhabi with a energetic fast pace", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Revoke my Dubai trip booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 6 nights getaway to Dubai departing Delhi on 14th of April for solo within 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in rooftop bars and nightclubs in Penang with a take it easy with a slow pace", "intent": "PLAN_HOLIDAY", "interests": ["nightlife"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Does it snow in Abu Dhabi in tomorrow?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Get my reservation copy for RES-2709", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Current temperature in Singapore", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Set up a 5N/6D getaway to Jaipur departing Bombay on April 10 to 16 for just the two of us within ₹2,50,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Bombay se Jaipur ghoomne jaana hai, 7 nights, family of 4 with 2 kids aged 5 and 8, 2 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Osaka holiday for safe all-ages family attractions", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mera booking number RES-2216 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in volcanic viewpoints and jungle trails in Osaka", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Japan holiday for scenic cliffs and green islands", "intent": "PLAN_HOLIDAY", "interests": ["nature"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Terminate my confirmed Jaipur booking", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Abu Dhabi ka visa kaise milta hai?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Singapore starting 15 Apr 2027 for 5 days, a good mix of exploring and downtime", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "We are interested in cooking classes and food markets in Kyoto with a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": ["food"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Phuket starting next Friday for 4 days, plenty of downtime, relaxed schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Bombay se Osaka ghoomne jaana hai, 6 raat, 3 adults, dedh lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Hanoi ghoomne jaana hai, 5N/6D, two adults and a 6 year old, 3.5 lakh ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Buy a new headphones online", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "adjust stay length to 7 nights", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Mainly interested in laid-back resort downtime in Hanoi", "intent": "PLAN_HOLIDAY", "interests": ["relaxation"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "delete kids from the form", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "How warm does Japan get in July?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mera booking number BK-4352 check karo", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Keep our Kyoto trip at a busy active sightseeing schedule", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Jaipur for solo, 7 nights, designer outlets and flea markets, keeping a steady balanced tempo", "intent": "PLAN_HOLIDAY", "interests": ["shopping"], "pace": "balanced", "edit_action": "NEW_OR_ADD"}
+{"text": "Put together Jaipur for 2 adults no kids, 5 days, waterparks and science museums for kids, keeping a leisurely relaxed tempo", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Mumbai to Bali, 7 nights beginning April 10 to 16, family of 4 with 2 kids aged 5 and 8, spending up to 75000 rupees", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Initiate refund for reservation BK-4390", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Mainly interested in kayaking and volcano climbs in Abu Dhabi", "intent": "PLAN_HOLIDAY", "interests": ["adventure"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Order pasta from Swiggy tonight", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Japan trip with a packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Heading out of Bengaluru to Jaipur, 4 days beginning April 8 2027, two adults and a 6 year old, spending up to 65,000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Describe Kyoto to me", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Who won the football match?", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Delhi se Dubai ghoomne jaana hai, 5 days, a couple, 75000 rupees ke andar", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Let us explore Japan starting 10/04/2027 for 5N/6D, packed itinerary seeing everything", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "active", "edit_action": "NEW_OR_ADD"}

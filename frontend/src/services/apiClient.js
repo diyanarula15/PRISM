@@ -48,9 +48,12 @@ async function send(url, init) {
 
 /** The ApiError for a non-2xx response. */
 async function failure(response) {
-  const payload = await response.json().catch(() => null);
+  const payload = await response.json().catch((error) => {
+    if (error?.name === 'AbortError') throw error;
+    return null;
+  });
   const message =
-    payload?.message ??
+    (typeof payload?.message === 'string' && payload.message.trim() ? payload.message : null) ??
     (response.status >= 500
       ? 'The holiday server had a problem (or is not running). Please try again.'
       : `Request failed (${response.status} ${response.statusText}).`);
@@ -62,22 +65,31 @@ async function failure(response) {
  *
  * @param {string} path  e.g. `/api/packages`.
  * @param {{ method?: string, query?: Record<string, string | number | undefined>,
- *           body?: unknown, signal?: AbortSignal }} [options]
+ *           body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [options]
  * @returns {Promise<any>} Parsed JSON body.
  * @throws {ApiError}
  */
-export async function request(path, { method = 'GET', query, body, signal } = {}) {
+export async function request(path, { method = 'GET', query, body, headers, signal } = {}) {
   const response = await send(buildUrl(path, query), {
     method,
     signal,
     headers: {
       Accept: 'application/json',
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(headers ?? {}),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw await failure(response);
-  return response.json();
+  try {
+    return await response.json();
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    if (error instanceof SyntaxError) {
+      throw new ApiError(response.status, 'The holiday server returned an unreadable response. Please try again.', null);
+    }
+    throw new ApiError(0, UNREACHABLE, null);
+  }
 }
 
 /**
@@ -92,7 +104,13 @@ export async function request(path, { method = 'GET', query, body, signal } = {}
 export async function download(path, { fallbackName = 'download' } = {}) {
   const response = await send(buildUrl(path), { headers: { Accept: 'application/json' } });
   if (!response.ok) throw await failure(response);
-  const blob = await response.blob();
+  let blob;
+  try {
+    blob = await response.blob();
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw new ApiError(0, UNREACHABLE, null);
+  }
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? fallbackName;
 

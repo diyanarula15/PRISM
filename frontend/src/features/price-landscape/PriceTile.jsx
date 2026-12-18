@@ -15,11 +15,11 @@ const SELECTABLE = new Set([FOUND, SEARCH_INCOMPLETE]);
 
 /**
  * @param {{ iso: string, state: import('./types.js').TileState, cell: object | null, level: number | null,
- *   selected: boolean, isReference: boolean, isBest: boolean, tabIndex: number, tripLine: string,
+ *   selected: boolean, isReference: boolean, isBest: boolean, tabIndex: number, tripLine: string, selectionDisabled?: boolean,
  *   onSelect: (iso: string) => void, onInspect: (iso: string) => void,
  *   onKeyDown: (e: KeyboardEvent, iso: string) => void }} props
  */
-function PriceTile({ iso, state, cell, level, selected, isReference, isBest, tabIndex, tripLine, onSelect, onInspect,
+function PriceTile({ iso, state, cell, level, selected, isReference, isBest, tabIndex, tripLine, selectionDisabled, onSelect, onInspect,
   onKeyDown }) {
   const day = parseIso(iso).day;
   const selectable = SELECTABLE.has(state);
@@ -47,11 +47,11 @@ function PriceTile({ iso, state, cell, level, selected, isReference, isBest, tab
       style={{ '--elev': elevationFor(level), '--level': level ?? 0 }}
       tabIndex={tabIndex}
       aria-pressed={selectable ? selected : undefined}
-      aria-disabled={!selectable}
+      aria-disabled={!selectable || selectionDisabled}
       aria-label={`${describeTile(iso, state, cell)}${isReference ? ' (your original date)' : ''}`}
       aria-describedby={tipId}
       onClick={() => {
-        if (selectable) onSelect(iso);
+        if (selectable && !selectionDisabled) onSelect(iso);
         else if (state === INFEASIBLE) onInspect(iso);   // "no trip" tiles explain themselves, never select
       }}
       onKeyDown={(e) => onKeyDown(e, iso)}

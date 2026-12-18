@@ -71,8 +71,13 @@ def confirm_package(package_id: str, base_version: int) -> Reservation:
                     if conn.execute("SELECT 1 FROM reservations WHERE reference = ?", (reference,)).fetchone():
                         continue
                     raise
-                conn.execute("UPDATE packages SET status = 'BOOKED', package_json = ?, updated_at = ?, version = version + 1 WHERE id = ?",
-                             (packages._package_json(booked), now, package_id))
+                update = conn.execute(
+                    "UPDATE packages SET status = 'BOOKED', package_json = ?, updated_at = ?, version = version + 1 "
+                    "WHERE id = ? AND version = ? AND status = 'PLANNED'",
+                    (packages._package_json(booked), now, package_id, base_version),
+                )
+                if update.rowcount != 1:
+                    raise sqlite3.IntegrityError("confirmation did not update exactly one package")
                 return Reservation(reference, package_id, snapshot, now)
             raise ConfirmationError("RESERVATION_CREATION_FAILED", "Could not allocate a reservation reference. Please retry.", 503)
     except packages.PackageIntegrityError as exc:

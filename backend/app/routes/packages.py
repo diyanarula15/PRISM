@@ -30,6 +30,7 @@ from pydantic import ValidationError
 from app.catalog.load import load_catalog
 from app.engine.build import FOUND, MINIMUM_COST, OVER_BUDGET, WITHIN_BUDGET, build_package
 from app.export.to_trip import to_trip_json
+from app.lib.catalog_identity import catalog_fingerprint
 from app.lib.money import rupees
 from app.models import ARRIVAL_DELAY, TripRequest
 from app.repositories import packages as repo
@@ -81,6 +82,10 @@ BOOKED = {
     "error": "PACKAGE_ALREADY_BOOKED",
     "message": "This holiday is already booked, so it can no longer be changed.",
 }
+CATALOG_MISMATCH = {
+    "error": "PACKAGE_CATALOG_MISMATCH",
+    "message": "The package's source catalog has changed. Plan a new holiday to use the current catalog.",
+}
 EXPORT_FILENAME = "holiday-package.json"
 
 
@@ -129,7 +134,7 @@ def parse_trip_request(body: Any, catalog) -> tuple[TripRequest, dict]:
     if errors:
         raise InvalidRequest(errors)
     try:
-        return TripRequest(**raw), original
+        return TripRequest.model_validate(raw, context={"catalog": catalog}), original
     except (
         ValidationError
     ) as e:  # e.g. budget 0, or more travelers than any flight seats
@@ -188,7 +193,7 @@ def package_envelope(stored, catalog, planning=None) -> dict:
     view = present_package(stored, catalog)
     budget = view["budget"]
     over = not budget["within_budget"]
-    straight_from_planner = stored.version == 1 and stored.validation_mode == INITIAL
+    proven_minimum = stored.proven_minimum
     total, shortfall, limit = (
         budget["total_inr"],
         budget["over_budget_inr"],
@@ -197,9 +202,7 @@ def package_envelope(stored, catalog, planning=None) -> dict:
 
     if planning is not None:
         reasons, codes = list(planning.reasons), list(planning.reason_codes)
-    elif (
-        over and straight_from_planner
-    ):  # the planner only returns an over-budget package when it is the proven cheapest
+    elif over and proven_minimum:
         reasons = [
             f"The cheapest valid package costs {rupees(total)}, which is {rupees(shortfall)} over the budget of {rupees(limit)}."
         ]
@@ -224,7 +227,7 @@ def package_envelope(stored, catalog, planning=None) -> dict:
         "reasons": reasons,
         "reason_codes": codes,
         "suggestions": suggestions,
-        "cheapest_total_inr": total if over and straight_from_planner else None,
+        "cheapest_total_inr": total if over and proven_minimum else None,
         "shortfall_inr": shortfall if over else None,
     }
 
@@ -306,7 +309,11 @@ def respond_to_planning(trip, original, result, catalog) -> JSONResponse:
             },
         )
 
-    package_id = repo.save_package(result.package, request=original)
+    package_id = repo.save_package(
+        result.package, request=original, catalog=catalog,
+        proven_minimum=(result.status == OVER_BUDGET and result.search_complete
+                        and result.cheapest_total == result.package.total),
+    )
     stored, error = _load(package_id)  # answer with what was persisted
     if error is not None:
         return error
@@ -372,6 +379,12 @@ def _editable(package_id: str):
     return stored, None
 
 
+def _catalog_conflict(stored, catalog):
+    if stored.catalog_fingerprint != catalog_fingerprint(catalog):
+        return JSONResponse(status_code=409, content=CATALOG_MISMATCH)
+    return None
+
+
 def _conflict(message: str, current: int) -> JSONResponse:
     return JSONResponse(
         status_code=409,
@@ -392,8 +405,11 @@ def package_options(package_id: str, request: Request):
     stored, error = _editable(package_id)
     if error is not None:
         return error
+    catalog = load_catalog()
+    if (error := _catalog_conflict(stored, catalog)) is not None:
+        return error
     try:
-        return mods.options(stored, dict(request.query_params), load_catalog())
+        return mods.options(stored, dict(request.query_params), catalog)
     except OptionsRequestError as e:
         return JSONResponse(
             status_code=422,
@@ -421,7 +437,10 @@ def _delay_preview(package_id: str, body):
         return JSONResponse(status_code=422, content=e.payload())
     if command.base_version != stored.version:
         return _conflict(PREVIEW_STALE, stored.version)
-    return delay_rescue.preview(stored, command, load_catalog())
+    catalog = load_catalog()
+    if (error := _catalog_conflict(stored, catalog)) is not None:
+        return error
+    return delay_rescue.preview(stored, command, catalog)
 
 
 @router.post("/packages/{package_id}/delay-scenarios")
@@ -436,7 +455,10 @@ def delay_scenarios(package_id: str, body: Annotated[Any, Body()] = None):
         return JSONResponse(status_code=422, content=e.payload())
     if req.base_version != stored.version:
         return _conflict(PREVIEW_STALE, stored.version)
-    return delay_rescue.sweep(stored, req.base_version, load_catalog())
+    catalog = load_catalog()
+    if (error := _catalog_conflict(stored, catalog)) is not None:
+        return error
+    return delay_rescue.sweep(stored, req.base_version, catalog)
 
 
 @router.post("/packages/{package_id}/preview-change")
@@ -452,8 +474,11 @@ def preview_change(package_id: str, body: Annotated[Any, Body()] = None):
         return JSONResponse(status_code=422, content=e.payload())
     if command.base_version != stored.version:
         return _conflict(PREVIEW_STALE, stored.version)
+    catalog = load_catalog()
+    if (error := _catalog_conflict(stored, catalog)) is not None:
+        return error
     try:
-        return mods.preview(stored, command, load_catalog())
+        return mods.preview(stored, command, catalog)
     except mods.InvalidChange as e:
         return JSONResponse(status_code=422, content=e.payload())
 
@@ -484,6 +509,8 @@ def apply_change(package_id: str, body: Annotated[Any, Body()] = None):
     if command.base_version != stored.version:
         return _conflict(APPLY_STALE, stored.version)
     catalog = load_catalog()
+    if (error := _catalog_conflict(stored, catalog)) is not None:
+        return error
     try:
         if command.kind == ARRIVAL_DELAY:   # saves only the real schedule repairs, never the delay
             saved, change = delay_rescue.apply(package_id, command, token, catalog)

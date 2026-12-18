@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { WEEKDAY_SHORT, addDays, monthGrid, monthKeyOf, weekdayIndex } from './dateUtils.js';
+import { WEEKDAY_SHORT, addDays, addMonths, monthBounds, monthGrid, monthKeyOf, weekdayIndex } from './dateUtils.js';
 import { normalizedLevel, provenRange, tileState } from './landscapeModel.js';
 import PriceTerrain from './PriceTerrain.jsx';
 import PriceTile from './PriceTile.jsx';
@@ -16,11 +16,12 @@ import PriceTile from './PriceTile.jsx';
  *   window: object | null, selected: string | null, referenceDate: string | null,
  *   bestDate: string | null, focusDate: string | null, onFocusDate: (iso: string) => void,
  *   onSelect: (iso: string) => void, onInspect: (iso: string) => void,
- *   onMonthStep: (step: number, focus?: string) => void, tripLine: string }} props
+ *   onMonthStep: (step: number, focus?: string) => boolean, tripLine: string, selectionDisabled?: boolean }} props
  */
 export default function PriceCalendar({ monthKey, fetchState, window, selected, referenceDate, bestDate,
-  focusDate, onFocusDate, onSelect, onInspect, onMonthStep, tripLine }) {
+  focusDate, onFocusDate, onSelect, onInspect, onMonthStep, tripLine, selectionDisabled = false }) {
   const gridRef = useRef(null);
+  const focusAfterMonthChange = useRef(false);
   const weeks = useMemo(() => monthGrid(monthKey), [monthKey]);
   const response = fetchState.status === 'ready' ? fetchState.response : null;
   const cellsByDate = useMemo(
@@ -34,7 +35,7 @@ export default function PriceCalendar({ monthKey, fetchState, window, selected, 
 
   const moveFocus = useCallback((iso) => {
     if (monthKeyOf(iso) !== monthKey) {
-      onMonthStep(iso > monthKey ? 1 : -1, iso);
+      focusAfterMonthChange.current = onMonthStep(iso > monthKey ? 1 : -1, iso);
       return;
     }
     onFocusDate(iso);
@@ -43,7 +44,8 @@ export default function PriceCalendar({ monthKey, fetchState, window, selected, 
   // keep DOM focus on the roving tile after keyboard moves
   useEffect(() => {
     const el = gridRef.current?.querySelector(`[data-date="${focusDate}"]`);
-    if (el && gridRef.current.contains(document.activeElement) && document.activeElement !== el) el.focus();
+    if (el && (focusAfterMonthChange.current || gridRef.current.contains(document.activeElement)) && document.activeElement !== el) el.focus();
+    focusAfterMonthChange.current = false;
   }, [focusDate, monthKey]);
 
   const onKeyDown = useCallback((e, iso) => {
@@ -59,9 +61,12 @@ export default function PriceCalendar({ monthKey, fetchState, window, selected, 
       moveFocus(addDays(iso, 6 - weekdayIndex(iso)));
     } else if (e.key === 'PageUp' || e.key === 'PageDown') {
       e.preventDefault();
-      onMonthStep(e.key === 'PageUp' ? -1 : 1);
+      const nextMonth = addMonths(monthKey, e.key === 'PageUp' ? -1 : 1);
+      const sameDay = `${nextMonth}${iso.slice(7)}`;
+      const { end } = monthBounds(nextMonth);
+      moveFocus(sameDay <= end ? sameDay : end);
     }
-  }, [moveFocus, onMonthStep]);
+  }, [monthKey, moveFocus]);
 
   return (
     <div className="pl-calendar" ref={gridRef}>
@@ -86,6 +91,7 @@ export default function PriceCalendar({ monthKey, fetchState, window, selected, 
                 isBest={iso === bestDate}
                 tabIndex={iso === tabbable ? 0 : -1}
                 tripLine={tripLine}
+                selectionDisabled={selectionDisabled}
                 onSelect={onSelect}
                 onInspect={onInspect}
                 onKeyDown={onKeyDown}

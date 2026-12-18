@@ -18,6 +18,7 @@ import { useMonthPrices, useReferenceCell } from './useMonthPrices.js';
 import PriceCalendar from './PriceCalendar.jsx';
 import PriceComparison from './PriceComparison.jsx';
 import PriceLegend from './PriceLegend.jsx';
+import { createConciergeVoice, isConciergeSpeaking, isConciergeVoiceEnabled } from '../../services/speech/conciergeVoice.js';
 import './PriceLandscape.css';
 
 /**
@@ -26,6 +27,7 @@ import './PriceLandscape.css';
  * backend's objective support (routes/packages.py) and bookingStore.generatePackage({ objective }).
  */
 export const EXACT_MINIMUM_GENERATION = true;
+const TAB_STOPS = 'button:not(:disabled):not([tabindex="-1"])';
 
 function tripLineOf(trip, countryName) {
   const kids = Array.isArray(trip.child_ages) ? trip.child_ages.length : 0;
@@ -64,7 +66,13 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
   const [focusDate, setFocusDate] = useState(referenceDate);
   const [inspected, setInspected] = useState(null);   // an INFEASIBLE date the user asked about
   const [generating, setGenerating] = useState({ status: 'idle', error: null });
+  const generationInFlight = useRef(false);
+  const dialogRef = useRef(null);
   const headingRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const whisperedRef = useRef(false);
+  const whisperVoiceRef = useRef(null);
 
   const month = useMonthPrices(trip, monthKey, travelWindow, fetcher);
   const response = month.status === 'ready' ? month.response : null;
@@ -75,21 +83,21 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
   const tripLine = tripLineOf(trip, countryName);
 
   const selectedCell = response?.dates.find((c) => c.date === selected) ?? (selected === referenceDate ? reference.cell : null);
-  const canGenerate = Boolean(selected && selectedCell && isSelectable(selectedCell) && onGenerate)
-    && generating.status !== 'loading';
+  const busy = generating.status === 'loading';
+  const canGenerate = Boolean(selected && selectedCell && isSelectable(selectedCell) && onGenerate) && !busy;
 
   const atFirst = months.length > 0 && monthKey <= months[0];
   const atLast = months.length > 0 && monthKey >= months[months.length - 1];
   const stepMonth = useCallback((step, focusIso) => {
-    setMonthKey((k) => {
-      const next = addMonths(k, step);
-      if (months.length && (next < months[0] || next > months[months.length - 1])) return k;
-      if (focusIso) setFocusDate(focusIso);
-      return next;
-    });
-  }, [months]);
+    const next = addMonths(monthKey, step);
+    if (months.length && (next < months[0] || next > months[months.length - 1])) return false;
+    if (focusIso) setFocusDate(focusIso);
+    setMonthKey(next);
+    return true;
+  }, [monthKey, months]);
 
   const select = useCallback((iso) => {
+    if (generationInFlight.current) return;
     setSelected(iso);
     setFocusDate(iso);
     setInspected(null);
@@ -106,31 +114,86 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
   const nearest = inspectedHere ? nearestProvenDate(response?.dates, inspectedHere) : null;
 
   useEffect(() => {
+    const opener = document.activeElement;
+    const dialog = dialogRef.current;
     headingRef.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+      }
+      if (event.key !== 'Tab') return;
+      const controls = [...dialog.querySelectorAll(TAB_STOPS)];
+      const first = controls[0];
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (!dialog.contains(active) || active === headingRef.current || active === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    };
     document.addEventListener('keydown', onKey);
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = overflow;
+      whisperVoiceRef.current?.stop();
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
+
+  // Proactive Fare Whisper: only speaks when opened during an active voice conversation (never on manual click).
+  const bestFareDate = note?.date ?? null;
+  const bestFareTotal = Number.isFinite(note?.total) ? note.total : null;
+  useEffect(() => {
+    if (whisperedRef.current || month.status !== 'ready' || !bestFareDate || bestFareTotal == null) return undefined;
+    if (!isConciergeVoiceEnabled() || !isConciergeSpeaking()) return undefined;
+    if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent || '')) return undefined;
+    const parsed = parseIso(bestFareDate);
+    if (!parsed) return undefined;
+    const dayLabel = `${parsed.day} ${MONTH_NAMES[parsed.month - 1]}`;
+    const line = `${dayLabel} is the lowest fare at ${formatINR(bestFareTotal)}.`;
+
+    let cancelled = false;
+    let attempts = 0;
+    let timer = null;
+    const trySpeak = () => {
+      if (cancelled || whisperedRef.current) return;
+      if (isConciergeSpeaking() && attempts < 55) {
+        attempts += 1;
+        timer = setTimeout(trySpeak, 220);
+        return;
+      }
+      whisperedRef.current = true;
+      const speaker = createConciergeVoice();
+      whisperVoiceRef.current = speaker;
+      void speaker.speak(line);
+    };
+    timer = setTimeout(trySpeak, 260);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [month.status, bestFareDate, bestFareTotal]);
 
   async function generate() {
-    if (!canGenerate) return;
+    if (!canGenerate || generationInFlight.current) return;
+    generationInFlight.current = true;
     setGenerating({ status: 'loading', error: null });
     try {
       await onGenerate(selected);
       setGenerating({ status: 'idle', error: null });
     } catch (error) {
       setGenerating({ status: 'error', error: error?.message ?? 'The holiday could not be generated.' });
+    } finally {
+      generationInFlight.current = false;
     }
   }
 
   return createPortal(
     <div className="pl-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section className="pl-dialog" role="dialog" aria-modal="true" aria-labelledby="pl-title"
+      <section ref={dialogRef} className="pl-dialog" role="dialog" aria-modal="true" aria-labelledby="pl-title"
         aria-describedby="pl-subtitle">
         <header className="pl-head">
           <div>
@@ -167,6 +230,7 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
               onInspect={inspect}
               onMonthStep={stepMonth}
               tripLine={tripLine}
+              selectionDisabled={busy}
             />
 
             <div className="pl-status" aria-live="polite">
@@ -189,7 +253,7 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
             {note && (
               <div className="pl-best" key={`${monthKey}-${note.date}`}>
                 <p className="eyebrow">{note.title}</p>
-                <button type="button" className="pl-best__date" onClick={() => select(note.date)}>
+                <button type="button" className="pl-best__date" disabled={busy} onClick={() => select(note.date)}>
                   {formatLongDate(note.date)} · {formatINR(note.total)}
                 </button>
                 {note.detail && <p className="pl-best__detail">{note.detail}</p>}
@@ -202,7 +266,7 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
                 {nearest ? (
                   <>
                     <p>Nearest possible start: {formatLongDate(nearest.date)} · {formatINR(nearest.min_total_inr)}</p>
-                    <button type="button" className="btn btn--small" onClick={() => select(nearest.date)}>
+                    <button type="button" className="btn btn--small" disabled={busy} onClick={() => select(nearest.date)}>
                       Show {shortDayMonth(nearest.date)}
                     </button>
                   </>
@@ -239,8 +303,8 @@ export default function PriceLandscape({ trip, window: travelWindow, countryName
                 )}
               </p>
               <button type="button" className="btn btn--primary pl-generate__btn" onClick={generate}
-                disabled={!canGenerate} aria-busy={generating.status === 'loading'}>
-                {generating.status === 'loading' ? 'Generating…' : 'Generate holiday'}
+                disabled={!canGenerate} aria-busy={busy}>
+                {busy ? 'Generating…' : 'Generate holiday'}
               </button>
               {generating.status === 'error' && <p className="pl-error" role="alert">{generating.error}</p>}
             </div>

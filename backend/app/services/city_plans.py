@@ -12,7 +12,6 @@ from app.engine.repair import (
     _desc_transfer, _desc_visit, request_of,
 )
 from app.export.to_trip import to_trip_json
-from app.lib.catalog_identity import catalog_fingerprint
 from app.repositories import packages as repo
 from app.rules.common import EDITED, Violation
 from app.services.modifications import InvalidCityPlan
@@ -172,12 +171,6 @@ def propose_city_plan(stored, command, catalog) -> CityPlanProposal:
     plan = validate_city_plan(stored, command.city_plan, catalog)
     if plan == [(s.city, s.nights) for s in old.plan.stays]:
         raise InvalidCityPlan([{"field": "city_plan", "rule": "NO_CHANGE", "message": "Choose a different route or night allocation before previewing."}])
-    # Use the same catalog identity policy as booking; never reinterpret a saved package's IDs.
-    from app.db import connect
-    with connect() as conn:
-        row = conn.execute("SELECT catalog_fingerprint FROM packages WHERE id = ?", (stored.id,)).fetchone()
-    if row is not None and row[0] != catalog_fingerprint(catalog):
-        raise InvalidCityPlan([{"field": "city_plan", "rule": "PACKAGE_CATALOG_MISMATCH", "message": "The package's source catalog has changed. Plan a new holiday before editing its route."}])
     request = request_of(old)
     locks = PlanningConstraints(locked_city_plan=plan)
     result = build_package(request, catalog, WITHIN_BUDGET, constraints=locks)

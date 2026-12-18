@@ -1,13 +1,24 @@
 // Metadata gates incomplete searches; the backend validates every submitted request.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.js';
-import { applyParsedTrip, bookingStore, generatePackage, loadMeta, setField } from '../state/bookingStore.js';
-import { budgetHint } from './format.js';
+import {
+  applyLiveFill,
+  applyParsedTrip,
+  bookingStore,
+  generatePackage,
+  loadMeta,
+  openPanel,
+  setField,
+  undoLiveFill,
+} from '../state/bookingStore.js';
+import { budgetHint, buildPrismHandoffUrl, formatDate } from './format.js';
 import PlaneButton from './PlaneButton.jsx';
 import DateField from './DateField.jsx';
 import ExploreDatesButton from './price-landscape/ExploreDatesButton.jsx';
 import QuickRequest, { QuickRequestToggle } from './quick-request/QuickRequest.jsx';
+import TalkToFillBar, { VoiceFillToggle } from './quick-request/TalkToFillBar.jsx';
+import { unlockConciergeAudio } from '../services/speech/conciergeVoice.js';
 import { fieldIssues, latestStartDate } from './quick-request/formReadiness.js';
 
 const FIELD_ORDER = ['departure', 'country', 'start_date', 'nights', 'adults', 'child_ages', 'budget'];
@@ -43,16 +54,14 @@ function errorsByField(fieldErrors, clientIssues, showClient) {
 }
 
 /**
- * @param {{ name: string, label: string, error?: string, hint?: string,
+ * @param {{ name: string, label: string, error?: string, hint?: string, justFilled?: boolean,
  *           children: (props: object) => JSX.Element }} props
- *   error - what is wrong with this field, shown right under it.
- *   hint - optional micro-caption shown under the control (hidden while the field is invalid).
  */
-function Field({ name, label, error, hint, children }) {
+function Field({ name, label, error, hint, justFilled = false, children }) {
   const invalid = Boolean(error);
   const errorId = `trip-${name}-error`;
   return (
-    <div className={`field field--${name}${invalid ? ' field--invalid' : ''}`}>
+    <div className={`field field--${name}${invalid ? ' field--invalid' : ''}${justFilled ? ' field--just-filled' : ''}`}>
       <label className="field__label" htmlFor={`trip-${name}`}>
         {label}
       </label>
@@ -84,11 +93,16 @@ export default function RequestForm() {
   const form = useStore(bookingStore, (s) => s.form);
   const submit = useStore(bookingStore, (s) => s.submit);
   const naturalLanguage = useStore(bookingStore, (s) => s.naturalLanguage);
+  const liveFill = useStore(bookingStore, (s) => s.liveFill);
 
   const [quickOpen, setQuickOpen] = useState(false);
+  const [talkOpen, setTalkOpen] = useState(false);
+  const [autoVoice, setAutoVoice] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState('idle');
   const options = meta.data;
   const countries = options?.countries ?? [];
   const loading = submit.status === 'loading';
+  const recentlyFilled = liveFill?.recentlyFilled ?? [];
   const issues = fieldIssues(form, options, naturalLanguage?.unresolved ?? []);
   const blocked = issues.length > 0;
   // The form's own checks show once every required field has a value (or after a quick request),
@@ -98,6 +112,49 @@ export default function RequestForm() {
   const bind = (name) => ({ value: form[name], onChange: (e) => setField(name, e.target.value) });
   const { errors, other } = errorsByField(submit.status === 'invalid' ? (submit.fieldErrors ?? {}) : {}, issues, showClient);
   const unplaced = showClient ? issues.filter((issue) => !issue.field).map((issue) => issue.text) : [];
+
+  const talkOpenRef = useRef(talkOpen);
+  talkOpenRef.current = talkOpen;
+
+  // Global Option + Space push-to-talk shortcut across Wanderline
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (!event.altKey || event.code !== 'Space' || event.metaKey || event.ctrlKey || event.repeat) return;
+      // Do not hijack inside unrelated modal dialogs (confirm reservation, etc.)
+      if (document.querySelector('[role="dialog"]:not(.pl-dialog)')) return;
+      event.preventDefault();
+      unlockConciergeAudio();
+      const holidayEl = document.getElementById('holiday');
+      const rect = holidayEl?.getBoundingClientRect();
+      const itineraryVisible = Boolean(holidayEl && rect && rect.top < window.innerHeight * 0.72 && rect.bottom > 120);
+      if (itineraryVisible && document.querySelector('.concierge--itinerary')) {
+        window.dispatchEvent(new CustomEvent('clara:ptt-itinerary'));
+        return;
+      }
+      if (!talkOpenRef.current) {
+        setQuickOpen(false);
+        setTalkOpen(true);
+        setAutoVoice(true);
+      } else {
+        window.dispatchEvent(new CustomEvent('clara:ptt-planner'));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  function toggleTalkFill() {
+    unlockConciergeAudio();
+    if (talkOpen) {
+      setTalkOpen(false);
+      setAutoVoice(false);
+      setVoiceStatus('idle');
+    } else {
+      setQuickOpen(false);
+      setTalkOpen(true);
+      setAutoVoice(true);
+    }
+  }
 
   return (
     <form
@@ -117,7 +174,20 @@ export default function RequestForm() {
           Build my holiday
         </h2>
         <div className="planner__head-actions">
-          <QuickRequestToggle open={quickOpen} onToggle={() => setQuickOpen((v) => !v)} />
+          <VoiceFillToggle
+            open={talkOpen}
+            listening={voiceStatus === 'listening' || voiceStatus === 'connecting'}
+            transcribing={voiceStatus === 'transcribing'}
+            speaking={voiceStatus === 'speaking'}
+            onClick={toggleTalkFill}
+          />
+          <QuickRequestToggle
+            open={quickOpen}
+            onToggle={() => {
+              setTalkOpen(false);
+              setQuickOpen((v) => !v);
+            }}
+          />
           <ExploreDatesButton />
         </div>
         {meta.status === 'error' && (
@@ -129,11 +199,42 @@ export default function RequestForm() {
           </p>
         )}
       </div>
+      <p className="planner__mode-hint">
+        Includes return flights, hotels, transfers &amp; activities. Just need a hotel without flights?{' '}
+        <a className="link-button" href={buildPrismHandoffUrl(form)}>
+          Plan hotels &amp; stays →
+        </a>
+      </p>
 
-      <QuickRequest form={form} onApply={applyParsedTrip} disabled={loading}
-        departures={options?.departure_airports ?? []} open={quickOpen} onOpenChange={setQuickOpen} />
+      <TalkToFillBar
+        open={talkOpen}
+        autoStartVoice={autoVoice}
+        onAutoStartConsumed={() => setAutoVoice(false)}
+        form={form}
+        departures={options?.departure_airports ?? []}
+        recentlyFilled={recentlyFilled}
+        canUndo={Boolean(liveFill?.previousForm)}
+        disabled={loading}
+        onLiveFill={applyLiveFill}
+        onUndo={undoLiveFill}
+        onPickCandidate={(field, value) => setField(field, value)}
+        onOpenFlexibleDates={() => openPanel('landscape')}
+        onVoiceStateChange={setVoiceStatus}
+        onClose={() => { setTalkOpen(false); setVoiceStatus('idle'); }}
+      />
+
+      <QuickRequest
+        form={form}
+        onApply={applyParsedTrip}
+        onPickCandidate={(field, value) => setField(field, value)}
+        disabled={loading}
+        departures={options?.departure_airports ?? []}
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+      />
+
       <div className={`planner__fields${Object.keys(errors).length ? ' planner__fields--errors' : ''}`}>
-        <Field name="departure" label="From" error={errors.departure}>
+        <Field name="departure" label="From" error={errors.departure} justFilled={recentlyFilled.includes('departure')}>
           {(props) => (
             <select {...props} {...bind('departure')}>
               <option value="">Departure city</option>
@@ -146,7 +247,7 @@ export default function RequestForm() {
           )}
         </Field>
 
-        <Field name="country" label="To" error={errors.country}>
+        <Field name="country" label="To" error={errors.country} justFilled={recentlyFilled.includes('country')}>
           {(props) => (
             <select
               {...props}
@@ -163,7 +264,17 @@ export default function RequestForm() {
           )}
         </Field>
 
-        <Field name="start_date" label="First day" error={errors.start_date}>
+        <Field
+          name="start_date"
+          label="First day"
+          error={errors.start_date}
+          hint={
+            options?.allowed_dates?.first_night
+              ? `Available: ${formatDate(options.allowed_dates.first_night)} – ${formatDate(latestStartDate(options, form.nights))}`
+              : undefined
+          }
+          justFilled={recentlyFilled.includes('start_date')}
+        >
           {(props) => (
             <DateField
               {...props}
@@ -175,7 +286,7 @@ export default function RequestForm() {
           )}
         </Field>
 
-        <Field name="nights" label="Nights" error={errors.nights}>
+        <Field name="nights" label="Nights" error={errors.nights} justFilled={recentlyFilled.includes('nights')}>
           {(props) => (
             <input
               {...props}
@@ -189,11 +300,11 @@ export default function RequestForm() {
           )}
         </Field>
 
-        <Field name="adults" label="Adults" error={errors.adults}>
-          {(props) => <input {...props} {...bind('adults')} type="number" inputMode="numeric" min={1} placeholder="2" />}
+        <Field name="adults" label="Adults" error={errors.adults} justFilled={recentlyFilled.includes('adults')}>
+          {(props) => <input {...props} {...bind('adults')} type="number" inputMode="numeric" min={1} placeholder="e.g. 2" />}
         </Field>
 
-        <Field name="child_ages" label="Children's ages" error={errors.child_ages}>
+        <Field name="child_ages" label="Children's ages" error={errors.child_ages} justFilled={recentlyFilled.includes('child_ages')}>
           {(props) => <input {...props} {...bind('child_ages')} type="text" placeholder="Optional (e.g. 6, 9)" />}
         </Field>
 
@@ -202,8 +313,9 @@ export default function RequestForm() {
           label="Budget (₹)"
           error={errors.budget}
           hint={submit.status === 'invalid' ? undefined : budgetHint(form)}
+          justFilled={recentlyFilled.includes('budget')}
         >
-          {(props) => <input {...props} {...bind('budget')} type="text" inputMode="numeric" placeholder="3,50,000" />}
+          {(props) => <input {...props} {...bind('budget')} type="text" inputMode="numeric" placeholder="e.g. 3,50,000" />}
         </Field>
 
         <PlaneButton

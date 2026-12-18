@@ -1,0 +1,102 @@
+{
+  "origin": "http://127.0.0.1:8018",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "python": "3.14.0",
+  "supplier_dataset": {
+    "hotels": 11,
+    "experiences": 10
+  },
+  "description": "Sequential warm requests over localhost, includes JSON serialization and transport; not a concurrency/load test.",
+  "queries": [
+    {
+      "case": "health",
+      "method": "GET",
+      "path": "/api/health",
+      "samples": 7,
+      "durations_ms": [
+        0.857,
+        0.721,
+        0.758,
+        0.653,
+        0.648,
+        0.672,
+        0.714
+      ],
+      "min_ms": 0.648,
+      "median_ms": 0.714,
+      "max_ms": 0.857
+    },
+    {
+      "case": "metadata",
+      "method": "GET",
+      "path": "/api/meta",
+      "samples": 7,
+      "durations_ms": [
+        1.271,
+        0.929,
+        1.026,
+        0.915,
+        0.906,
+        0.853,
+        0.846
+      ],
+      "min_ms": 0.846,
+      "median_ms": 0.915,
+      "max_ms": 1.271
+    },
+    {
+      "case": "fixture_discovery",
+      "method": "GET",
+      "path": "/api/prism/demo",
+      "samples": 7,
+      "durations_ms": [
+        73.652,
+        74.736,
+        74.385,
+        74.434,
+        73.954,
+        82.917,
+        75.094
+      ],
+      "min_ms": 73.652,
+      "median_ms": 74.434,
+      "max_ms": 82.917
+    },
+    {
+      "case": "personalized_search",
+      "method": "POST",
+      "path": "/api/prism/discover",
+      "samples": 7,
+      "durations_ms": [
+        90.362,
+        89.08,
+        90.537,
+        89.972,
+        102.86,
+        157.921,
+        160.204
+      ],
+      "min_ms": 89.08,
+      "median_ms": 90.537,
+      "max_ms": 160.204
+    },
+    {
+      "case": "hotel_ripple",
+      "method": "POST",
+      "path": "/api/prism/ripple",
+      "samples": 7,
+      "durations_ms": [
+        27.08,
+        25.103,
+        21.838,
+        21.436,
+        18.03,
+        17.817,
+        17.811
+      ],
+      "min_ms": 17.811,
+      "median_ms": 21.436,
+      "max_ms": 27.08
+    }
+  ]
+}

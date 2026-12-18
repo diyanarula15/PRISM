@@ -1,0 +1,211 @@
+PASS desktop discovery, scenario selection and Supplier X-Ray
+PASS desktop hotel switch, experience replacement and both reversions
+{"viewport":"desktop","preferences":{"destination":"Bali","start_date":"2027-04-14","days":4,"adults":2,"budget":55000,"interests":["nature","culture","adventure"],"pace":"balanced","flexible_cancellation":true,"min_quality":3},"baseline":{"accommodation":12420,"activities":4320,"transport":2069,"total":18809,"travel_minutes":164,"fit_score":89.93},"searched":{"accommodation":12420,"activities":9110,"transport":1400,"total":22930,"travel_minutes":164,"fit_score":88.25},"hotelDelta":{"accommodation":-3150,"activities":0,"transport":677,"total":-2473,"travel_minutes":28,"fit_score":-3.03},"experienceDelta":{"accommodation":0,"activities":2300,"transport":-303,"total":1997,"travel_minutes":0,"fit_score":-0.31},"conflict":["Uluwatu Sunset, Kecak & Dinner cannot fit on day 3 within its opening window, return by 20:00, and the balanced limit of 480 active minutes per day."],"alternatives":3,"requests":{"GET /api/prism/demo":6,"POST /api/prism/discover":1,"POST /api/prism/ripple":5}}
+PASS desktop
+PASS mobile discovery, scenario selection and Supplier X-Ray
+PASS mobile hotel switch, experience replacement and both reversions
+{"viewport":"mobile","preferences":{"destination":"Bali","start_date":"2027-04-14","days":4,"adults":2,"budget":55000,"interests":["nature","culture","adventure"],"pace":"balanced","flexible_cancellation":true,"min_quality":3},"baseline":{"accommodation":12420,"activities":4320,"transport":2069,"total":18809,"travel_minutes":164,"fit_score":89.93},"searched":{"accommodation":12420,"activities":9110,"transport":1400,"total":22930,"travel_minutes":164,"fit_score":88.25},"hotelDelta":{"accommodation":-3150,"activities":0,"transport":677,"total":-2473,"travel_minutes":28,"fit_score":-3.03},"experienceDelta":{"accommodation":0,"activities":2300,"transport":-303,"total":1997,"travel_minutes":0,"fit_score":-0.31},"conflict":["Uluwatu Sunset, Kecak & Dinner cannot fit on day 3 within its opening window, return by 20:00, and the balanced limit of 480 active minutes per day."],"alternatives":3,"requests":{"GET /api/prism/demo":6,"POST /api/prism/discover":1,"POST /api/prism/ripple":5}}
+PASS mobile
+FAIL outage http://127.0.0.1:5283/?demo=prism [
+  'Failed to load resource: net::ERR_CONNECTION_CLOSED',
+  'Failed to load resource: net::ERR_FAILED',
+  'Failed to load resource: net::ERR_FAILED'
+] PRISM
+Original planner
+Open →
+Saved trips
+Find booking
+Plan holiday
+
+FLIGHTS · STAYS · TRANSFERS · LANDMARKS
+
+Complete journeys,
+effortlessly
+choreographed.
+
+Flights, stays, transfers, and local landmarks, tailored to your budget and pace in one seamless plan.
+
+Plan a Bali holiday
+
+Sample ground trip only. Flights and meals outside the listed inclusions are excluded.
+
+Reset demo
+FIRST DAY
+10 Apr 2027
+DAYS
+ADULTS
+TRIP BUDGET (₹)
+PACE
+Relaxed
+Balanced
+Active
+INTERESTS
+Nature
+Culture
+Relaxation
+Adventure
+Prefer flexible cancellation
+Find Bali holidays
+
+PRISM DEMO
+
+4 days in Bali
+
+Illustrative Bali ground package using sample offers and estimated local transport. Prices and availability are illustrative. Flights and meals outside the listed inclusions are excluded.
+
+Edit trip
+Reset demo
+FEASIBLE PLANS
+Budget Optimized
+
+₹16,021
+
+3h 12m travel · 86.87 / 100 fit
+
+Fern Lodge Ubud
+
+Monkey Forest Entry · Tegallalang Rice Terrace Walk
+
+Lowest ground trip total
+
+Select plan
+Balanced
+Recommended
+
+₹18,809
+
+2h 44m travel · 89.93 / 100 fit
+
+Ubud Teak Boutique Hotel
+
+Monkey Forest Entry · Tegallalang Rice Terrace Walk
+
+₹2,788 above the lowest total · Highest preference fit
+
+Selected
+Experience First
+
+₹25,197
+
+2h 44m travel · 88.92 / 100 fit
+
+Ubud Teak Boutique Hotel
+
+Monkey Forest Guided Walk · Tegallalang Guided Cycling
+
+₹9,176 above the lowest total
+
+Select plan
+Balanced
+
+10 Apr 2027 – 13 Apr 2027
+2 adults
+Feasible · within budget
+
+GROUND TRIP TOTAL
+
+₹18,809
+
+Budget
+₹65,000
+Budget left
+₹46,191
+Accommodation
+₹12,420
+Experiences
+₹4,320
+Ground transport
+₹2,069
+Estimated travel time
+2h 44m
+Preference fit
+89.93 / 100
+
+Transport estimates cover road trips between the hotel and scheduled experiences.
+
+Why this plan fits
+SUPPLIER X-RAY
+Browse hotels
+Browse experiences
+
+Locks keep selected offers when you change this trip.
+
+YOUR STAY
+Ubud Teak Boutique Hotel
+
+Hotel Direct · Deluxe Garden King · 1 room · 3 nights
+
+Compare hotel offers
+Lock hotel
+DAY BY DAY · BALI LOCAL TIME
+DAY 1
+Sat 10 Apr
+09:00–10:00
+
+VISITUbud Royal Palace Courtyard
+
+Attraction Desk
+Travel time 10m
+Transport ₹110
+Change experience
+Lock experience
+10:07–11:37
+
+VISITMonkey Forest Entry
+
+Attraction Desk
+Travel time 4m
+Transport ₹33
+Change experience
+Lock experience
+DAY 2
+Sun 11 Apr
+09:00–10:30
+
+VISITTegallalang Rice Terrace Walk
+
+Attraction Desk
+Travel time 52m
+Transport ₹669
+Change experience
+Lock experience
+DAY 3
+Mon 12 Apr
+
+Free time
+
+DAY 4
+Tue 13 Apr
+15:00–16:30
+
+VISITSanur Coastal Boardwalk
+
+Orbit Sample
+Travel time 1h 38m
+Transport ₹1,257
+Change experience
+Lock experience
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   'Failed to load resource: net::ERR_CONNECTION_CLOSED'
++ ]
+- []
+
+    at verifyUnavailable (file:///Users/apple/Desktop/TBO/scripts/prism_browser_smoke.mjs:505:10)
+    at async runAt (file:///Users/apple/Desktop/TBO/scripts/prism_browser_smoke.mjs:536:5)
+    at async file:///Users/apple/Desktop/TBO/scripts/prism_browser_smoke.mjs:556:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 'Failed to load resource: net::ERR_CONNECTION_CLOSED' ],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.7.0

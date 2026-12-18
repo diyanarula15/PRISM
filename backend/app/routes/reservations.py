@@ -1,13 +1,13 @@
 """Simulated holiday confirmation, reference lookup and immutable judge export."""
 import json
 import logging
-import re
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 
+from app.lib.ref import valid_reference
 from app.repositories.reservations import get_reservation
 from app.services.reservations import ConfirmationError, confirm_package
 
@@ -36,7 +36,7 @@ def confirm(package_id: str, body: Annotated[Any, Body()] = None):
 
 
 def _lookup(reference):
-    if re.fullmatch(r"[0-9]{10}", reference) is None:
+    if not valid_reference(reference):
         return None, JSONResponse(status_code=422, content={"error": "INVALID_RESERVATION_REFERENCE", "message": "Enter a valid 10-digit reservation reference."})
     reservation = get_reservation(reference)
     if reservation is None:

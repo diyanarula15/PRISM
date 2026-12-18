@@ -1,0 +1,53 @@
+{
+  "scope": "offline source heuristic and installed dependency consistency; not a vulnerability advisory scan",
+  "source_files_scanned": 300,
+  "secret_pattern_findings": [],
+  "sql_dynamic_calls": [
+    {
+      "file": "backend/app/db.py",
+      "line": 102,
+      "expression": "statement"
+    },
+    {
+      "file": "backend/app/db.py",
+      "line": 108,
+      "expression": "statement"
+    },
+    {
+      "file": "backend/app/repositories/saved_trips.py",
+      "line": 103,
+      "expression": "_CARD_SQL + ' WHERE s.package_id = ?'"
+    },
+    {
+      "file": "backend/app/repositories/saved_trips.py",
+      "line": 146,
+      "expression": "_CARD_SQL + ' ORDER BY s.updated_at DESC, s.rowid DESC'"
+    }
+  ],
+  "unsafe_source_constructs": [],
+  "pip_audit_installed": false,
+  "direct_frontend_versions": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.170.0",
+    "vite": "5.4.21",
+    "vitest": "2.1.9",
+    "@vitejs/plugin-react": "4.7.0"
+  },
+  "lockfile_package_count": 222,
+  "pip_check": {
+    "exit_code": 0,
+    "output": "No broken requirements found.\nWARNING: The directory '/Users/apple/Library/Caches/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag."
+  },
+  "python_runtime_dependencies": {
+    "fastapi": "0.162.5",
+    "starlette": "1.10.0",
+    "pydantic": "2.14.3",
+    "uvicorn": "0.54.0"
+  },
+  "npm_advisory_scan": {
+    "status": "not_verified",
+    "initial_attempt": "sandbox DNS failure",
+    "escalated_attempt": "automatic approval rejected disclosure of dependency-tree metadata to npm advisory service; no retry or workaround"
+  }
+}

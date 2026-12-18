@@ -19,7 +19,7 @@ import weakref
 from collections import OrderedDict
 from dataclasses import dataclass, field, fields, is_dataclass
 
-PLANNER_VERSION = "phase3-minimum-cost-v1"   # bump when the planner's pricing semantics change
+PLANNER_VERSION = "phase3-minimum-cost-v2-complete-transfers"  # audited arrival/intercity candidate domain
 DEFAULT_MAX_ENTRIES = 5000
 
 _fp_lock = threading.Lock()

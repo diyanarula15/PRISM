@@ -1,0 +1,96 @@
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { bookingStore } from './state/bookingStore.js';
+import App from './App.jsx';
+
+vi.mock('./scene/SceneCanvas.jsx', () => ({
+  default: ({ startAtHero }) => <div data-testid="scene-canvas" data-start-at-hero={String(Boolean(startAtHero))} />,
+}));
+vi.mock('./hud/Hud.jsx', () => ({
+  default: ({ mode, preferences, packageModifier, navActions }) => (
+    <div data-testid="hud" data-mode={mode}>{navActions}{preferences}{packageModifier}</div>
+  ),
+}));
+vi.mock('./features/RequestForm.jsx', () => ({ default: () => <div>Original request</div> }));
+vi.mock('./features/PackagePanel.jsx', () => ({ default: () => <div>Original package</div> }));
+vi.mock('./features/NavActions.jsx', () => ({ default: ({ modeToggle }) => <div data-testid="nav-actions">{modeToggle}</div> }));
+vi.mock('./features/prism/PrismDemo.jsx', () => ({ PrismSearch: () => <div>PRISM search</div>, PrismResults: () => null }));
+vi.mock('./features/prism/OperatorConsole.jsx', () => ({
+  OperatorHeader: () => <div>Operator header</div>,
+  OperatorWorkspace: () => <div>Operator workspace</div>,
+}));
+vi.mock('./state/bookingStore.js', async () => {
+  const { createStore } = await import('./state/store.js');
+  return { bookingStore: createStore({}), loadMeta: vi.fn(), startUrlSync: () => () => {} };
+});
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+  delete document.documentElement.dataset.stage;
+});
+
+it('switches to a reopened legacy package and follows Back to PRISM', async () => {
+  window.history.replaceState(null, '', '/?demo=prism');
+  render(<App />);
+  expect(await screen.findByText('PRISM search')).toBeTruthy();
+  expect(await screen.findByTestId('scene-canvas', {}, { timeout: 2000 })).toBeTruthy();
+  act(() => {
+    window.history.pushState(null, '', '/?package=existing');
+    bookingStore.setState({});
+  });
+  expect(await screen.findByText('Original package')).toBeTruthy();
+  act(() => {
+    window.history.replaceState(null, '', '/?demo=prism');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+  expect(await screen.findByText('PRISM search')).toBeTruthy();
+});
+
+it('shows a linked package even when a shared URL also contains the demo marker', async () => {
+  window.history.replaceState(null, '', '/?demo=prism&package=existing');
+  render(<App />);
+  expect(await screen.findByText('Original package')).toBeTruthy();
+});
+
+it('renders Operator Console directly in operator mode without mounting SceneCanvas (Three.js)', async () => {
+  window.history.replaceState(null, '', '/?demo=prism&view=operator');
+  render(<App />);
+  expect(await screen.findByText('Operator header')).toBeTruthy();
+  expect(await screen.findByText('Operator workspace')).toBeTruthy();
+  expect(screen.queryByTestId('scene-canvas')).toBeNull();
+  expect(screen.getByTestId('hud').dataset.mode).toBe('operator');
+  expect(document.documentElement.dataset.stage).toBe('static');
+});
+
+it('opens PRISM traveler mode immediately in settled hero stage above the fold (Wave 3 B7)', async () => {
+  window.history.replaceState(null, '', '/?demo=prism');
+  render(<App />);
+  expect(await screen.findByText('PRISM search')).toBeTruthy();
+  expect(screen.getByTestId('hud').dataset.mode).toBe('prism');
+  expect((await screen.findByTestId('scene-canvas', {}, { timeout: 2000 })).dataset.startAtHero).toBe('true');
+  expect(document.documentElement.dataset.stage).toBe('hero');
+});
+
+it('skips the decorative 3D scene on PRISM for reduced-motion visitors and uses the static stage', async () => {
+  const original = window.matchMedia;
+  window.matchMedia = (query) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {} });
+  try {
+    window.history.replaceState(null, '', '/?demo=prism');
+    render(<App />);
+    expect(await screen.findByText('PRISM search')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+    expect(screen.queryByTestId('scene-canvas')).toBeNull();
+    expect(document.documentElement.dataset.stage).toBe('static');
+  } finally {
+    window.matchMedia = original;
+  }
+});
+
+it('does not render a PRISM demo or mode-toggle button in the main navbar on /', async () => {
+  window.history.replaceState(null, '', '/');
+  render(<App />);
+  expect(await screen.findByText('Original request')).toBeTruthy();
+  const nav = screen.getByTestId('nav-actions');
+  expect(nav.querySelector('.prism-nav-modes')).toBeNull();
+  expect(nav.textContent).toBe('');
+});

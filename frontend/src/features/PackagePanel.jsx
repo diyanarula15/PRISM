@@ -11,6 +11,7 @@ import {
   dismissChangeNotice,
   exportCurrentPackage,
   generatePackage,
+  openChange,
   openPackage,
   openPanel,
   retryResult,
@@ -23,11 +24,12 @@ import AttractionDetails from './AttractionDetails.jsx';
 import HotelDetails from './HotelDetails.jsx';
 import PhotoCredits from './PhotoCredits.jsx';
 import DayTimeline from './DayTimeline.jsx';
+import ItineraryConcierge from './quick-request/ItineraryConcierge.jsx';
 import SaveTripButton from './saved-trips/SaveTripButton.jsx';
 import PackageOptions from './package-options/PackageOptions.jsx';
 import ConfirmHoliday from './reservations/ConfirmHoliday.jsx';
 import BookingConfirmation from './reservations/BookingConfirmation.jsx';
-import { formatDate, formatINR, formatTravelers, humanize, plural, scrollToPlanner } from './format.js';
+import { formatDate, formatINR, formatTime, formatTravelers, humanize, plural, scrollToPlanner } from './format.js';
 const ExplorerAtlas = lazy(() => import('./atlas/ExplorerAtlas.jsx'));
 const PRICE_ROWS = [
   ['flights', 'Flights'],
@@ -236,6 +238,47 @@ function OverBudget({ response }) {
   );
 }
 
+function OvernightWaitNotice({ warnings, editable }) {
+  const waits = (warnings ?? []).filter((w) => w.code === 'OVERNIGHT_AIRPORT_WAIT');
+  if (!waits.length) return null;
+  return (
+    <div className="notice overnight-warning" role="status" aria-label="Overnight airport wait warning">
+      <p className="notice__eyebrow">Overnight airport wait</p>
+      {waits.map((w, idx) => (
+        <div key={`${w.item_id || 'wait'}-${idx}`}>
+          <p className="notice__title">
+            {(() => {
+              const land = w.arrival_time || formatTime(w.landing_local);
+              const pick = w.pickup_time || formatTime(w.pickup_local);
+              return land && pick
+                ? `Airport wait from ${land} to ${pick} while your hotel night is paid`
+                : 'Overnight wait at the airport before your transfer';
+            })()}
+          </p>
+          <p>{w.message}</p>
+          {editable && w.item_id && (
+            <div className="notice__actions">
+              <button
+                type="button"
+                className="btn btn--small btn--primary"
+                onClick={() => openChange({
+                  kind: 'airport_transfer',
+                  item_id: w.item_id,
+                  label: 'Change arrival airport transfer',
+                })}
+              >
+                {Number.isFinite(w.same_day_extra_inr)
+                  ? `Switch to same-day transfer (+${formatINR(w.same_day_extra_inr)})`
+                  : 'Switch to same-day transfer'}
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Budget({ budget }) {
   const share = Math.min(budget.total_inr / Math.max(budget.budget_inr, 1), 1);
   return (
@@ -340,7 +383,7 @@ function ChangeNotice() {
   );
 }
 
-function PackageView({ response, receipt, onConfirmed }) {
+function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
   const pkg = response.package;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
@@ -370,7 +413,8 @@ function PackageView({ response, receipt, onConfirmed }) {
         onClose={() => setAtlasOpen(false)}
         onReload={() => { setAtlasOpen(false); openPackage(pkg.id); }}
         onApplied={(updated) => { acceptCityPlan(updated); setAtlasOpen(false); }} /></Suspense>}
-      {reviewOpen && <ConfirmHoliday pkg={pkg} onClose={() => setReviewOpen(false)} onConfirmed={onConfirmed} />}
+      {reviewOpen && <ConfirmHoliday pkg={pkg} onClose={() => setReviewOpen(false)} onConfirmed={(conf) => { setReviewOpen(false); onConfirmed(conf); }}
+        onReload={() => { setReviewOpen(false); openPackage(pkg.id); }} />}
       <header className="pkg__header">
         <p className="eyebrow">Your holiday package</p>
         <h2 className="pkg__title" id="results-title">
@@ -393,7 +437,9 @@ function PackageView({ response, receipt, onConfirmed }) {
         </div>
       </header>
 
-      {response.status === 'OVER_BUDGET' && <OverBudget response={response} />}
+      {response.status === 'OVER_BUDGET' && pkg.status !== 'BOOKED' && !reference && (
+        <OverBudget response={response} />
+      )}
 
       {reference && (
         <BookingConfirmation
@@ -402,7 +448,14 @@ function PackageView({ response, receipt, onConfirmed }) {
           confirmedAt={receipt?.confirmed_at ?? (pkg.status === 'BOOKED' ? pkg.updated_at : undefined)}
           onExport={exportBooked}
           busy={exportingReservation}
+          autoFocus={justConfirmed}
         />
+      )}
+
+      <OvernightWaitNotice warnings={pkg.warnings} editable={pkg.status === 'PLANNED'} />
+
+      {pkg.status === 'PLANNED' && (
+        <ItineraryConcierge pkg={pkg} onOpenAtlas={() => setAtlasOpen(true)} />
       )}
 
       <div className="pkg__grid">
@@ -437,7 +490,7 @@ function PackageView({ response, receipt, onConfirmed }) {
   );
 }
 
-function Content({ result, receipt, onConfirmed }) {
+function Content({ result, receipt, justConfirmed, onConfirmed }) {
   const { status, response } = result;
   switch (status) {
     case 'SEARCHING':
@@ -503,7 +556,7 @@ function Content({ result, receipt, onConfirmed }) {
         </Notice>
       );
     default:
-      return response?.package ? <PackageView response={response} receipt={receipt} onConfirmed={onConfirmed} /> : null;
+      return response?.package ? <PackageView response={response} receipt={receipt} justConfirmed={justConfirmed} onConfirmed={onConfirmed} /> : null;
   }
 }
 
@@ -512,6 +565,7 @@ export default function PackagePanel() {
   const result = useStore(bookingStore, (s) => s.result);
   const ref = useRef(null);
   const [receipt, setReceipt] = useState(null);
+  const [confirmedPkgId, setConfirmedPkgId] = useState(null);
 
   useEffect(() => {
     if (result.focus > 0) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -529,8 +583,11 @@ export default function PackagePanel() {
       <Content
         result={result}
         receipt={receipt?.package_id === result.packageId ? receipt : null}
+        justConfirmed={Boolean(confirmedPkgId && confirmedPkgId === result.packageId)}
         onConfirmed={(confirmation) => {
+          if (bookingStore.getState().result.response?.package?.id !== result.packageId) return;
           setReceipt(confirmation);
+          setConfirmedPkgId(result.packageId);
           openPackage(result.packageId);
         }}
       />

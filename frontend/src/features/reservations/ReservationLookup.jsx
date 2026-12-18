@@ -1,10 +1,23 @@
 import { useRef, useState } from 'react';
 import { exportReservation, getReservation } from '../../services/reservationsApi.js';
+import { getPrismReservation } from '../../services/prismApi.js';
 import ReservationDetails from './ReservationDetails.jsx';
 import ReservationModal from './ReservationModal.jsx';
 import { copyText } from './copyText.js';
 
 const INVALID_REFERENCE = 'Enter a valid 10-digit reservation reference.';
+
+function downloadJsonBlob(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default function ReservationLookup({ onClose, initialReference = '' }) {
   const [reference, setReference] = useState(initialReference);
@@ -14,11 +27,13 @@ export default function ReservationLookup({ onClose, initialReference = '' }) {
   const [downloadStatus, setDownloadStatus] = useState('idle');
   const [copied, setCopied] = useState(false);
   const inFlight = useRef(false);
+  const lookupRevision = useRef(0);
 
   const lookup = async (event) => {
     event.preventDefault();
     if (inFlight.current) return;
-    const normalized = reference.trim();
+    lookupRevision.current += 1;
+    const normalized = reference.replace(/[\s-]+/g, '');
     setReservation(null);
     setDownloadStatus('idle');
     setCopied(false);
@@ -31,7 +46,17 @@ export default function ReservationLookup({ onClose, initialReference = '' }) {
     setStatus('loading');
     setError('');
     try {
-      setReservation(await getReservation(normalized));
+      let found;
+      try {
+        found = await getReservation(normalized);
+      } catch (legacyErr) {
+        if (legacyErr?.status === 404) {
+          found = await getPrismReservation(normalized);
+        } else {
+          throw legacyErr;
+        }
+      }
+      setReservation(found);
       setStatus('done');
     } catch (err) {
       setStatus('error');
@@ -43,18 +68,29 @@ export default function ReservationLookup({ onClose, initialReference = '' }) {
 
   const downloadTrip = async () => {
     if (downloadStatus === 'loading') return;
+    const mine = lookupRevision.current;
     setDownloadStatus('loading');
     setError('');
     try {
-      await exportReservation(reservation.reference ?? reference);
-      setDownloadStatus('done');
+      const ref = reservation.reference ?? reference.replace(/[\s-]+/g, '');
+      if (reservation?.source === 'prism' || reservation?.itinerary_id) {
+        downloadJsonBlob(`prism-reservation-${ref}.json`, reservation.trip ?? reservation);
+      } else {
+        await exportReservation(ref);
+      }
+      if (mine === lookupRevision.current) setDownloadStatus('done');
     } catch (err) {
+      if (mine !== lookupRevision.current) return;
       setDownloadStatus('error');
       setError(err.message || 'Could not download the itinerary.');
     }
   };
 
-  const copyReference = async () => setCopied((await copyText(reservation.reference ?? reference)) ? true : 'failed');
+  const copyReference = async () => {
+    const mine = lookupRevision.current;
+    const copiedReference = await copyText(reservation.reference ?? reference.replace(/[\s-]+/g, ''));
+    if (mine === lookupRevision.current) setCopied(copiedReference ? true : 'failed');
+  };
 
   return (
     <ReservationModal titleId="lookup-title" onClose={onClose} className="reservation-dialog--lookup">
@@ -67,7 +103,9 @@ export default function ReservationLookup({ onClose, initialReference = '' }) {
             <input
               id="reservation-reference"
               value={reference}
+              placeholder="10-digit booking reference"
               onChange={(event) => {
+                lookupRevision.current += 1;
                 setReference(event.target.value);
                 setReservation(null);
                 setDownloadStatus('idle');

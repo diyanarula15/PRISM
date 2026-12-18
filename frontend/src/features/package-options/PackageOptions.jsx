@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from '../../state/store.js';
 import { bookingStore, choosePackageOption, previewPackageOption, startNewSearch } from '../../state/bookingStore.js';
 import DayTimeline from '../DayTimeline.jsx';
+import ItineraryConcierge from '../quick-request/ItineraryConcierge.jsx';
 import { formatDate, formatDay, formatINR, formatTime, formatTravelers, plural } from '../format.js';
 import './PackageOptions.css';
 
@@ -399,6 +400,8 @@ export default function PackageOptions() {
           </button>
         </div>
       )}
+
+      {options.length > 0 && <ItineraryConcierge options={options} />}
 
       <ul className={`package-options__grid package-options__grid--${Math.min(options.length, 3)}`}>
         {options.map((option) => (

@@ -1,0 +1,34 @@
+# Known limitations
+
+PRISM is an opt-in Bali ground-holiday demonstration at `/?demo=prism`. Its comparisons, planner and ripple calculations execute in FastAPI against the sample fixture on each request. The original Build My Holiday planner, saved trips and reservation APIs have separate data and state.
+
+| Capability | Classification | Boundary |
+|---|---|---|
+| Personalized Bali discovery | Implemented on sample data | The form accepts three to seven days, one to four adults, budget, pace, interests and cancellation preference. Dates place the schedule on calendar days. Supplier prices and availability are fixed in the fixture across dates. The minimum-quality API field uses its default in the form. |
+| Hotel Supplier X-Ray | Implemented on sample data | Known all-in INR charges, policies, room compatibility, fit and missing fields come from the backend catalogue. Standalone offer ranking and itinerary selection use different inputs. The highest-ranking offer may differ from the selected package offer. Supplier quality and reliability are illustrative inputs. |
+| Experience Supplier X-Ray | Implemented on sample data | The comparison preserves differences in inclusion, access, time, transport, guide, equipment, meals and cancellation among sample products. Supplier inventory IDs are fixture records. |
+| Matching and normalization | Fixture-backed prototype | Rules resolve aliases, geography, room compatibility and experience inclusions for the supplied records. The matching evaluation uses a small labeled set. Continuous ingestion, external referential integrity, manual review and validated metrics on real supplier feeds remain future work. |
+| Ripple and locks | Implemented on sample data | Every preview evaluates the full proposed selection, including time windows, travel, local cost and fit. A lock keeps the corresponding offer ID while the scheduler can move its timing. Apply updates the browser's current plan. The next preview submits that selection to the server. |
+| Ground transport | Estimate | A fixed road uplift, travel speed and per-kilometre charge approximate hotel round trips. Included transfers suppress the separate ride cost and retain time. Traffic, route networks, live travel time, actual hotel check-in and flight connections are outside the model. |
+| Scenario comparison | Implemented on sample data | The planner searches within the pace-derived outing counts and a combination cap. It returns up to three distinct feasible selections. Scenario objectives and tie-breaking are deterministic. The UI identifies a cap-limited empty search as incomplete. A cap-limited search has no global optimality guarantee. |
+| Persistence | Original planner only | SQLite stores original packages, saved trips and reservations. PRISM offers live in versioned JSON, and PRISM choices, locks and search preferences live in browser memory. Refresh and Reset fetch the baseline. No supplier offer or resulting itinerary is written to a PRISM table. |
+| Multi-supplier booking and commercial data | Unimplemented for PRISM | Live inventory, date-specific real quotes, foreign-currency conversion, account or room-level stock, cross-supplier checkout, payment and reservation confirmation are outside the demo. |
+| Production scale and model quality | Unverified | Sample API latency and synthetic algorithm experiments describe their stated inputs and hardware. They provide no throughput, live-feed accuracy or commercial readiness guarantee. |
+
+## Frontend and operational constraints
+
+- PRISM uses the existing planner, results, cards, type, spacing, controls and attraction drawer styles. Supplier grids use a local horizontally scrollable table with a sticky attribute column on narrow screens. Mobile testing uses Chromium emulation. Physical devices, Safari and screen-reader operation were outside the browser verification.
+- The host still loads original-planner metadata at startup, and both routes are present in the main bundle. Development Strict Mode can start an initial PRISM request and abort it before the effective one completes. The Vite production build emitted a 923.79 kB minified main JavaScript chunk, with a 260.19 kB gzip size and a warning above 500 kB.
+- Provider identity, cancellation and payment data are shown as supplied by the fixture. Missing price components leave the all-in total unknown and prevent selection. Separate taxes and mandatory fees are visible in X-Ray. The Ripple table presents the resulting accommodation and activity aggregates.
+- The follow-up motion repair keeps the shared calendar anchored through page and nested-form scrolling; the former close-during-Edit-trip defect now has passing regressions. See [motion implementation](../docs/RIPPLE_MOTION_IMPLEMENTATION.md) for newer frontend results.
+- The browser verifies a simulated transport failure by aborting requests at the browser layer. The normal and retry paths use the real backend. Server health, request validation, database persistence and transactional coverage are reported separately in the API and database audits.
+
+See [Algorithm audit](ALGORITHM_AUDIT.md), [Database audit](DATABASE_AUDIT.md), [API audit](API_AUDIT.md) and [Test results](TEST_RESULTS.md) for the corresponding verification scope.
+
+## Remaining severity and security boundaries
+
+- **P1 for public deployment, not the local recording:** the legacy API has no account/tenant authorization or rate limiting; keep loopback binding. External supplier feeds, payments and stock transactions are absent.
+- **P1 for larger inventories:** 22 hotel/20 experience and 44 hotel/40 experience synthetic offers reached the 12,000-combination search cap and had multi-second responses. Capped discovery now reports `SEARCH_INCOMPLETE` and `search_complete=false`; it does not prove infeasibility or an unrestricted optimum.
+- **P1 verification gap:** online dependency advisory verification remains unexecuted after sandbox DNS failure and automatic approval review rejection of dependency-tree export to npm. Installed dependency consistency passes; absence of known vulnerabilities is not established. `pip_audit` is unavailable.
+- **P2:** the main JS bundle exceeds the Vite warning threshold; cold headless startup needed longer harness waits. Typed request OpenAPI schemas exist, but nested response dictionaries have no FastAPI response-model enforcement. The original catalogue's duplicate/reference checks are less strict than the hardened PRISM fixture loader.
+- **Intentional scope:** default original G4 comparisons prefer same-day airport pickup when available per compatible flight pair. They expose that scope and do not claim an unrestricted minimum. Explicit `MINIMUM_COST` and price-landscape searches include validator-legal next-day arrivals. Global optimality over arbitrary real-world scheduling/room mixes is not claimed.

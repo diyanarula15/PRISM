@@ -1,0 +1,71 @@
+
+> wanderline-travel-shell@0.1.0 test
+> vitest run src/features/DateField.test.jsx --maxWorkers=1 --minWorkers=1
+
+
+ RUN  v2.1.9 /Users/apple/Desktop/TBO/frontend
+
+ ❯ src/features/DateField.test.jsx (5 tests | 1 failed) 237ms
+   × moves keyboard focus directly to the selected date when opened 37ms
+     → expected <button type="button" …(5)>…(2)</button> to be <button type="button" …(3)></button> // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/features/DateField.test.jsx > moves keyboard focus directly to the selected date when opened
+AssertionError: expected <button type="button" …(5)>…(2)</button> to be <button type="button" …(3)></button> // Object.is equality
+
+- Expected
++ Received
+
+  <button
+-   aria-label="10 April 2027"
+-   aria-pressed="true"
+-   class="calendar__day calendar__day--selected"
++   aria-expanded="true"
++   aria-haspopup="dialog"
++   class="field__control date-field"
++   id="first-day"
++   name="first-day"
+    type="button"
+  >
+-   10
++   <span>
++     10 Apr 2027
++   </span>
++   <svg
++     aria-hidden="true"
++     class="date-field__icon"
++     fill="none"
++     stroke="currentColor"
++     stroke-width="1.8"
++     viewBox="0 0 24 24"
++   >
++     <rect
++       height="15.5"
++       rx="2.5"
++       width="17"
++       x="3.5"
++       y="5"
++     />
++     <path
++       d="M3.5 10h17M8 3v4M16 3v4"
++       stroke-linecap="round"
++     />
++   </svg>
+  </button>
+
+ ❯ src/features/DateField.test.jsx:77:34
+     75|   await user.tab();
+     76|   await user.keyboard('{Enter}');
+     77|   expect(document.activeElement).toBe(screen.getByRole('button', { nam…
+       |                                  ^
+     78|   await user.keyboard('{Escape}');
+     79|   expect(document.activeElement).toBe(screen.getByRole('button', { nam…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+   Start at  15:13:49
+   Duration  1.01s (transform 41ms, setup 0ms, collect 199ms, tests 237ms, environment 369ms, prepare 53ms)
+

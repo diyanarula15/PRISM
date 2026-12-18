@@ -22,6 +22,7 @@ from app.engine.options import (
     weighted_stars,
 )
 from app.export.to_trip import to_trip_json
+from app.lib.catalog_identity import catalog_fingerprint
 from app.lib.time import fmt_dt
 from app.repositories import packages as repo
 from app.rules.common import INITIAL
@@ -118,7 +119,7 @@ def _differences(opt: dict, first: dict) -> list[str]:
     return out
 
 
-def _summary(pkg, catalog, rank: int, labels: tuple[str, ...]) -> dict:
+def _summary(pkg, catalog, rank: int, labels: tuple[str, ...], arrival_pickup_scope: str = 'all_valid') -> dict:
     ix = catalog.indexes
     plan = pkg.plan
     n = len(plan.stays)
@@ -171,8 +172,13 @@ def _summary(pkg, catalog, rank: int, labels: tuple[str, ...]) -> dict:
         "rank": rank,
         "recommended": rank == 1,
         "labels": shown,
-        "why": [{"label": label, "text": WHY[label]} for label in shown],
-        "proven_minimum": CHEAPEST in labels,
+        "why": [{"label": label, "text": WHY[label] if arrival_pickup_scope == 'all_valid' else
+                 WHY[label].replace('of any complete valid holiday', 'among compared complete valid holidays')
+                 + ' Comparison prefers same-day airport pickup where available for each compatible flight pair.'}
+                for label in shown],
+        "proven_minimum": CHEAPEST in labels and arrival_pickup_scope == 'all_valid',
+        "proven_minimum_within_scope": CHEAPEST in labels,
+        "arrival_pickup_scope": arrival_pickup_scope,
         "over_budget": pkg.total > pkg.budget,
         "total_inr": pkg.total,
         "budget_inr": pkg.budget,
@@ -226,9 +232,10 @@ def _summary(pkg, catalog, rank: int, labels: tuple[str, ...]) -> dict:
 
 
 def _response(search_id: str, original: dict, objective: str, found: OptionSet, catalog) -> dict:
+    arrival_scope = found.arrival_pickup_scope
     labels = found.labels or tuple(() for _ in found.packages)
     summaries = [
-        _summary(p, catalog, i + 1, tuple(lb))
+        _summary(p, catalog, i + 1, tuple(lb), arrival_scope)
         for i, (p, lb) in enumerate(zip(found.packages, labels))
     ]
     first = summaries[0]
@@ -244,6 +251,9 @@ def _response(search_id: str, original: dict, objective: str, found: OptionSet, 
         1: "One holiday for your trip",
     }[min(count, 4)]
     notes = []
+    if arrival_scope != 'all_valid':
+        notes.append('These comparisons prefer same-day airport pickup where available for each compatible flight pair. '
+                     'An unrestricted minimum-cost search can include a cheaper next-day pickup.')
     if any(len(s["labels"]) > 1 for s in summaries):
         notes.append(
             "One holiday wins more than one of cheapest, fastest and best rated, so it "
@@ -270,6 +280,7 @@ def _response(search_id: str, original: dict, objective: str, found: OptionSet, 
         "status": "OPTIONS",
         "search_id": search_id,
         "objective": objective,
+        "arrival_pickup_scope": arrival_scope,
         "count": count,
         "headline": headline,
         "subline": "Choose the one you like best",
@@ -283,11 +294,12 @@ def open_search(trip, original: dict, objective: str, found: OptionSet, catalog)
     """Remember the options of one search and return the OPTIONS response. Saves nothing."""
     search_id = uuid.uuid4().hex
     response = _response(search_id, original, objective, found, catalog)
-    now = time.monotonic()
+    identity = catalog_fingerprint(catalog)
     with _lock:
-        _prune(now)
+        now = time.monotonic()
         _searches[search_id] = {
             "created": now,
+            "catalog_fingerprint": identity,
             "trip": trip,
             "original": original,
             "objective": objective,
@@ -296,6 +308,7 @@ def open_search(trip, original: dict, objective: str, found: OptionSet, catalog)
             "packages": {f"opt-{i + 1}": p for i, p in enumerate(found.packages)},
             "chosen": {},
         }
+        _prune(now)
     return response
 
 
@@ -305,6 +318,7 @@ def choose(
     """Save one option as a PLANNED package. Returns (package_id, created). Choosing the same option
     of the same search again returns the package saved the first time. An option above the budget
     is saved only when the traveler accepted its price (accept_over_budget)."""
+    identity = catalog_fingerprint(catalog)
     with _lock:
         entry = _get(search_id, time.monotonic())
         package = entry["packages"].get(option_id)
@@ -313,11 +327,13 @@ def choose(
         existing = entry["chosen"].get(option_id)
         if existing is not None:
             return existing, False
+        if entry["catalog_fingerprint"] != identity:
+            raise SearchExpired(search_id)
         if package.total > package.budget and not accept_over_budget:
             raise OverBudgetNotAccepted(option_id)
         violations = validate_trip(to_trip_json(package, catalog), catalog, INITIAL)
         if violations:
             raise PlanInvalid(violations)
-        package_id = repo.save_package(package, request=entry["original"])
+        package_id = repo.save_package(package, request=entry["original"], catalog=catalog)
         entry["chosen"][option_id] = package_id
         return package_id, True

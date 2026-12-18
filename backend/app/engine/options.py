@@ -17,21 +17,27 @@ carries Fastest when no package travels less, and so on. Fastest and Best rated 
 total on a tie, then the search order (catalog order), so the answer is deterministic.
 
 Fastest and Best rated use a best-first search over the same triples and slots build.py uses, so
-every objective has the same feasibility rules. Each slot option is keyed (metric, cost) as one
-integer, metric * _SCALE + cost, so the slot product is visited in metric order and, within one
-metric value, in cost order. Pruning is safe: a triple's metric floor (fixed part plus the smallest
-metric per slot) never exceeds the metric of any of its packages. Stars are compared exactly
+every objective has the same feasibility rules. Each slot option is keyed by metric and cost,
+using a scale greater than the maximum possible combined slot cost for that triple. The slot
+product is visited in metric order and, within one metric value, in cost order. Pruning is safe:
+a triple's metric floor (fixed part plus the smallest metric per slot) never exceeds the metric
+of any of its packages. Stars are compared exactly
 (integers, or Fraction), never rounded.
 
 Honesty: that search is capped (MAX_OPTION_COMBINATIONS). When the cap is hit the label is not given
 to a package that was not proven best; the label is listed in `unproven` instead.
 """
 
+import copy
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from fractions import Fraction
 
+from app.engine import build as _build_module
 from app.engine.build import (
     FOUND,
+    SearchStats,
     MINIMUM_COST,
     WITHIN_BUDGET,
     PlanningResult,
@@ -39,9 +45,9 @@ from app.engine.build import (
     _Search,
     build_package,
 )
-from app.engine.constraints import PlanningConstraints
 from app.engine.model import Package
 from app.export.to_trip import to_trip_json
+from app.lib.catalog_identity import canonical_json, catalog_fingerprint
 from app.rules.common import INITIAL
 from app.validate.validate_trip import validate_trip
 
@@ -49,8 +55,6 @@ MAX_OPTION_COMBINATIONS = 20_000  # work cap for each labelled search (the cheap
 CHEAPEST, FASTEST, BEST_RATED = "Cheapest", "Fastest", "Best rated"
 FASTEST_IN_BUDGET = "Fastest within budget"
 MAX_STARS = 5
-# above any sum of slot prices, so metric * _SCALE + cost sorts by metric first and by cost second
-_SCALE = 10**9
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,7 @@ class OptionSet:
     complete: bool  # False when a labelled search stopped before a proof
     labels: tuple[tuple[str, ...], ...] = ()  # aligned with packages; every label is proven
     unproven: tuple[str, ...] = ()  # labels whose search stopped before a proof
+    arrival_pickup_scope: str = "all_valid"
 
 
 def signature(package: Package) -> tuple:
@@ -154,24 +159,26 @@ def _best_by(s: _Search, triples, budget, slot_metric, fixed_metric):
         if bound > budget:
             continue
         n = len(plan.stays)
+        scale = 1 + sum(slot[-1][0] for slot in slots)  # _Search sorts each slot by price
         mslots = []
         for k, slot in enumerate(slots):
             scored = [(m, c, p) for c, p in slot if (m := slot_metric(k, n, p)) is not None]
-            mslots.append(sorted(((m * _SCALE + c, p) for m, c, p in scored), key=lambda x: x[0]))
+            mslots.append(sorted(((m * scale + c, p) for m, c, p in scored), key=lambda x: x[0]))
         if not all(mslots):
             continue  # a slot with no usable option (e.g. no hotel with a star value)
         fixed = fixed_metric(arr, ret)
-        lower_metric = fixed + sum(m[0][0] // _SCALE for m in mslots)
-        keyed.append((lower_metric, bound, key, fixed, plan, arr, ret, mslots, floor))
+        lower_metric = fixed + sum(m[0][0] // scale for m in mslots)
+        keyed.append((lower_metric, bound, key, fixed, plan, arr, ret, mslots, floor, scale))
     keyed.sort(key=lambda t: (t[0], t[1], t[2]))
 
     best, best_key, work = None, None, 0
-    for lower_metric, _, _, fixed, plan, arr, ret, mslots, floor in keyed:
+    for lower_metric, _, _, fixed, plan, arr, ret, mslots, floor, scale in keyed:
         if best_key is not None and lower_metric > best_key[0]:
             break  # sorted: no later triple can do better
         flights, n = arr.price + ret.price, len(plan.stays)
         for combined, choice in _product_in_cost_order(mslots):
-            metric, cost = fixed + combined // _SCALE, combined % _SCALE
+            combined_metric, cost = divmod(combined, scale)
+            metric = fixed + combined_metric
             lower = flights + cost + floor
             if best_key is not None and (metric, lower) >= best_key:
                 break  # metric order, then cost order: nothing better follows
@@ -213,32 +220,124 @@ def _best_rated(s, triples, budget, catalog):
     return _best_by(s, triples, budget, deficit, lambda arr, ret: 0)
 
 
+# ------------------------------------------------------------------ result cache
+# Only the pure engine computation is cached (never saving, search ids or other persistent effects,
+# which stay in services/package_options.py). Key: catalog content identity + the whole request +
+# objective + count. Callers get a deep copy, so nothing they do can change a cached answer.
+
+_CACHE_SIZE = 64
+_CACHE: "OrderedDict[tuple, OptionSet]" = OrderedDict()
+_CACHE_LOCK = threading.Lock()
+_FINGERPRINTS: "OrderedDict[int, tuple]" = OrderedDict()  # id(catalog) -> (catalog, fingerprint)
+
+
+def clear_package_options_cache() -> None:
+    with _CACHE_LOCK:
+        _CACHE.clear()
+        _FINGERPRINTS.clear()
+
+
+def _fingerprint(catalog) -> str:
+    """catalog_fingerprint hashes the whole catalog (tens of ms), so keep it per catalog object.
+    The object is held so its id cannot be reused by another catalog."""
+    with _CACHE_LOCK:
+        hit = _FINGERPRINTS.get(id(catalog))
+        if hit is not None and hit[0] is catalog:
+            return hit[1]
+    fp = catalog_fingerprint(catalog)
+    with _CACHE_LOCK:
+        _FINGERPRINTS[id(catalog)] = (catalog, fp)
+        while len(_FINGERPRINTS) > 8:
+            _FINGERPRINTS.popitem(last=False)
+    return fp
+
+
+def _index_token(catalog) -> int:
+    """Cheap guard for the lookup tables the engine reads: the fingerprint covers the catalog
+    records, not edits made to the indexes in place (a replaced record has a new id)."""
+    return hash(
+        tuple(
+            (len(v), hash(tuple(map(id, v.values()))))
+            for v in vars(catalog.indexes).values()
+            if isinstance(v, dict)
+        )
+    )
+
+
+def _request_key(request, objective, count) -> str | None:
+    dump = getattr(request, "model_dump", None)
+    try:
+        body = dump(mode="json") if dump else None
+        if body is None:
+            return None
+        # the work caps are part of the question: lowering one changes which labels are proven
+        caps = [MAX_OPTION_COMBINATIONS, _build_module.MAX_COMBINATIONS]
+        return canonical_json([body, objective, count, caps])
+    except (TypeError, ValueError):
+        return None  # not a plain request: do not cache
+
+
 def find_package_options(
     request, catalog, objective: str = WITHIN_BUDGET, count: int = 3
 ) -> OptionSet:
     """Cheapest, Fastest and Best rated, merged when one package wins more than one (plus Fastest
-    within budget when the fastest costs more than the budget). `count` is kept for callers."""
-    primary = build_package(request, catalog, objective)
+    within budget when the fastest costs more than the budget). `count` is kept for callers.
+    Identical requests on the same catalog are answered from a bounded LRU cache."""
+    req_key = _request_key(request, objective, count)
+    if req_key is None:
+        return _find_package_options(request, catalog, objective, count)
+    key = (_fingerprint(catalog), _index_token(catalog), req_key)
+    with _CACHE_LOCK:
+        hit = _CACHE.get(key)
+        if hit is not None:
+            _CACHE.move_to_end(key)
+    if hit is None:
+        hit = _find_package_options(request, catalog, objective, count)
+        with _CACHE_LOCK:
+            _CACHE[key] = hit
+            _CACHE.move_to_end(key)
+            while len(_CACHE) > _CACHE_SIZE:
+                _CACHE.popitem(last=False)
+    return copy.deepcopy(hit)
+
+
+def _find_package_options(request, catalog, objective, count) -> OptionSet:
+    shared: dict = {}  # one _Search (candidate caches, triples) for every objective of this call
+    primary = build_package(request, catalog, objective, search_cache=shared)
     if primary.status != FOUND or primary.package is None:
         return OptionSet(primary, (), True)
-    if not _clean(primary.package, catalog):
+    clean_memo: dict = {}
+
+    def clean(pkg):  # the same package object is checked more than once; validate it once
+        if id(pkg) not in clean_memo:
+            clean_memo[id(pkg)] = (pkg, _clean(pkg, catalog))
+        return clean_memo[id(pkg)][1]
+
+    if not clean(primary.package):
         return OptionSet(primary, (), True)  # build_package's own check is re-run by the route
     budget = request.budget
     enrich_mode = "BUDGET" if objective == WITHIN_BUDGET else "FREE"
+    same_day_when_available = (objective == WITHIN_BUDGET and
+                               primary.package.arrival_transfer.pickup.date() == primary.package.plan.start_date)
+    scope = "same_day_when_available" if same_day_when_available else "all_valid"
 
     # Cheapest: the proven minimum. If that search could not finish, the label is not given.
     minimum = (
-        primary if objective == MINIMUM_COST else build_package(request, catalog, MINIMUM_COST)
+        primary if objective == MINIMUM_COST else build_package(
+            request, catalog, MINIMUM_COST, same_day_when_available=same_day_when_available,
+            search_cache=shared,
+        )
     )
     cheapest_proven = minimum.status == FOUND and minimum.package is not None
     cheapest = minimum.package if cheapest_proven else primary.package
     unproven = [] if cheapest_proven else [CHEAPEST]
     if count <= 1:
         labels = ((CHEAPEST,) if cheapest_proven else (),)
-        return OptionSet(primary, (cheapest,), not unproven, labels, tuple(unproven))
+        return OptionSet(primary, (cheapest,), not unproven, labels, tuple(unproven), scope)
 
-    s = _Search(request, catalog, PlanningConstraints())
-    triples = s.triples()
+    s = shared["search"]
+    s.stats = SearchStats()  # counters (and the combination cap) start fresh, as in a new search
+    triples = s.shared_triples(same_day_when_available=same_day_when_available)
 
     def run(label, search, limit):
         try:
@@ -287,11 +386,12 @@ def find_package_options(
             cards.append((pkg, [label]))
 
     # every final option is re-checked; a failing one is dropped, never shown
-    cards = [c for c in cards if _clean(c[0], catalog)]
+    cards = [c for c in cards if clean(c[0])]
     return OptionSet(
         primary,
         tuple(c[0] for c in cards),
         not unproven,
         tuple(tuple(c[1]) for c in cards),
         tuple(unproven),
+        scope,
     )

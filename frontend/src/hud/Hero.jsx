@@ -11,11 +11,23 @@
  * Copy lives in the constants below.
  */
 
-const EYEBROW = 'Flights · Stays · Transfers · Landmarks';
-/** One entry per masked headline line. */
-const TITLE_LINES = ['Complete journeys,', 'effortlessly', 'choreographed'];
-const TAGLINE =
-  'Flights, stays, transfers, and local landmarks, tailored to your budget and pace in one seamless plan.';
+const HERO_COPY = {
+  legacy: {
+    eyebrow: 'Flights · Stays · Transfers · Landmarks',
+    titleLines: ['Complete journeys,', 'effortlessly', 'choreographed'],
+    tagline: 'Flights, stays, transfers, and local landmarks, tailored to your budget and pace in one seamless plan.',
+  },
+  prism: {
+    eyebrow: 'PRISM · Multi-Supplier Travel Intelligence',
+    titleLines: ['Smarter stays,', 'verified', 'suppliers'],
+    tagline: 'Canonical hotel deduplication, Supplier X-Ray, Stay Gravity, and live Trip Ripple previews across 6 destinations.',
+  },
+  operator: {
+    eyebrow: 'PRISM · TBO Inventory Operations',
+    titleLines: ['Inventory console,', 'human-in-the-loop', 'match review'],
+    tagline: 'Inspect uncertain hotel, room, and experience matches side-by-side, lock canonical overrides, and audit every revision.',
+  },
+};
 
 /**
  * A single line-mask: the child slides up from behind its own clip box.
@@ -33,25 +45,27 @@ function Mask({ index, children }) {
 
 /**
  * Hero eyebrow, display title and tagline. No buttons, inputs or boxes.
+ * @param {{ mode?: 'legacy' | 'prism' | 'operator' }} [props]
  * @returns {JSX.Element}
  */
-export default function Hero() {
+export default function Hero({ mode = 'legacy' }) {
+  const copy = HERO_COPY[mode] ?? HERO_COPY.legacy;
   return (
     <section className="hero" aria-labelledby="hero-title">
       <p className="hero__eyebrow">
-        <Mask index={0}>{EYEBROW}</Mask>
+        <Mask index={0}>{copy.eyebrow}</Mask>
       </p>
       <h1 className="hero__title" id="hero-title">
-        {TITLE_LINES.map((line, i) => (
+        {copy.titleLines.map((line, i) => (
           <Mask key={line} index={i + 1}>
             {line}
-            {i === TITLE_LINES.length - 1 && <span className="hero__accent">.</span>}
+            {i === copy.titleLines.length - 1 && <span className="hero__accent">.</span>}
             {' '}
           </Mask>
         ))}
       </h1>
       <p className="hero__tagline">
-        <Mask index={TITLE_LINES.length + 1}>{TAGLINE}</Mask>
+        <Mask index={copy.titleLines.length + 1}>{copy.tagline}</Mask>
       </p>
     </section>
   );

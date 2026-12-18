@@ -8,3 +8,11 @@ backend/*.db-wal
 backend/*.db-shm
 /.*/
 !/.github/
+
+# Local secrets (TBO test credentials etc.)
+.env
+.env.*.local
+*.env.local
+.DS_Store
+.vite/
+backups/app_db_pre_migration/

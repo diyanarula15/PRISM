@@ -7,9 +7,8 @@
  * modified here.
  */
 
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../../state/store.js';
-import { useEffect } from 'react';
 import { bookingStore, closePanel, generatePackage, setField, toRequestBody } from '../../state/bookingStore.js';
 import PriceLandscape from './PriceLandscape.jsx';
 
@@ -17,50 +16,77 @@ export default function ExploreDatesButton() {
   const form = useStore(bookingStore, (s) => s.form);
   const meta = useStore(bookingStore, (s) => s.meta);
   const panel = useStore(bookingStore, (s) => s.panel);
-  const [open, setOpen] = useState(false);
+  const busy = useStore(bookingStore, (s) => s.submit.status === 'loading');
   const [trip, setTrip] = useState(null);
-  const triggerRef = useRef(null);
+  const [snapshotMeta, setSnapshotMeta] = useState({ hadBudget: true });
 
-  const ready = Boolean(form.departure && form.country && form.start_date && form.nights && form.adults);
+  // Flexible dates work even when `start_date` is not chosen yet, when the heatmap shines most.
+  const ready = Boolean(form.departure && form.country && form.nights && form.adults);
   const country = meta.data?.countries?.find(
     (c) => c.name.toLowerCase() === String(form.country).toLowerCase() || c.code === form.country);
 
-  // "Explore dates" in the top navigation opens the same dialog with the current form
+  function buildSnapshot(sourceForm) {
+    const body = toRequestBody(sourceForm);
+    const hadBudget = body.budget != null && Number(body.budget) > 0;
+    return {
+      hadBudget,
+      body: {
+        ...body,
+        start_date: body.start_date || meta.data?.allowed_dates?.first_night || '2027-04-01',
+        budget: hadBudget ? body.budget : 350000,
+      },
+    };
+  }
+
+  // "Explore dates" in top nav OR Concierge flexible-dates action opens the same Price Landscape dialog
   useEffect(() => {
-    if (panel === 'landscape' && ready && !open) {
-      setTrip(toRequestBody(form));
-      setOpen(true);
+    if (panel === 'landscape' && ready && !busy && !trip) {
+      const snap = buildSnapshot(form);
+      setSnapshotMeta({ hadBudget: snap.hadBudget });
+      setTrip(snap.body);
     }
-  }, [panel]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [busy, form, meta.data, panel, ready, trip]);
 
   function close() {
     if (bookingStore.getState().panel === 'landscape') closePanel();
-    setOpen(false);
-    setTimeout(() => triggerRef.current?.focus(), 0);
+    setTrip(null);
   }
 
   async function generateFor(date) {
-    setField('start_date', date);
-    await generatePackage({ objective: 'MINIMUM_COST' }); // matches the proven minimum shown
-    const { submit } = bookingStore.getState();
-    if (submit.status === 'invalid' || submit.status === 'error') {
-      throw new Error(submit.message ?? 'The holiday could not be generated.');
+    const latest = bookingStore.getState();
+    if (latest.submit.status === 'loading') throw new Error('A holiday search is already running.');
+    const latestBody = toRequestBody(latest.form);
+    const quotedTrip = {
+      ...latestBody,
+      start_date: trip.start_date,
+      ...(snapshotMeta.hadBudget ? {} : { budget: trip.budget }),
+    };
+    if (JSON.stringify(quotedTrip) !== JSON.stringify(trip)) {
+      throw new Error('Trip details changed. Close and reopen flexible dates to see the updated prices.');
     }
-    if (bookingStore.getState().panel === 'landscape') closePanel();
-    setOpen(false);
+    setField('start_date', date);
+    if (latestBody.budget == null || Number(latestBody.budget) <= 0) {
+      close();
+      return;
+    }
+    const result = await generatePackage({ objective: 'MINIMUM_COST' });
+    if (!result) {
+      throw new Error(bookingStore.getState().submit.message ?? 'The holiday could not be generated.');
+    }
+    close();
   }
 
   return (
     <>
       <button
         type="button"
-        ref={triggerRef}
         className="btn pl-entry"
-        disabled={!ready}
+        disabled={!ready || busy}
         aria-describedby={ready ? undefined : 'pl-entry-hint'}
         onClick={() => {
-          setTrip(toRequestBody(form)); // a snapshot: editing the form does not refetch mid-browse
-          setOpen(true);
+          const snap = buildSnapshot(form);
+          setSnapshotMeta({ hadBudget: snap.hadBudget });
+          setTrip(snap.body); // a snapshot: editing the form does not refetch mid-browse
         }}
       >
         <svg className="pl-entry__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -72,9 +98,9 @@ export default function ExploreDatesButton() {
         <span className="pl-entry__arrow" aria-hidden="true">→</span>
       </button>
       {!ready && (
-        <span id="pl-entry-hint" className="pl-entry__hint">Fill in from, to, first day, nights and adults to compare dates.</span>
+        <span id="pl-entry-hint" className="pl-entry__hint">Fill in from, to, nights and adults to compare flexible dates.</span>
       )}
-      {open && trip && (
+      {trip && (
         <PriceLandscape
           trip={trip}
           window={meta.data?.allowed_dates ?? null}

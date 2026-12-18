@@ -1,0 +1,855 @@
+{
+  "scope": "Hand-labeled synthetic challenge pairs with shared anchors. No operational generalization.",
+  "tasks": {
+    "hotel_property_identity": {
+      "anchor": {
+        "name": "Cèdar Boutique Hotel",
+        "supplier": "Direct",
+        "supplier_property_id": "p1",
+        "address": "Jalan Pantai No. 8, Ubud, Bali",
+        "city": "Ubud",
+        "lat": -8.51,
+        "lng": 115.26
+      },
+      "pairs": [
+        {
+          "pair": "accent/case/punctuation",
+          "other_offer": {
+            "name": "CEDAR—BOUTIQUE HOTEL",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "different title with explicit alias",
+          "other_offer": {
+            "name": "Cedar Heritage",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26,
+            "aliases": [
+              "Cedar Boutique Hotel"
+            ]
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same numbered address with abbreviations",
+          "other_offer": {
+            "name": "Cèdar Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jl. Pantai 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": null,
+            "lng": null
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same property with malformed pin and full address",
+          "other_offer": {
+            "name": "Cèdar Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": 100,
+            "lng": 115.26
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "minor spelling variation with matching address and pin",
+          "other_offer": {
+            "name": "Cedar Boutiqe Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same physical property after a rebrand with no alias",
+          "other_offer": {
+            "name": "Orchard Rooms and Suites",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26
+          },
+          "expected": true,
+          "observed": false,
+          "confusion_matrix_category": "false_negative"
+        },
+        {
+          "pair": "same property with a plausible but wrong pin",
+          "other_offer": {
+            "name": "Cèdar Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.53,
+            "lng": 115.26
+          },
+          "expected": true,
+          "observed": false,
+          "confusion_matrix_category": "false_negative"
+        },
+        {
+          "pair": "similar neighboring property at another street number",
+          "other_offer": {
+            "name": "Cedar Garden Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 9, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "same brand, another city, with matching abbreviated street",
+          "other_offer": {
+            "name": "Cèdar Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Sanur",
+            "lat": null,
+            "lng": 115.26
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "separate registries and no location evidence",
+          "other_offer": {
+            "name": "Cèdar Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": null,
+            "city": "Ubud",
+            "lat": null,
+            "lng": null
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "same supplier with separate property IDs",
+          "other_offer": {
+            "name": "Cèdar Boutique Hotel",
+            "supplier": "Direct",
+            "supplier_property_id": "p9",
+            "address": "Jalan Pantai No. 8, Ubud, Bali",
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "other property with similar name and near pins",
+          "other_offer": {
+            "name": "Cedar Bay Boutique Hotel",
+            "supplier": "Reseller",
+            "supplier_property_id": "r5",
+            "address": null,
+            "city": "Ubud",
+            "lat": -8.51,
+            "lng": 115.26
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        }
+      ],
+      "count": 12,
+      "counts": {
+        "true_positive": 5,
+        "false_positive": 0,
+        "false_negative": 2,
+        "true_negative": 5
+      },
+      "precision": 1.0,
+      "recall": 0.7142857142857143,
+      "f1": 0.8333333333333333
+    },
+    "room_type_compatibility_within_one_property": {
+      "anchor": {
+        "room": {
+          "name": "Deluxe Garden King",
+          "category": "Deluxe Garden",
+          "bed": "King bed",
+          "occupancy": 2,
+          "size_sqm": 32
+        },
+        "refundable": true
+      },
+      "pairs": [
+        {
+          "pair": "supplier display name changes, structured fields agree",
+          "other_offer": {
+            "room": {
+              "name": "Garden View King Special",
+              "category": "Deluxe Garden",
+              "bed": "King bed",
+              "occupancy": 2,
+              "size_sqm": 32
+            },
+            "refundable": true
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "category formatting, bed count synonym, modest size discrepancy",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "DELUXE-GARDEN",
+              "bed": "1 King",
+              "occupancy": 2,
+              "size_sqm": 34
+            },
+            "refundable": true
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "refundable and prepaid nonrefundable rates for same room",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Deluxe Garden",
+              "bed": "King bed",
+              "occupancy": 2,
+              "size_sqm": 32
+            },
+            "refundable": false,
+            "payment": "Prepay"
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "size missing, other structured room fields agree",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Deluxe Garden",
+              "bed": "King bed",
+              "occupancy": 2,
+              "size_sqm": null
+            },
+            "refundable": true
+          },
+          "expected": true,
+          "observed": true,
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same category uses supplier-specific structured category text",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Garden Deluxe",
+              "bed": "King bed",
+              "occupancy": 2,
+              "size_sqm": 32
+            },
+            "refundable": true
+          },
+          "expected": true,
+          "observed": false,
+          "confusion_matrix_category": "false_negative"
+        },
+        {
+          "pair": "distinct category",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Superior Garden",
+              "bed": "King bed",
+              "occupancy": 2,
+              "size_sqm": 32
+            },
+            "refundable": true
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "king versus twin",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Deluxe Garden",
+              "bed": "2 Twin beds",
+              "occupancy": 2,
+              "size_sqm": 32
+            },
+            "refundable": true
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "different allowed occupancy",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Deluxe Garden",
+              "bed": "King bed",
+              "occupancy": 3,
+              "size_sqm": 32
+            },
+            "refundable": true
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "different floor area",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Deluxe Garden",
+              "bed": "King bed",
+              "occupancy": 2,
+              "size_sqm": 51
+            },
+            "refundable": true
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "same-looking room with unverified occupancy",
+          "other_offer": {
+            "room": {
+              "name": "Deluxe Garden King",
+              "category": "Deluxe Garden",
+              "bed": "King bed",
+              "occupancy": null,
+              "size_sqm": 32
+            },
+            "refundable": true
+          },
+          "expected": false,
+          "observed": false,
+          "confusion_matrix_category": "true_negative"
+        }
+      ],
+      "count": 10,
+      "counts": {
+        "true_positive": 4,
+        "false_positive": 0,
+        "false_negative": 1,
+        "true_negative": 5
+      },
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.888888888888889
+    },
+    "sightseeing_inclusion_equivalence": {
+      "anchor": {
+        "name": "Rainforest gate ticket",
+        "attraction": "Rainforest Reserve",
+        "lat": -8.51,
+        "lng": 115.26,
+        "duration_minutes": 90,
+        "start_minute": 540,
+        "end_minute": 1020,
+        "access": "General admission",
+        "guide": false,
+        "transfers": false,
+        "equipment": [],
+        "meal": null,
+        "interests": [
+          "nature"
+        ],
+        "included_attractions": [
+          "Rainforest Reserve"
+        ],
+        "refundable": true,
+        "cancellation": "Refund until 24 hours before visit"
+      },
+      "pairs": [
+        {
+          "pair": "supplier display title changes",
+          "other_offer": {
+            "name": "Reserve admission voucher",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "equivalent",
+          "observed": "equivalent",
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same inclusions with different refund policy",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": false,
+            "cancellation": "No refund"
+          },
+          "expected": "equivalent",
+          "observed": "equivalent",
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same access with another booking window",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 600,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "equivalent",
+          "observed": "equivalent",
+          "confusion_matrix_category": "true_positive"
+        },
+        {
+          "pair": "same inclusion in ground truth, guide field unavailable",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": null,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "equivalent",
+          "observed": "related",
+          "confusion_matrix_category": "false_negative"
+        },
+        {
+          "pair": "same inclusion in ground truth, location unverified",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": null,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "equivalent",
+          "observed": "related",
+          "confusion_matrix_category": "false_negative"
+        },
+        {
+          "pair": "guided visit",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": true,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "transfer bundle",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": true,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "different duration",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 120,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "different access",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "Research canopy access",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "extra admission",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve",
+              "Waterfall Deck"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "meal inclusion",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": "Lunch",
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "equipment inclusion",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [
+              "Binoculars"
+            ],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different_inclusions",
+          "observed": "different_inclusions",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "related walk sharing an attraction",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Waterfall Deck",
+            "lat": -8.51,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "related",
+          "observed": "related",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "distant namesake",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Rainforest Reserve",
+            "lat": -8.59,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "nature"
+            ],
+            "included_attractions": [
+              "Rainforest Reserve"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different",
+          "observed": "different",
+          "confusion_matrix_category": "true_negative"
+        },
+        {
+          "pair": "unrelated product",
+          "other_offer": {
+            "name": "Rainforest gate ticket",
+            "attraction": "Clay Studio",
+            "lat": -8.65,
+            "lng": 115.26,
+            "duration_minutes": 90,
+            "start_minute": 540,
+            "end_minute": 1020,
+            "access": "General admission",
+            "guide": false,
+            "transfers": false,
+            "equipment": [],
+            "meal": null,
+            "interests": [
+              "culture"
+            ],
+            "included_attractions": [
+              "Clay Studio"
+            ],
+            "refundable": true,
+            "cancellation": "Refund until 24 hours before visit"
+          },
+          "expected": "different",
+          "observed": "different",
+          "confusion_matrix_category": "true_negative"
+        }
+      ],
+      "count": 15,
+      "counts": {
+        "true_positive": 3,
+        "false_positive": 0,
+        "false_negative": 2,
+        "true_negative": 10
+      },
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.7499999999999999
+    }
+  }
+}

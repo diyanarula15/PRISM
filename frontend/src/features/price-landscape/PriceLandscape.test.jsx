@@ -318,6 +318,21 @@ describe('generating a holiday', () => {
     });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Generate holiday' }).disabled).toBe(false));
   });
+
+  it('keeps the submitted date fixed while a holiday is generating', async () => {
+    const pending = deferred();
+    const onGenerate = vi.fn(() => pending.promise);
+    const { user } = renderDialog({ onGenerate });
+
+    await user.click(await waitForState('2027-04-12', 'FOUND'));
+    await user.click(screen.getByRole('button', { name: 'Generate holiday' }));
+    await user.click(tile('2027-04-11'));
+
+    expect(tile('2027-04-12').getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Generating…' }).disabled).toBe(true);
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+    await act(async () => pending.resolve());
+  });
 });
 
 describe('traveler details and failures', () => {
@@ -483,6 +498,28 @@ describe('motion and keyboard', () => {
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps keyboard focus on the next month’s date when crossing a month boundary', async () => {
+    const { user } = renderDialog({ window: WIDE_WINDOW });
+
+    const lastDay = await waitForState('2027-04-30', 'NOT_ELIGIBLE');
+    act(() => lastDay.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(tile('2027-05-01'));
+    await user.keyboard('{PageUp}');
+    expect(document.activeElement).toBe(tile('2027-04-01'));
+  });
+
+  it('wraps keyboard focus inside the dialog', async () => {
+    const { user } = renderDialog();
+    await waitForState('2027-04-10', 'FOUND');
+    const close = screen.getByRole('button', { name: 'Close' });
+    act(() => close.focus());
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Generate holiday' }));
+    await user.tab();
+    expect(document.activeElement).toBe(close);
   });
 
   it('exposes each tile as a button named by its date and price', async () => {

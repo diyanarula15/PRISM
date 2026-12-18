@@ -80,11 +80,20 @@ function optionFacts(kind, d = {}) {
   }
 }
 
-function Option({ option, kind, selected, busy }) {
+function thumbnailUrl(url) {
+  if (!url) return null;
+  if (url.startsWith('/api/hotels/') && !/[?&]w=/.test(url)) {
+    return `${url}${url.includes('?') ? '&' : '?'}w=240`;
+  }
+  return url;
+}
+
+function Option({ option, kind, selected, busy, index = 0 }) {
   const slots = option.details?.departure_slots ?? [];
   const facts = optionFacts(kind, option.details).filter(Boolean).join(' · ');
   const disabled = busy || option.current || !option.command;
   const title = option.room_name ? `${option.name} · ${option.room_name}` : option.name;
+  const thumb = thumbnailUrl(option.details?.image_url);
   return (
     <li
       className={`change-option${selected ? ' is-selected' : ''}${option.valid ? '' : ' is-invalid'}`}
@@ -93,8 +102,16 @@ function Option({ option, kind, selected, busy }) {
       data-valid={String(option.valid)}
       data-current={String(option.current)}
     >
-      {option.details?.image_url && (
-        <img className="option-thumb" src={option.details.image_url} alt="" loading="lazy" />
+      {thumb && (
+        <img
+          className="option-thumb"
+          src={thumb}
+          alt=""
+          width={72}
+          height={54}
+          loading={index < 10 ? 'eager' : 'lazy'}
+          decoding="async"
+        />
       )}
       <div className="change-option__main">
         <p className="change-option__name">
@@ -157,6 +174,7 @@ function Option({ option, kind, selected, busy }) {
         className="btn btn--small change-option-select"
         disabled={disabled}
         aria-pressed={Boolean(selected)}
+        aria-label={option.current ? `Current: ${title}` : selected ? `Selected: ${title}` : option.valid ? `Choose ${title}` : `Why ${title} is unavailable`}
         onClick={() => selectChangeOption(option)}
       >
         {option.current ? 'Current' : selected ? 'Selected' : option.valid ? 'Choose' : 'Why not?'}
@@ -369,13 +387,14 @@ export default function ChangeDrawer() {
           )}
           {change.options?.alternatives.length > 0 && change.target?.kind !== 'attraction' && (
             <ul className="change-options">
-              {change.options.alternatives.map((option) => (
+              {change.options.alternatives.map((option, index) => (
                 <Option
                   key={optionKey(option)}
                   option={option}
                   kind={kind}
                   selected={selected && selected.key === optionKey(option) ? selected : null}
                   busy={busy}
+                  index={index}
                 />
               ))}
             </ul>

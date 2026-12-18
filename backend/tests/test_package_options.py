@@ -127,8 +127,9 @@ def test_three_different_winners_are_three_complete_clean_labelled_options(three
         assert pkg.total <= pkg.budget
 
 
-def test_cheapest_is_the_proven_minimum(menon):
-    proven = build_package(_trip(), CAT, MINIMUM_COST)
+def test_default_cheapest_is_the_proven_minimum_within_the_same_day_pickup_scope(menon):
+    assert menon.arrival_pickup_scope == "same_day_when_available"
+    proven = build_package(_trip(), CAT, MINIMUM_COST, same_day_when_available=True)
     assert proven.status == FOUND
     assert menon.packages[0].total == proven.package.total
     assert all(p.total >= proven.package.total for p in menon.packages)
@@ -227,7 +228,9 @@ def test_three_winners_show_cheapest_fastest_and_best_rated(client):
     assert [o["labels"] for o in body["options"]] == [["Cheapest"], ["Fastest"], ["Best rated"]]
     assert [o["badges"] for o in body["options"]] == [o["labels"] for o in body["options"]]
     assert body["headline"] == "Cheapest, fastest and best rated: three holidays for your trip"
-    assert body["note"] is None and body["subline"] == "Choose the one you like best"
+    assert body["arrival_pickup_scope"] == "same_day_when_available"
+    assert "prefer same-day airport pickup" in body["note"]
+    assert body["subline"] == "Choose the one you like best"
     stats = [o["stats"] for o in body["options"]]
     assert stats[1]["travel_minutes"] == min(s["travel_minutes"] for s in stats)
     assert stats[2]["avg_stars"] == max(s["avg_stars"] for s in stats)
@@ -259,7 +262,8 @@ def test_capped_search_drops_the_unproven_labels_and_says_so(client, monkeypatch
     r, body = _search(client)
     assert r.status_code == 200 and body["count"] == 1 and len(body["options"]) == 1
     assert body["options"][0]["labels"] == ["Cheapest"]
-    assert body["note"] == (
+    assert "prefer same-day airport pickup" in body["note"]
+    assert body["note"].endswith(
         "We could not prove which holiday is the fastest or best rated, so that label is not shown."
     )
     assert body["options"][0]["option_id"] == "opt-1" and body["options"][0]["recommended"] is True

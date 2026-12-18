@@ -64,6 +64,17 @@ describe('Atlas workflow', () => {
     const apply = await screen.findByRole('button', { name: 'Apply New Route' }); expect(apply.disabled).toBe(true);
     await user.click(screen.getByRole('checkbox')); expect(apply.disabled).toBe(false);
   });
+  it('reopens the mobile route editor to show a finished comparison and acknowledgment', async () => {
+    previewCityPlan.mockResolvedValue({ ...proposal, status: 'OVER_BUDGET' });
+    const user = userEvent.setup(); mount(); await edit(user);
+    const editor = screen.getByRole('complementary', { name: 'Edit your route' });
+    await user.click(screen.getByRole('button', { name: 'Return to map ↓' }));
+    expect(editor.classList.contains('is-open')).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Preview New Route' }));
+    await screen.findByRole('checkbox');
+    expect(editor.classList.contains('is-open')).toBe(true);
+  });
   it('keeps incomplete proposals unsaved with no apply action', async () => {
     previewCityPlan.mockResolvedValue({ ...proposal, valid: false, status: 'SEARCH_INCOMPLETE', proposed_package: null, preview_token: null, new_total_inr: null, price_difference_inr: null });
     const user = userEvent.setup(); mount(); await edit(user); await user.click(screen.getByRole('button', { name: 'Preview New Route' }));

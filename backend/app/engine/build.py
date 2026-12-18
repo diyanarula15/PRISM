@@ -156,6 +156,7 @@ class _Search:
         self._hotels, self._arr, self._dep, self._legs, self._attr = {}, {}, {}, {}, {}
         self.plans_tried: set = set()
         self.failure_entries: list[dict] = []  # filled by reasons(), see PlanningResult.failures
+        self._triples_memo: dict = {}  # same_day_when_available -> triples (see shared_triples)
 
     # ---- failure bookkeeping
     def fail(self, code: str, plan: CityPlan, message: str):
@@ -205,9 +206,17 @@ class _Search:
     def leg_transfers(self, a, b, day):
         k = intercity_leg_id(a, b, day)
         if k not in self._legs:
-            self._legs[k] = find_intercity_transfers(
-                a, b, day, self.party, self.cat, locked=self.con.locked_transfers.get(k)
-            )
+            lock = self.con.locked_transfers.get(k)
+            options = find_intercity_transfers(a, b, day, self.party, self.cat, locked=lock)
+            # The default pickup is near 10:00. An earlier pickup at the same
+            # fare can protect a required visit on the change day or the next day.
+            visit_on_change_day = any(visit.day == day for visit in self.con.required_attractions)
+            earlier_ids = {option.transfer_id for option in options
+                           if visit_on_change_day or option.arrive.date() > day}
+            if earlier_ids and (lock is None or lock.pickup is None):
+                earlier = find_intercity_transfers(a, b, day, self.party, self.cat, locked=lock, prefer="00:00")
+                options.extend(option for option in earlier if option.transfer_id in earlier_ids and option not in options)
+            self._legs[k] = options
         return self._legs[k]
 
     def attractions(self, plan, arrival, intercity, departure, second="NONE", budget_left=None):
@@ -286,7 +295,7 @@ class _Search:
         )
 
     # ---- one (plan, arrival flight, return flight) triple
-    def slots(self, plan, arr, ret):
+    def slots(self, plan, arr, ret, *, same_day_when_available=False):
         """Sorted option lists for every slot, or None (after recording why) if one is empty."""
         stays, n = plan.stays, len(plan.stays)
         locked = lambda key: (
@@ -359,13 +368,8 @@ class _Search:
                 LOCKED_CHOICE_INCOMPATIBLE if leg in self.con.locked_transfers else code, plan, msg
             )
             return None
-        # Nobody waits overnight at the airport: when some arrival transfer leaves on the landing
-        # day, the next-morning ones are left out. Applied here so every search agrees (cheapest,
-        # fastest, best rated, flexible dates, changes). With none that day, the next morning is
-        # still allowed (the rule is only: pickup >= 60 min after landing, inside service hours).
-        same_day = [o for o in first if o[1][1].pickup.date() == plan.start_date]
-        if same_day:
-            first = same_day
+        if same_day_when_available:
+            first = [option for option in first if option[1][1].pickup.date() == plan.start_date] or first
         out.append(first)
         for opts in per_stay[1:-1] if n > 1 else []:
             out.append([(h.total_price, (h, None, None)) for h in opts])
@@ -452,9 +456,9 @@ class _Search:
             if flights + slot_sum + attr_floor >= cutoff:
                 self.stats.branches_pruned += 1
                 break
-            self.stats.combinations_evaluated += 1
-            if self.stats.combinations_evaluated > MAX_COMBINATIONS:
+            if self.stats.combinations_evaluated >= MAX_COMBINATIONS:
                 raise _Incomplete()
+            self.stats.combinations_evaluated += 1
             arrival_t, departure_t, legs = choice[0][1], choice[n - 1][2], choice[n:]
             sched = self.attractions(plan, arrival_t, legs, departure_t)
             if not sched.feasible:
@@ -470,7 +474,7 @@ class _Search:
         return best
 
     # ---- candidates
-    def triples(self):
+    def triples(self, *, same_day_when_available=False):
         """Every compatible (bound, plan, arrival, return, slots, attraction floor)."""
         req, cat, con = self.req, self.cat, self.con
         plans = generate_city_plans(self.country["code"], req.nights, cat, req.start_date)
@@ -516,7 +520,7 @@ class _Search:
             for arr in ca:
                 for ret in cr:
                     self.stats.flight_pairs += 1
-                    slots = self.slots(plan, arr, ret)
+                    slots = self.slots(plan, arr, ret, same_day_when_available=same_day_when_available)
                     if slots is None:
                         continue
                     bound = arr.price + ret.price + sum(s[0][0] for s in slots) + floor.total_price
@@ -527,6 +531,14 @@ class _Search:
                     )
                     out.append((bound, key, plan, arr, ret, slots, floor.total_price))
         return out
+
+    def shared_triples(self, *, same_day_when_available=False):
+        """triples(), computed once per search object and flag. The result is read-only for every
+        caller (they sort or copy it), so Cheapest, Fastest and Best rated can share one list."""
+        key = bool(same_day_when_available)
+        if key not in self._triples_memo:
+            self._triples_memo[key] = self.triples(same_day_when_available=same_day_when_available)
+        return self._triples_memo[key]
 
     def minimum(self, triples, cutoff=None):
         """Global cheapest validated package (below cutoff if given). Best-first by lower bound."""
@@ -689,12 +701,19 @@ def build_package(
     objective: str = WITHIN_BUDGET,
     constraints: PlanningConstraints | None = None,
     existing_package: Package | None = None,
+    *,
+    same_day_when_available: bool = False,
+    search_cache: dict | None = None,
 ) -> PlanningResult:
     """Plan a holiday. `request` is a TripRequest (or any object with the same attributes);
     `catalog` is the Loaded catalog.
 
     WITHIN_BUDGET: a valid package within budget if one exists (FOUND); otherwise the PROVEN
     cheapest valid package (OVER_BUDGET) or INFEASIBLE.  MINIMUM_COST: the proven global minimum.
+    `search_cache` (a dict) lets calls for one request share a search; the caller must pass it only
+    with the same request, catalog and no constraints.
+    Comparison cards can scope the search to same-day arrival transfers in each flight/city-plan
+    combination where those transfers are offered.
     With `existing_package`, the result is a minimal-change repair proposal (see engine/repair.py):
     budget is then a warning, and no global re-planning happens.
     """
@@ -743,7 +762,15 @@ def build_package(
             True,
             ["INVALID_REQUEST"] + sorted({v.rule for v in bad}),
         )
-    s = _Search(request, catalog, constraints)
+    if search_cache is not None and "search" in search_cache:
+        # Reuse the candidate caches and triples of an earlier call with the same request and
+        # constraints; counters start from zero exactly as in a fresh search.
+        s = search_cache["search"]
+        s.stats = SearchStats()
+    else:
+        s = _Search(request, catalog, constraints)
+        if search_cache is not None:
+            search_cache["search"] = s
 
     def done(status, pkg, reasons=(), codes=(), failures=()):
         s.stats.elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
@@ -762,7 +789,7 @@ def build_package(
         )
 
     try:
-        triples = s.triples()
+        triples = s.shared_triples(same_day_when_available=same_day_when_available)
         if objective == WITHIN_BUDGET:
             pkg = s.within_budget(triples)
             if pkg is not None:

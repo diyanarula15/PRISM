@@ -1,0 +1,22 @@
+
+> wanderline-travel-shell@0.1.0 test
+> vitest run --maxWorkers=1 --minWorkers=1 src/features/prism/PrismDemo.test.jsx src/features/prism/rippleChanges.test.js src/features/prism/RippleMotion.test.jsx src/scene/choreography.test.js src/scene/SceneCanvas.test.jsx src/features/DateField.test.jsx
+
+
+ RUN  v2.1.9 /Users/apple/Desktop/TBO/frontend
+
+ ✓ src/features/prism/PrismDemo.test.jsx (7 tests) 3127ms
+   ✓ PRISM demo > submits personalized dates and preferences, selects a scenario, and resets from the server 600ms
+   ✓ PRISM demo > shows comparable rates, traps keyboard focus, and applies a feasible change with locks 1161ms
+   ✓ PRISM demo > ignores a dismissed preview that resolves after a newer preview 1088ms
+ ✓ src/features/prism/rippleChanges.test.js (10 tests) 9ms
+ ✓ src/features/prism/RippleMotion.test.jsx (8 tests) 97ms
+ ✓ src/scene/choreography.test.js (9 tests) 26ms
+ ✓ src/scene/SceneCanvas.test.jsx (3 tests) 29ms
+ ✓ src/features/DateField.test.jsx (2 tests) 149ms
+
+ Test Files  6 passed (6)
+      Tests  39 passed (39)
+   Start at  14:32:52
+   Duration  6.79s (transform 176ms, setup 0ms, collect 730ms, tests 3.44s, environment 1.60s, prepare 247ms)
+

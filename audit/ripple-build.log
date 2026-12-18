@@ -1,0 +1,20 @@
+
+> wanderline-travel-shell@0.1.0 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 140 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                           1.44 kB │ gzip:   0.81 kB
+dist/assets/ExplorerAtlas-xRpjqZ0c.css   19.39 kB │ gzip:   4.11 kB
+dist/assets/index-DYuFnsZw.css           84.63 kB │ gzip:  14.46 kB
+dist/assets/ExplorerAtlas-Dtda2LNe.js   300.44 kB │ gzip: 108.19 kB
+dist/assets/index-B9MIlrS0.js           940.23 kB │ gzip: 265.24 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.24s

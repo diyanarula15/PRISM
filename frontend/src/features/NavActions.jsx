@@ -9,12 +9,13 @@ import { scrollToPlanner } from './format.js';
 import ReservationLookup from './reservations/ReservationLookup.jsx';
 import SavedTrips from './saved-trips/SavedTrips.jsx';
 
-export default function NavActions() {
+export default function NavActions({ modeToggle }) {
   const panel = useStore(bookingStore, (s) => s.panel);
   const [packageId, setPackageId] = useState('');
 
   return (
     <div className="nav-actions">
+      {modeToggle}
       {panel === 'lookup' && <ReservationLookup onClose={closePanel} />}
       {panel === 'saved' && <SavedTrips onClose={closePanel} />}
       <form

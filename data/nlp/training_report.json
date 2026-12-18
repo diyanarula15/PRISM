@@ -1,0 +1,199 @@
+{
+  "model_version": "wanderline-nlu-v1",
+  "train_seconds": 135.97,
+  "vocab_size": 6500,
+  "artifact_raw_kb": 1386.7,
+  "artifact_gzip_kb": 456.9,
+  "calibration": {
+    "intent": {
+      "proto_weight": 2.0,
+      "temperature": 0.7,
+      "min_confidence": 0.42,
+      "min_margin": 0.1
+    },
+    "interest_thresholds": {
+      "nature": 0.25,
+      "culture": 0.25,
+      "relaxation": 0.31,
+      "adventure": 0.31,
+      "food": 0.64,
+      "history": 0.37,
+      "shopping": 0.25,
+      "nightlife": 0.25,
+      "family": 0.25,
+      "architecture": 0.25,
+      "wellness": 0.25
+    }
+  },
+  "validation": {
+    "rows": 764,
+    "intent": {
+      "accuracy": 0.9882,
+      "macro_f1": 0.9774,
+      "per_class": {
+        "PLAN_HOLIDAY": {
+          "precision": 1.0,
+          "recall": 0.9838,
+          "f1": 0.9918,
+          "support": 554
+        },
+        "LOOKUP_RESERVATION": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 55
+        },
+        "CANCEL_RESERVATION": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 45
+        },
+        "WEATHER": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 46
+        },
+        "INFORMATION": {
+          "precision": 0.9394,
+          "recall": 1.0,
+          "f1": 0.9688,
+          "support": 31
+        },
+        "UNSUPPORTED": {
+          "precision": 0.825,
+          "recall": 1.0,
+          "f1": 0.9041,
+          "support": 33
+        }
+      }
+    },
+    "interests": {
+      "micro_f1": 0.904,
+      "macro_f1": 0.9052
+    },
+    "pace": {
+      "accuracy": 0.9123,
+      "macro_f1": 0.8646
+    },
+    "edit_action": {
+      "accuracy": 0.8364,
+      "macro_f1": 0.753
+    }
+  },
+  "test": {
+    "rows": 903,
+    "intent": {
+      "accuracy": 0.948,
+      "macro_f1": 0.8266,
+      "per_class": {
+        "PLAN_HOLIDAY": {
+          "precision": 0.9985,
+          "recall": 0.9955,
+          "f1": 0.997,
+          "support": 669
+        },
+        "LOOKUP_RESERVATION": {
+          "precision": 0.7536,
+          "recall": 0.8387,
+          "f1": 0.7939,
+          "support": 62
+        },
+        "CANCEL_RESERVATION": {
+          "precision": 0.7692,
+          "recall": 0.7018,
+          "f1": 0.7339,
+          "support": 57
+        },
+        "WEATHER": {
+          "precision": 1.0,
+          "recall": 0.9298,
+          "f1": 0.9636,
+          "support": 57
+        },
+        "INFORMATION": {
+          "precision": 0.8824,
+          "recall": 0.7143,
+          "f1": 0.7895,
+          "support": 42
+        },
+        "UNSUPPORTED": {
+          "precision": 0.5357,
+          "recall": 0.9375,
+          "f1": 0.6818,
+          "support": 16
+        }
+      }
+    },
+    "interests": {
+      "micro_f1": 0.8271,
+      "macro_f1": 0.8295
+    },
+    "pace": {
+      "accuracy": 0.8893,
+      "macro_f1": 0.7789
+    },
+    "edit_action": {
+      "accuracy": 0.9391,
+      "macro_f1": 0.8838
+    }
+  },
+  "adversarial": {
+    "rows": 38,
+    "intent": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0,
+      "per_class": {
+        "PLAN_HOLIDAY": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 21
+        },
+        "LOOKUP_RESERVATION": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "CANCEL_RESERVATION": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "WEATHER": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "INFORMATION": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 3
+        },
+        "UNSUPPORTED": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "support": 5
+        }
+      }
+    },
+    "interests": {
+      "micro_f1": 0.7273,
+      "macro_f1": 0.6364
+    },
+    "pace": {
+      "accuracy": 0.9211,
+      "macro_f1": 0.5638
+    },
+    "edit_action": {
+      "accuracy": 0.9737,
+      "macro_f1": 0.9463
+    }
+  }
+}

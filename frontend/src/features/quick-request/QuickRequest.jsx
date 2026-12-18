@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseQuickRequest } from '../../services/quickRequestApi.js';
+import { playEarcon } from '../../services/speech/earcons.js';
+import { createSpeechController, isSpeechSupported } from '../../services/speech/speechRecognizer.js';
+import { buildPrismHandoffUrl } from '../format.js';
 import { QUICK_FIELDS, applyableFields, isFieldBlocked } from './applyableFields.js';
+import { MicSvg } from './TalkToFillBar.jsx';
 import './QuickRequest.css';
 
 const FIELDS = QUICK_FIELDS;
@@ -33,7 +37,15 @@ export function QuickRequestToggle({ open, onToggle }) {
 
 /** Controlled when `open`/`onOpenChange` are passed (the form puts the toggle in its header row);
  *  otherwise it renders its own toggle. */
-export default function QuickRequest({ form, onApply, disabled = false, departures = [], open: openProp, onOpenChange }) {
+export default function QuickRequest({
+  form,
+  onApply,
+  onPickCandidate,
+  disabled = false,
+  departures = [],
+  open: openProp,
+  onOpenChange,
+}) {
   const [ownOpen, setOwnOpen] = useState(false);
   const controlled = openProp !== undefined;
   const open = controlled ? openProp : ownOpen;
@@ -44,18 +56,48 @@ export default function QuickRequest({ form, onApply, disabled = false, departur
   const [loading, setLoading] = useState(false);
   const [replaceExisting, setReplaceExisting] = useState(false);
   const [applyMessage, setApplyMessage] = useState('');
+  const [listening, setListening] = useState(false);
   const requestRef = useRef(null);
   const baseFormRef = useRef(null);
   const sequence = useRef(0);
   const mounted = useRef(true);
   const busyRef = useRef(false);
+  const speechRef = useRef(null);
+  const prevVoiceStatusRef = useRef('idle');
 
   useEffect(() => {
     mounted.current = true;
+    const ctrl = createSpeechController({
+      context: 'wanderline',
+      onUpdate: (snap) => {
+        if (!mounted.current) return;
+        const prev = prevVoiceStatusRef.current;
+        prevVoiceStatusRef.current = snap.status;
+        if (snap.status === 'listening' && prev !== 'listening') {
+          playEarcon('start');
+        }
+        setListening(snap.status === 'listening' || snap.status === 'connecting' || snap.status === 'transcribing');
+        if (snap.status === 'listening' && (snap.finalText || snap.interimText)) {
+          setText([snap.finalText, snap.interimText].filter(Boolean).join(' '));
+        }
+        if (snap.status === 'error' && snap.errorMessage) {
+          setError(snap.errorMessage);
+          playEarcon('error');
+        }
+      },
+      onFinal: (transcript) => {
+        if (!mounted.current) return;
+        setText(transcript);
+        playEarcon('stop');
+        void readRequest(transcript);
+      },
+    });
+    speechRef.current = ctrl;
     return () => {
       mounted.current = false;
       sequence.current += 1;
       requestRef.current?.abort();
+      ctrl.cancel();
     };
   }, []);
 
@@ -71,8 +113,9 @@ export default function QuickRequest({ form, onApply, disabled = false, departur
     setApplyMessage('');
   }
 
-  async function readRequest() {
-    if (busyRef.current || disabled || !text.trim() || text.length > 2000) return;
+  async function readRequest(overrideText) {
+    const raw = typeof overrideText === 'string' ? overrideText : text;
+    if (busyRef.current || disabled || !raw.trim() || raw.length > 2000) return;
     busyRef.current = true;
     requestRef.current?.abort();
     const controller = new AbortController();
@@ -84,7 +127,7 @@ export default function QuickRequest({ form, onApply, disabled = false, departur
     setResult(null);
     setApplyMessage('');
     try {
-      const parsed = await parseQuickRequest(text.trim(), { signal: controller.signal });
+      const parsed = await parseQuickRequest(raw.trim(), { signal: controller.signal });
       if (mounted.current && sequence.current === requestId) setResult(parsed);
     } catch (err) {
       if (mounted.current && sequence.current === requestId && err?.name !== 'AbortError') {
@@ -103,11 +146,24 @@ export default function QuickRequest({ form, onApply, disabled = false, departur
   const issues = result?.issues ?? [];
   const canApply = Object.keys(values).length > 0;
   const blockedIntent = result?.status === 'UNSUPPORTED_INTENT';
+  const suggestsHotelOnly = Boolean(
+    result?.ui_action === 'SUGGEST_HOTEL_ONLY'
+    || issues.some((issue) => issue.code === 'HOTEL_ONLY_REQUESTED'),
+  );
+  const hotelOnlyUrl = suggestsHotelOnly
+    ? buildPrismHandoffUrl({
+        ...form,
+        ...(result?.fields ?? {}),
+        ...(result?.metadata?.hotel_only_handoff ?? {}),
+      })
+    : null;
+  const micSupported = isSpeechSupported();
 
   function applyDetails() {
     const outcome = onApply(values, baseFormRef.current ?? { ...EMPTY_FIELDS, ...form }, result, { replaceExisting });
     const acknowledge = (summary) => {
       if (summary?.applied?.length) {
+        playEarcon('filled');
         setApplyMessage(summary.skipped?.length
           ? 'Details added to the form. Values you edited while reading were kept. Review the form, then choose Find Holidays.'
           : 'Details added to the form. Review them, then choose Find Holidays.');
@@ -126,19 +182,40 @@ export default function QuickRequest({ form, onApply, disabled = false, departur
     }
   };
 
+  function toggleDictation() {
+    if (listening) {
+      speechRef.current?.stop();
+    } else {
+      setError('');
+      void speechRef.current?.start({ lang: 'en-IN', context: 'wanderline' });
+    }
+  }
+
   return (
     <section className="quick-request" aria-label="Describe your holiday">
       {!controlled && <QuickRequestToggle open={open} onToggle={() => setOpen((value) => !value)} />}
       {open && <div className="quick-request__body" id="quick-request-body">
         <label className="eyebrow quick-request__label" htmlFor="quick-request-text">What do you have in mind?</label>
         <textarea id="quick-request-text" value={text} maxLength={2000} rows={3}
-          placeholder="6 nights in Japan from Bengaluru, arriving 10 April 2027, for two adults and a six-year-old, under ₹3.5 lakh."
+          placeholder="6 nights in Japan from Bengaluru, arriving 10 April 2027, for two adults and a six-year-old, under ₹3.5 lakh (English or Hinglish)."
           disabled={disabled} onKeyDown={onKeyDown}
           onChange={(event) => changeText(event.target.value)} />
         <div className="quick-request__actions">
           <span className="quick-request__count">{text.length > COUNT_SHOWN_AFTER ? `${text.length}/2000` : null}</span>
+          {micSupported && (
+            <button
+              type="button"
+              className={`btn btn--small quick-request__mic${listening ? ' is-listening' : ''}`}
+              disabled={disabled || loading}
+              aria-pressed={listening}
+              onClick={toggleDictation}
+            >
+              <MicSvg size={14} />
+              <span>{listening ? 'Stop mic' : 'Dictate'}</span>
+            </button>
+          )}
           <button type="button" className="btn btn--primary btn--small" disabled={disabled || loading || !text.trim()}
-            onClick={readRequest}>{loading ? 'Understanding…' : error ? 'Try again' : 'Understand My Trip'}</button>
+            onClick={() => readRequest()}>{loading ? 'Understanding…' : error ? 'Try again' : 'Understand My Trip'}</button>
         </div>
         {loading && <p className="quick-request__status" role="status">Reading the details you shared…</p>}
         {error && !loading && <p className="quick-request__error" role="alert">{error}</p>}
@@ -161,9 +238,38 @@ export default function QuickRequest({ form, onApply, disabled = false, departur
           </dl>
           {(missing.length > 0 || issues.length > 0) && <div className="quick-request__notes">
             {missing.length > 0 && <p><strong>Still needed:</strong> {missing.map((field) => FIELDS.find(([key]) => key === field)?.[1] ?? field).join(', ')}.</p>}
-            {issues.map((issue, index) => <p key={`${issue.field}-${issue.code}-${index}`} className={issue.severity === 'error' ? 'is-error' : ''}>
-              {issue.message}{issue.candidates?.length ? ` Options: ${issue.candidates.join(', ')}.` : ''}
-            </p>)}
+            {issues.map((issue, index) => <div key={`${issue.field}-${issue.code}-${index}`}>
+              <p className={issue.severity === 'error' ? 'is-error' : ''}>
+                {issue.message}{issue.candidates?.length ? ` Options: ${issue.candidates.join(', ')}.` : ''}
+              </p>
+              {onPickCandidate && issue.candidates?.length > 0 && issue.field !== 'request' && (
+                <div className="talk-fill__choice-btns">
+                  {issue.candidates.map((cand) => (
+                    <button
+                      key={String(cand)}
+                      type="button"
+                      className="talk-fill__choice-pill"
+                      onClick={() => {
+                        const mapped = issue.field === 'departure'
+                          ? (departures.find((d) => d.city.toLowerCase() === String(cand).toLowerCase())?.airport ?? String(cand))
+                          : String(cand);
+                        onPickCandidate(issue.field, mapped);
+                        playEarcon('filled');
+                      }}
+                    >
+                      Use {String(cand)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>)}
+            {hotelOnlyUrl && (
+              <p style={{ marginTop: '0.5rem' }}>
+                <a className="btn btn--small btn--primary" href={hotelOnlyUrl}>
+                  Plan hotel-only stay (no flights) →
+                </a>
+              </p>
+            )}
           </div>}
           {(result.assumptions ?? []).length > 0 && <details className="quick-request__assumptions">
             <summary>Assumptions to check</summary>

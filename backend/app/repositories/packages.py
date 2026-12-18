@@ -67,6 +67,8 @@ class StoredPackage:
     validation_mode: str
     created_at: str
     updated_at: str
+    catalog_fingerprint: str | None = None
+    proven_minimum: bool = False
 
 
 # ------------------------------------------------------------------ serialization
@@ -131,6 +133,8 @@ def package_to_dict(package: Package) -> dict:
 
 def package_from_dict(data: dict) -> Package:
     """Inverse of package_to_dict. Raises TypeError / ValueError on a malformed document."""
+    if not isinstance(data, dict):
+        raise TypeError("expected a package object")
     if data.get("schema_version") != SCHEMA_VERSION:
         raise ValueError(
             f"unsupported package schema_version {data.get('schema_version')!r}"
@@ -157,6 +161,8 @@ def _row_to_stored(row) -> StoredPackage:
     try:
         package = package_from_dict(json.loads(row["package_json"]))
         request = json.loads(row["request_json"])
+        if not isinstance(request, dict):
+            raise TypeError("expected a request object")
     except (TypeError, ValueError, KeyError) as e:
         raise PackageIntegrityError(f"package {row['id']} cannot be read: {e}") from e
     if package.total != row["total_inr"]:
@@ -173,13 +179,15 @@ def _row_to_stored(row) -> StoredPackage:
         validation_mode=row["validation_mode"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
+        catalog_fingerprint=row["catalog_fingerprint"],
+        proven_minimum=bool(row["proven_minimum"]),
     )
 
 
 # ------------------------------------------------------------------ repository
 
 
-def save_package(package: Package, *, request: dict) -> str:
+def save_package(package: Package, *, request: dict, catalog=None, proven_minimum: bool = False) -> str:
     """Store a new, already validated package and return its id (a UUID).
 
     The package's trip_id is set to that id, so the export's trip identity matches the saved package.
@@ -192,11 +200,12 @@ def save_package(package: Package, *, request: dict) -> str:
     package_json = _package_json(package)
     request_json = json.dumps(request, ensure_ascii=False, default=str)
     now = _now()
-    identity = catalog_fingerprint(load_catalog())
+    identity = catalog_fingerprint(catalog if catalog is not None else load_catalog())
     with connect() as conn:
         conn.execute(
             "INSERT INTO packages (id, request_json, package_json, total_inr, version, status,"
-            " validation_mode, created_at, updated_at, catalog_fingerprint) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)",
+            " validation_mode, created_at, updated_at, catalog_fingerprint, proven_minimum)"
+            " VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)",
             (
                 package_id,
                 request_json,
@@ -207,6 +216,7 @@ def save_package(package: Package, *, request: dict) -> str:
                 now,
                 now,
                 identity,
+                int(proven_minimum),
             ),
         )
     log.info("saved package %s (total INR %s)", package_id, package.total)
@@ -241,7 +251,7 @@ def update_package(
             raise ValueError("only reservation confirmation may book a package")
         cur = conn.execute(
             "UPDATE packages SET package_json = ?, total_inr = ?, status = ?, validation_mode = ?,"
-            " version = version + 1, updated_at = ? WHERE id = ? AND version = ?",
+            " version = version + 1, updated_at = ?, proven_minimum = 0 WHERE id = ? AND version = ?",
             (
                 package_json,
                 package.total,
@@ -290,7 +300,7 @@ def modify_package(
             raise ValueError("a changed package must stay PLANNED")
         cur = conn.execute(
             "UPDATE packages SET package_json = ?, total_inr = ?, validation_mode = ?,"
-            " version = version + 1, updated_at = ? WHERE id = ? AND version = ? AND status = ?",
+            " version = version + 1, updated_at = ?, proven_minimum = 0 WHERE id = ? AND version = ? AND status = ?",
             (
                 _package_json(new_package),
                 new_package.total,

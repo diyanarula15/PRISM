@@ -2054,3 +2054,50 @@
 .explanation__partial summary { cursor: pointer; }
 .explanation__partial summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .explanation__partial ul { margin: 6px 0 0; padding-left: 1.2em; }
+
+/* Mode hint & hotel-only handoff in RequestForm */
+.planner__mode-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+/* Overnight airport wait warning banner */
+.overnight-warning {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-canvas));
+}
+
+/* Clara preview-before-apply proposal card */
+.concierge__proposal {
+  margin-top: 0.65rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-box);
+  background: color-mix(in srgb, var(--color-canvas) 94%, var(--color-ink) 6%);
+}
+
+.concierge__proposal-diff {
+  margin: 0.3rem 0 0.35rem;
+  font-size: var(--step-0);
+}
+
+.concierge__proposal-warn {
+  margin: 0.25rem 0;
+  font-size: var(--step--1);
+  font-weight: var(--weight-medium);
+  color: var(--color-accent);
+}
+
+.concierge__proposal-note {
+  margin: 0.25rem 0 0.45rem;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.concierge__proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

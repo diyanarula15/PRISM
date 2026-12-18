@@ -1,0 +1,38 @@
+{"text": "What is the best 6 nights Japan holiday from Bengaluru starting 10 April 2027 for 2 adults budget 3.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Tell me a 5 night Bali trip from Mumbai on 12 April 2027 for 2 adults budget 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Not canceling anything, plan a 4 night Singapore trip from Chennai 10 April 2027 for 2 adults budget 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "I want flexible cancellation for a 5 night Dubai trip from Delhi 10 April 2027 2 adults 2.5 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Free cancellation hotel in Bali 4 days 2 adults 65000", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Uh yeah Japan from Bangaluru to adults six nights 10th of April budget 3.5 lacks", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Dilli se Japan 6 raat 2 adults aur 1 bachcha 6 saal ka 10 April 2027 budget saadhe teen lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "मुंबई से दुबई 5 रातें 10 अप्रैल 2027 2 वयस्क बजट 2.5 लाख", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "बैंगलोर से बाली 4 दिन 2 वयस्क आराम और स्पा बजट 65000", "intent": "PLAN_HOLIDAY", "interests": ["relaxation", "wellness"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Show me holidays to Thailand from Mumbai for 5 nights on 8 April 2027 2 adults 2 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Find me a Japan package from Delhi 6 nights 10 April 2027 2 adults 3 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Snorkeling, volcano hike and kayaking in Bali for 5 days, very packed schedule", "intent": "PLAN_HOLIDAY", "interests": ["adventure", "nature"], "pace": "active", "edit_action": "NEW_OR_ADD"}
+{"text": "Slow mornings, massage, yoga and quiet beach in Bali", "intent": "PLAN_HOLIDAY", "interests": ["relaxation", "wellness"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Street ramen, sushi bars, izakayas and historic temples in Kyoto", "intent": "PLAN_HOLIDAY", "interests": ["food", "culture", "history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Theme park and aquarium for our kids in Singapore, relaxed pace", "intent": "PLAN_HOLIDAY", "interests": ["family"], "pace": "relaxed", "edit_action": "NEW_OR_ADD"}
+{"text": "Rooftop bars, nightclubs and luxury malls in Dubai", "intent": "PLAN_HOLIDAY", "interests": ["nightlife", "shopping"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Skyscrapers, royal palaces and historic architecture in Jaipur", "intent": "PLAN_HOLIDAY", "interests": ["architecture", "history"], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Actually change the budget to 4 lakh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "Switch destination from Japan to Bali please", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "UPDATE_FIELD"}
+{"text": "No kids anymore, remove children ages", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "CLEAR_FIELD"}
+{"text": "Clear everything and start fresh", "intent": "PLAN_HOLIDAY", "interests": [], "pace": "unspecified", "edit_action": "RESET_FORM"}
+{"text": "What will the weather in Tokyo be on 10 April 2027?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Is it rainy in Bali in April?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Kyoto ka mausam kaisa rehta hai April mein?", "intent": "WEATHER", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Where is my booking WL-4821?", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Check my reservation status for Japan", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Meri confirmed booking WL-9902 dikha do", "intent": "LOOKUP_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Cancel my Japan booking and refund my money", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "I want to cancel reservation WL-4821", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Meri Dubai booking cancel kar do refund chahiye", "intent": "CANCEL_RESERVATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Tell me about Tokyo and Kyoto", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Do Indians get visa on arrival in Thailand?", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Japan ki currency aur visa rules batao", "intent": "INFORMATION", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Hello how are you doing today?", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Order two pizzas for dinner under 1000 rupees", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Recommend a smartphone under 30000 rupees", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Book an Uber to Bangalore airport tomorrow", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}
+{"text": "Who won the cricket match yesterday?", "intent": "UNSUPPORTED", "interests": [], "pace": "unspecified", "edit_action": "NEW_OR_ADD"}

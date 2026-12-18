@@ -153,9 +153,12 @@ class Package:
             items.append({"type": "flight", "catalog_id": f.flight_id, "start": f.departure,
                           "end": f.arrival, "quantity": f.quantity, "price_inr": f.price})
 
-        def transfer(t: TransferOption):
-            items.append({"type": "transfer", "catalog_id": t.transfer_id, "start": t.pickup,
-                          "end": t.arrive, "quantity": t.quantity, "price_inr": t.price})
+        def transfer(t: TransferOption, role: str | None = None):
+            entry = {"type": "transfer", "catalog_id": t.transfer_id, "start": t.pickup,
+                     "end": t.arrive, "quantity": t.quantity, "price_inr": t.price}
+            if role:
+                entry["_role"] = role
+            items.append(entry)
 
         flight(self.arrival_flight)
         transfer(self.arrival_transfer)
@@ -173,7 +176,7 @@ class Package:
                                   "end": v.end, "quantity": v.quantity, "price_inr": v.price})
             if not last:
                 transfer(self.intercity[i])
-        transfer(self.departure_transfer)
+        transfer(self.departure_transfer, role="AIRPORT_DEPARTURE")
         flight(self.return_flight)
         return {
             "trip_id": self.trip_id,

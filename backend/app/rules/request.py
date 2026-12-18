@@ -68,12 +68,15 @@ def check_request(req: dict, data) -> list[Violation]:
                              f"start_date must be a YYYY-MM-DD date on or after {first}, "
                              f"got {req.get('start_date')!r}."))
 
-    if start is not None and nights_ok:
-        end = start + timedelta(days=nights)
-        if end > last:
-            out.append(Violation("R-REQ-5",
-                                 f"start_date plus {nights} nights returns on {end}, after the last "
-                                 f"available departure {last}."))
+    if start is not None and nights_ok and (last - start).days < nights:
+        try:
+            end = start + timedelta(days=nights)
+            return_day = f"returns on {end}, after"
+        except OverflowError:
+            return_day = "returns after"
+        out.append(Violation("R-REQ-5",
+                             f"start_date plus {nights} nights {return_day} the last "
+                             f"available departure {last}."))
 
     adults = req.get("adults")
     if not (_is_int(adults) and adults >= 1):

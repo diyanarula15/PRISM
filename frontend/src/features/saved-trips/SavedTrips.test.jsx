@@ -13,7 +13,8 @@ vi.mock('../../services/savedTripsApi.js', () => ({
   removeSavedTrip: vi.fn(),
 }));
 
-vi.mock('../../state/bookingStore.js', () => ({
+vi.mock('../../state/bookingStore.js', async (importOriginal) => ({
+  ...await importOriginal(),
   openPackage: vi.fn(),
 }));
 
@@ -71,6 +72,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('SavedTrips list', () => {
+  it('updates the open holiday after its bookmark is removed from Saved Trips', async () => {
+    const user = userEvent.setup();
+    api.removeSavedTrip.mockImplementationOnce(async () => { api.listSavedTrips.mockResolvedValue([PARIS]); });
+    render(<><SaveTripButton pkg={PLANNED_PKG} /><SavedTrips onClose={() => {}} /></>);
+    await screen.findByText('Saved ✓');
+    const card = (await screen.findByRole('heading', { name: 'Cherry blossom run' })).closest('li');
+    await user.click(within(card).getByRole('button', { name: 'Remove from saved' }));
+    await user.click(within(card).getByRole('button', { name: 'Remove from saved' }));
+
+    expect(await screen.findByRole('button', { name: 'Save trip' })).toBeTruthy();
+    expect(screen.queryByText('Saved ✓')).toBeNull();
+  });
+
   it('lists two saved trips with their facts', async () => {
     render(<SavedTrips onClose={() => {}} />);
     expect(await screen.findByRole('heading', { name: 'Cherry blossom run' })).toBeTruthy();

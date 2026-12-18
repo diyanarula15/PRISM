@@ -1,0 +1,9 @@
+{
+  "python": "3.14.0 (v3.14.0:ebf955df7a8, Oct  7 2025, 08:20:14) [Clang 16.0.0 (clang-1600.0.26.6)]",
+  "sqlite": "3.50.4",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "production_db_sha256_before": "507f1562b7628a19417bef01e773f71dd9b7f6a526f8eaf0c1d43ef8711e8d43",
+  "production_db_sha256_after": "507f1562b7628a19417bef01e773f71dd9b7f6a526f8eaf0c1d43ef8711e8d43",
+  "production_db_unchanged": true
+}

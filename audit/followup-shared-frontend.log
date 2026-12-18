@@ -1,0 +1,16 @@
+
+> wanderline-travel-shell@0.1.0 test
+> vitest run src/App.test.jsx src/services/apiClient.test.js src/features/DateField.test.jsx --maxWorkers=2 --minWorkers=1
+
+
+ RUN  v2.1.9 /Users/apple/Desktop/TBO/frontend
+
+ ✓ src/services/apiClient.test.js (6 tests) 11ms
+ ✓ src/features/DateField.test.jsx (4 tests) 228ms
+ ✓ src/App.test.jsx (2 tests) 30ms
+
+ Test Files  3 passed (3)
+      Tests  12 passed (12)
+   Start at  15:08:31
+   Duration  1.52s (transform 93ms, setup 0ms, collect 346ms, tests 268ms, environment 911ms, prepare 151ms)
+

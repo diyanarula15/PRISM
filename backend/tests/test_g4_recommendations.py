@@ -291,7 +291,8 @@ def test_option_metrics_are_exact_and_explained(client):
 
 
 def test_cheapest_matches_the_price_landscape_minimum(client):
-    cheapest = client.post("/api/package-options", json=MENON).json()["options"][0]
+    response = client.post("/api/package-options", json={**MENON, "objective": "MINIMUM_COST"}).json()
+    cheapest = response["options"][0]
     assert cheapest["labels"][0] == CHEAPEST
     cells = client.post(
         "/api/date-prices",

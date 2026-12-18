@@ -30,8 +30,10 @@ from typing import Any
 
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
+from pydantic import TypeAdapter, ValidationError
 
 from app.catalog.load import load_catalog
+from app.models import CalendarDay
 from app.routes.packages import InvalidRequest, parse_trip_request
 from app.services.date_prices import MAX_RANGE_DAYS, DateRangeError, build_calendar, calendar_payload
 
@@ -40,6 +42,7 @@ router = APIRouter()
 MAX_CONCURRENT_CALENDARS = 2           # the planner is CPU-bound; more in parallel only queues
 WAIT_FOR_SLOT_S = 30.0
 _slots = threading.BoundedSemaphore(MAX_CONCURRENT_CALENDARS)
+_DAY = TypeAdapter(CalendarDay)
 
 
 def _range_error(message: str) -> JSONResponse:
@@ -52,12 +55,10 @@ def _parse_day(body: dict, name: str) -> date | None:
     value = body.get(name)
     if value is None:
         return None
-    if not isinstance(value, str):
-        raise DateRangeError(f"{name} must be a date written YYYY-MM-DD.")
     try:
-        return date.fromisoformat(value)
-    except ValueError:
-        raise DateRangeError(f"{name} '{value}' is not a valid date (YYYY-MM-DD).") from None
+        return _DAY.validate_python(value)
+    except ValidationError:
+        raise DateRangeError(f"{name} must be a valid date written YYYY-MM-DD.") from None
 
 
 # A sync handler: FastAPI runs it in a worker thread, so the CPU-bound planner never blocks the

@@ -1,6 +1,9 @@
 // The backend returns events in itinerary order; this component only formats them.
 
+import { useEffect, useRef } from 'react';
+import { useStore } from '../state/store.js';
 import {
+  bookingStore,
   openAttractionDetails,
   openChange,
   openDelayRescue,
@@ -173,14 +176,30 @@ function DelayButton({ event }) {
   );
 }
 
-function Event({ event, day, editable, preview }) {
+function Event({ event, day, editable, preview, highlight }) {
+  const rowRef = useRef(null);
   const [time, title, detail] = describe(event, day, preview);
   const price = event.price_inr == null ? '' : event.price_inr === 0 ? 'Free' : formatINR(event.price_inr);
+  const isHighlighted = !preview && Boolean(highlight?.itemId && highlight.itemId === event.item_id);
+  const highlightCls = isHighlighted ? ` event--clara-${highlight.kind || 'inspecting'}` : '';
+
+  useEffect(() => {
+    if (isHighlighted && rowRef.current?.scrollIntoView) {
+      rowRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [isHighlighted, highlight?.kind]);
+
   // Photos appear only in the attraction and hotel detail drawers, not in the timeline.
   return (
-    <li className={`event event--${event.kind.toLowerCase()}`}>
+    <li ref={rowRef} className={`event event--${event.kind.toLowerCase()}${highlightCls}`} data-item-id={event.item_id}>
       <div className="event__time">{time}</div>
       <div className="event__body">
+        {isHighlighted && (
+          <p className="event__clara-pill" role="status">
+            <span className="event__clara-dot" aria-hidden="true" />
+            <span>Clara · {highlight.label || (highlight.kind === 'updated' ? 'Updated live' : 'Inspecting')}</span>
+          </p>
+        )}
         <p className="event__name">
           <span className="event__tag">{TAG[event.kind] ?? event.type}</span>
           {title}
@@ -207,10 +226,25 @@ function Event({ event, day, editable, preview }) {
  * @returns {JSX.Element}
  */
 export default function DayTimeline({ days, editable = false, preview = false }) {
+  const highlight = useStore(bookingStore, (s) => s.claraHighlight);
+  const dayRefs = useRef({});
+  useEffect(() => {
+    if (!preview && highlight?.date && !highlight.itemId) {
+      dayRefs.current[highlight.date]?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    }
+  }, [preview, highlight?.date, highlight?.itemId]);
+
   return (
     <ol className="days">
-      {days.map((day) => (
-        <li key={day.date} className="day">
+      {days.map((day) => {
+        const dayLit = !preview && Boolean(highlight?.date === day.date && !highlight.itemId);
+        return (
+        <li
+          key={day.date}
+          ref={(el) => { dayRefs.current[day.date] = el; }}
+          className={`day${dayLit ? ` day--clara-${highlight.kind || 'inspecting'}` : ''}`}
+          data-day-date={day.date}
+        >
           <header className="day__header">
             <span className="day__number">Day {day.day_number}</span>
             <h4 className="day__title">
@@ -220,7 +254,7 @@ export default function DayTimeline({ days, editable = false, preview = false })
           </header>
           <ol className="events">
             {day.events.map((event) => (
-              <Event key={`${event.kind}:${event.item_id}`} event={event} day={day.date} editable={editable && !preview} preview={preview} />
+              <Event key={`${event.kind}:${event.item_id}`} event={event} day={day.date} editable={editable && !preview} preview={preview} highlight={highlight} />
             ))}
           </ol>
           {editable && !preview && day.day_type !== 'DEPARTURE' && (
@@ -237,7 +271,8 @@ export default function DayTimeline({ days, editable = false, preview = false })
             </button>
           )}
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }

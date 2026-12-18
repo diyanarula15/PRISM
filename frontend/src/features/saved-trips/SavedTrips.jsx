@@ -5,10 +5,10 @@
  * Remove says so, because the holiday itself is kept.
  */
 
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import ReservationModal from '../reservations/ReservationModal.jsx';
 import { listSavedTrips, removeSavedTrip, renameSavedTrip } from '../../services/savedTripsApi.js';
-import { openPackage } from '../../state/bookingStore.js';
+import { openPackage, refreshSavedTrips } from '../../state/bookingStore.js';
 import { formatDate, formatDay, formatINR, formatTravelers, plural } from '../format.js';
 import './SavedTrips.css';
 
@@ -177,16 +177,20 @@ export default function SavedTrips({ onClose }) {
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [trips, setTrips] = useState([]);
   const [error, setError] = useState(null);
+  const request = useRef(0);
 
   const load = useCallback(() => {
+    const mine = ++request.current;
     setStatus('loading');
     setError(null);
     listSavedTrips()
       .then((list) => {
+        if (mine !== request.current) return;
         setTrips(list);
         setStatus('ready');
       })
       .catch((err) => {
+        if (mine !== request.current) return;
         setError(err);
         setStatus('error');
       });
@@ -194,10 +198,17 @@ export default function SavedTrips({ onClose }) {
 
   useEffect(() => {
     load();
+    return () => { request.current += 1; };
   }, [load]);
 
-  const replace = (card) => setTrips((list) => list.map((t) => (t.package_id === card.package_id ? card : t)));
-  const remove = (id) => setTrips((list) => list.filter((t) => t.package_id !== id));
+  const replace = (card) => {
+    setTrips((list) => list.map((t) => (t.package_id === card.package_id ? card : t)));
+    refreshSavedTrips();
+  };
+  const remove = (id) => {
+    setTrips((list) => list.filter((t) => t.package_id !== id));
+    refreshSavedTrips();
+  };
   const open = (id) => {
     openPackage(id);
     onClose();

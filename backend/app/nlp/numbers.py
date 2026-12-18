@@ -10,45 +10,82 @@ SCALES = {'hundred': 100, 'thousand': 1000, 'thousands': 1000, 'k': 1000, 'grand
 SMALL = r'(?:\d+(?:\.\d+)?|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -]+(?:one|two|three|four|five|six|seven|eight|nine))?|(?:' + '|'.join(reversed(list(ONES))) + r')|an?)(?!\w)'
 SMALL = r'(?:(?:one|two|three|four|five|six|seven|eight|nine|a)[ -]+hundred(?:[ -]+and)?(?:[ -]+(?:' + '|'.join([*TENS, *ONES]) + r')){0,2}(?!\w)|' + SMALL + r')'
 _DIGITS = r'\d+(?:,\d{2,3})*(?:\.\d+)?'
+_VALUE_WORDS = r'(?:' + '|'.join([*ONES, *TENS, *SCALES, 'half', 'quarter']) + r')\b'
 _WORDS = r'(?:' + '|'.join([*ONES, *TENS, *SCALES, 'and', 'a', 'half', 'quarter']) + r')\b'
 _SCALE_AHEAD = r'(?=[ ]*(?:' + '|'.join(SCALES) + r')\b)'
-# An amount is words/digits joined by spaces, with two guards: a digit may not follow a bare digit
-# ("2027 3 lakh") and may only follow a word when a scale comes next ("3 lakh 6 nights" is not 300006).
-# A bare dash between amounts ("3 lakh - 4 lakh") is a range, never a sum.
-MONEY = r'(?>' + _DIGITS + r'|' + _WORDS + r')(?:(?:[ ]+|(?<=\d)(?=[a-z])|-(?=[a-z]))' + _WORDS + r'|(?<=[a-z])[ ]+' + _DIGITS + _SCALE_AHEAD + r')*'
+# An amount is words/digits joined by spaces, with guards:
+# - a digit may not follow a bare digit ("2027 3 lakh") and may only follow a word when a scale comes next.
+# - connectors ("and", "a") may only appear BEFORE another value word/digit, never dangling at the end.
+# - bare dash between amounts ("3 lakh - 4 lakh") is a range, never a sum.
+MONEY = (
+    r'(?>' + _DIGITS + r'|' + _VALUE_WORDS + r'|\ba(?=[ ]+(?:' + '|'.join([*SCALES, 'half', 'quarter']) + r')\b))'
+    + r'(?:(?:[ ]+(?:(?:and|a)[ ]+)*|(?<=\d)(?=[a-z])|-(?=[a-z]))' + _VALUE_WORDS
+    + r'|(?<=[a-z])[ ]+(?:and[ ]+)?' + _DIGITS + _SCALE_AHEAD + r')*'
+)
+
+_COMMA_INTL_RE = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?')
+_COMMA_IND_RE = re.compile(r'\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?')
+_WORD_TOK_RE = re.compile(r'\d+(?:\.\d+)?|[a-z]+')
+_NUM_TOK_RE = re.compile(r'\d+(?:\.\d+)?')
 
 
 def number(text):
     text = text.strip().lower().replace('-', ' ')
     if ',' in text:
-        if not (re.fullmatch(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?', text)
-                or re.fullmatch(r'\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?', text)):
+        if not (_COMMA_INTL_RE.fullmatch(text) or _COMMA_IND_RE.fullmatch(text)):
             return None
         text = text.replace(',', '')
     try:
         return Decimal(text)
     except InvalidOperation:
         pass
-    words = re.findall(r'\d+(?:\.\d+)?|[a-z]+', text)
-    if not words: return None
+    words = _WORD_TOK_RE.findall(text)
+    if not words:
+        return None
     current, total, last_scale = Decimal(0), Decimal(0), None
-    for word in words:
-        if word == 'and': continue
-        if word in ('a', 'an'): current += 1
-        elif word in ONES: current += ONES[word]
-        elif word in TENS: current += TENS[word]
+    i = 0
+    n = len(words)
+    while i < n:
+        word = words[i]
+        if word == 'and':
+            i += 1
+            continue
+        if word in ('a', 'an'):
+            # "half a lakh" / "quarter of a lakh": ignore article right after leading fraction
+            if i > 0 and words[i - 1] in ('half', 'quarter'):
+                i += 1
+                continue
+            current += 1
+        elif word in ONES:
+            current += ONES[word]
+        elif word in TENS:
+            current += TENS[word]
         elif word in ('half', 'quarter'):
-            # "one and a half" has an article, not an extra whole unit.
-            if words.count('a') and current: current -= 1
-            current += Decimal('0.5') if word == 'half' else Decimal('0.25')
+            frac = Decimal('0.5') if word == 'half' else Decimal('0.25')
+            # "a lakh and a half" -> 100000 + 50000 (fraction of the preceding scale)
+            if last_scale is not None and total > 0 and (current == 0 or (i > 0 and words[i - 1] in ('a', 'an') and current == 1)):
+                total += Decimal(last_scale) * frac
+                current = Decimal(0)
+            else:
+                # "one and a half" has an article, not an extra whole unit.
+                if i > 0 and words[i - 1] in ('a', 'an') and current >= 1:
+                    current -= 1
+                current += frac
         elif word in SCALES:
-            if word == 'hundred': current = (current or 1) * 100
+            if word == 'hundred':
+                current = (current or 1) * 100
             else:
                 # "3 lakh 4 lakh" is two amounts, not 7 lakh: scales must strictly decrease.
-                if last_scale is not None and SCALES[word] >= last_scale: return None
-                total += (current or 1) * SCALES[word]; current = Decimal(0); last_scale = SCALES[word]
-        elif re.fullmatch(r'\d+(?:\.\d+)?', word): current += Decimal(word)
-        else: return None
+                if last_scale is not None and SCALES[word] >= last_scale:
+                    return None
+                total += (current or 1) * SCALES[word]
+                current = Decimal(0)
+                last_scale = SCALES[word]
+        elif _NUM_TOK_RE.fullmatch(word):
+            current += Decimal(word)
+        else:
+            return None
+        i += 1
     return total + current
 
 

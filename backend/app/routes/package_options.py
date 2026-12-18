@@ -11,7 +11,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool
 
 from app.catalog.load import load_catalog
 from app.engine.build import FOUND, MINIMUM_COST, WITHIN_BUDGET
@@ -26,7 +26,7 @@ OPTION_COUNT = 3
 
 class SelectBody(BaseModel):
     option_id: str
-    accept_over_budget: bool = False
+    accept_over_budget: StrictBool = False
 
 
 @router.post("/package-options")

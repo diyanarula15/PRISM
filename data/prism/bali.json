@@ -1,0 +1,845 @@
+{
+  "hotels": [
+    {
+      "id": "teak-ubud-direct-flex",
+      "supplier": "Hotel Direct",
+      "supplier_property_id": "HD-TEAK-UBD",
+      "name": "Ubud Teak Boutique Hotel",
+      "aliases": [
+        "Teak Boutique Hotel Bali"
+      ],
+      "address": "Jalan Raya Pengosekan No. 24, Ubud, Bali",
+      "lat": -8.5221,
+      "lng": 115.262,
+      "quality": 4.2,
+      "amenities": [
+        "Pool",
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Deluxe Garden King",
+        "category": "Deluxe Garden",
+        "occupancy": 2,
+        "bed": "1 king bed",
+        "size_sqm": 32,
+        "amenities": [
+          "Garden view"
+        ]
+      },
+      "base_price": 3600,
+      "taxes": 540,
+      "mandatory_fees": 0,
+      "total_price": 4140,
+      "currency": "INR",
+      "meal": "Breakfast",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.98,
+      "catalog_id": "HTL-DPS-002"
+    },
+    {
+      "id": "teak-ubud-orbit-saver",
+      "supplier": "Orbit Sample",
+      "supplier_property_id": "OR-308",
+      "name": "Teak Boutique Hotel Bali",
+      "aliases": [
+        "Ubud Teak Boutique Hotel"
+      ],
+      "address": "Jl. Raya Pengosekan 24, Ubud, Bali",
+      "lat": -8.52228,
+      "lng": 115.26208,
+      "quality": 4.2,
+      "amenities": [
+        "Pool",
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Garden Deluxe King Room",
+        "category": "deluxe garden",
+        "occupancy": 2,
+        "bed": "King",
+        "size_sqm": 32,
+        "amenities": [
+          "Garden view"
+        ]
+      },
+      "base_price": 3100,
+      "taxes": 465,
+      "mandatory_fees": 990,
+      "total_price": 4555,
+      "currency": "INR",
+      "meal": "Room only",
+      "cancellation": "No refund after purchase",
+      "refundable": false,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.93,
+      "catalog_id": "HTL-DPS-002"
+    },
+    {
+      "id": "teak-ubud-maple-king",
+      "supplier": "Maple Sample",
+      "supplier_property_id": "MP-904",
+      "name": "Teak Boutique Ubud",
+      "aliases": [
+        "Ubud Teak Boutique Hotel"
+      ],
+      "address": "Jl. Raya Pengosekan 24, Ubud, Bali",
+      "lat": -8.52207,
+      "lng": 115.26213,
+      "quality": 4.2,
+      "amenities": [
+        "Pool",
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Garden Deluxe King Room",
+        "category": "deluxe garden",
+        "occupancy": 2,
+        "bed": "King",
+        "size_sqm": 32,
+        "amenities": [
+          "Garden view"
+        ]
+      },
+      "base_price": 3900,
+      "taxes": 585,
+      "mandatory_fees": 0,
+      "total_price": 4485,
+      "currency": "INR",
+      "meal": "Room only",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.95,
+      "catalog_id": "HTL-DPS-002"
+    },
+    {
+      "id": "teak-ubud-maple-twin",
+      "supplier": "Maple Sample",
+      "supplier_property_id": "MP-904",
+      "name": "Teak Boutique Ubud",
+      "aliases": [
+        "Ubud Teak Boutique Hotel"
+      ],
+      "address": "Jl. Raya Pengosekan 24, Ubud, Bali",
+      "lat": -8.52207,
+      "lng": 115.26213,
+      "quality": 4.2,
+      "amenities": [
+        "Pool",
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Deluxe Garden Twin",
+        "category": "Deluxe Garden",
+        "occupancy": 2,
+        "bed": "2 twin beds",
+        "size_sqm": 32,
+        "amenities": [
+          "Garden view"
+        ]
+      },
+      "base_price": 3950,
+      "taxes": 592,
+      "mandatory_fees": 0,
+      "total_price": 4542,
+      "currency": "INR",
+      "meal": "Room only",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.95,
+      "catalog_id": "HTL-DPS-002"
+    },
+    {
+      "id": "teak-ubud-direct-suite",
+      "supplier": "Hotel Direct",
+      "supplier_property_id": "HD-TEAK-UBD",
+      "name": "Ubud Teak Boutique Hotel",
+      "aliases": [
+        "Teak Boutique Hotel Bali"
+      ],
+      "address": "Jalan Raya Pengosekan No. 24, Ubud, Bali",
+      "lat": -8.5221,
+      "lng": 115.262,
+      "quality": 4.2,
+      "amenities": [
+        "Pool",
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Family Garden Suite",
+        "category": "Family Suite",
+        "occupancy": 4,
+        "bed": "1 king and 2 twin beds",
+        "size_sqm": 57,
+        "amenities": [
+          "Garden view",
+          "Lounge"
+        ]
+      },
+      "base_price": 5750,
+      "taxes": 860,
+      "mandatory_fees": 0,
+      "total_price": 6610,
+      "currency": "INR",
+      "meal": "Breakfast",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.98,
+      "catalog_id": "HTL-DPS-002"
+    },
+    {
+      "id": "teak-ubud-orbit-unverified",
+      "supplier": "Orbit Sample",
+      "supplier_property_id": "OR-308",
+      "name": "Teak Boutique Hotel Bali",
+      "aliases": [
+        "Ubud Teak Boutique Hotel"
+      ],
+      "address": "Jl. Raya Pengosekan 24, Ubud, Bali",
+      "lat": null,
+      "lng": null,
+      "quality": 4.2,
+      "amenities": [
+        "Pool",
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Deluxe Garden King",
+        "category": "Deluxe Garden",
+        "occupancy": 2,
+        "bed": "King",
+        "size_sqm": null,
+        "amenities": [
+          "Garden view"
+        ]
+      },
+      "base_price": 3000,
+      "taxes": null,
+      "mandatory_fees": null,
+      "total_price": null,
+      "currency": "INR",
+      "meal": null,
+      "cancellation": null,
+      "refundable": null,
+      "payment": null,
+      "available": true,
+      "verified_at": null,
+      "reliability": null,
+      "catalog_id": "HTL-DPS-002"
+    },
+    {
+      "id": "teak-sanur-direct-flex",
+      "supplier": "Hotel Direct",
+      "supplier_property_id": "HD-TEAK-SNR",
+      "name": "Teak Boutique Hotel Sanur",
+      "aliases": [
+        "Teak Boutique Hotel Bali"
+      ],
+      "address": "Jalan Danau Tamblingan No. 75, Sanur, Bali",
+      "lat": -8.6925,
+      "lng": 115.2628,
+      "quality": 4.3,
+      "amenities": [
+        "Wi-Fi",
+        "Pool",
+        "Beach shuttle"
+      ],
+      "room": {
+        "name": "Courtyard King",
+        "category": "Courtyard",
+        "occupancy": 2,
+        "bed": "King",
+        "size_sqm": 35,
+        "amenities": [
+          "Courtyard view"
+        ]
+      },
+      "base_price": 4350,
+      "taxes": 650,
+      "mandatory_fees": 0,
+      "total_price": 5000,
+      "currency": "INR",
+      "meal": "Breakfast",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.96
+    },
+    {
+      "id": "orchid-seminyak-direct-flex",
+      "supplier": "Hotel Direct",
+      "supplier_property_id": "HD-ORCHID-SMY",
+      "name": "Seminyak Orchid Suites",
+      "aliases": [
+        "Orchid Suites Bali"
+      ],
+      "address": "Jalan Kayu Aya No. 18, Seminyak, Bali",
+      "lat": -8.68425,
+      "lng": 115.15745,
+      "quality": 4.8,
+      "amenities": [
+        "Spa",
+        "Pool",
+        "Wi-Fi"
+      ],
+      "room": {
+        "name": "Poolside King",
+        "category": "Poolside",
+        "occupancy": 2,
+        "bed": "1 king bed",
+        "size_sqm": 41,
+        "amenities": [
+          "Pool view"
+        ]
+      },
+      "base_price": 6500,
+      "taxes": 975,
+      "mandatory_fees": 0,
+      "total_price": 7475,
+      "currency": "INR",
+      "meal": "Breakfast",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.99,
+      "catalog_id": "HTL-DPS-001"
+    },
+    {
+      "id": "orchid-seminyak-orbit-suite",
+      "supplier": "Orbit Sample",
+      "supplier_property_id": "OR-487",
+      "name": "Orchid Suites Bali",
+      "aliases": [
+        "Seminyak Orchid Suites"
+      ],
+      "address": "Jl. Kayu Aya 18, Seminyak, Bali",
+      "lat": -8.68432,
+      "lng": 115.15758,
+      "quality": 4.8,
+      "amenities": [
+        "Spa",
+        "Pool",
+        "Wi-Fi"
+      ],
+      "room": {
+        "name": "Two Bedroom Orchid Suite",
+        "category": "Two Bedroom Suite",
+        "occupancy": 4,
+        "bed": "2 king beds",
+        "size_sqm": 75,
+        "amenities": [
+          "Pool view",
+          "Lounge"
+        ]
+      },
+      "base_price": 8875,
+      "taxes": 1330,
+      "mandatory_fees": 0,
+      "total_price": 10205,
+      "currency": "INR",
+      "meal": "Breakfast",
+      "cancellation": "No refund after purchase",
+      "refundable": false,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.96,
+      "catalog_id": "HTL-DPS-001"
+    },
+    {
+      "id": "fern-ubud-direct-flex",
+      "supplier": "Hotel Direct",
+      "supplier_property_id": "HD-FERN-UBD",
+      "name": "Fern Garden Lodge",
+      "aliases": [
+        "Fern Lodge Ubud"
+      ],
+      "address": "Jalan Tirta Tawar No. 36, Ubud, Bali",
+      "lat": -8.48005,
+      "lng": 115.2749,
+      "quality": 3.6,
+      "amenities": [
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Superior Queen",
+        "category": "Superior",
+        "occupancy": 2,
+        "bed": "1 queen bed",
+        "size_sqm": 24,
+        "amenities": [
+          "Balcony"
+        ]
+      },
+      "base_price": 2900,
+      "taxes": 430,
+      "mandatory_fees": 0,
+      "total_price": 3330,
+      "currency": "INR",
+      "meal": "Breakfast",
+      "cancellation": "Free cancellation until 48 hours before arrival",
+      "refundable": true,
+      "payment": "Pay at property",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.94
+    },
+    {
+      "id": "fern-ubud-maple-saver",
+      "supplier": "Maple Sample",
+      "supplier_property_id": "MP-711",
+      "name": "Fern Lodge Ubud",
+      "aliases": [
+        "Fern Garden Lodge"
+      ],
+      "address": "Jl. Tirta Tawar 36, Ubud, Bali",
+      "lat": -8.48015,
+      "lng": 115.27485,
+      "quality": 3.6,
+      "amenities": [
+        "Wi-Fi",
+        "Garden"
+      ],
+      "room": {
+        "name": "Superior Queen",
+        "category": "Superior",
+        "occupancy": 2,
+        "bed": "1 queen bed",
+        "size_sqm": 24,
+        "amenities": [
+          "Balcony"
+        ]
+      },
+      "base_price": 2690,
+      "taxes": 400,
+      "mandatory_fees": 0,
+      "total_price": 3090,
+      "currency": "INR",
+      "meal": "Room only",
+      "cancellation": "No refund after purchase",
+      "refundable": false,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.92
+    }
+  ],
+  "experiences": [
+    {
+      "id": "monkey-forest-gate",
+      "supplier": "Attraction Desk",
+      "supplier_product_id": "AD-FOREST",
+      "name": "Monkey Forest Entry",
+      "description": "Explore the sanctuary paths at your own pace with entry for one adult.",
+      "attraction": "Sacred Monkey Forest Sanctuary",
+      "included_attractions": [
+        "Sacred Monkey Forest Sanctuary"
+      ],
+      "lat": -8.5189,
+      "lng": 115.2588,
+      "duration_minutes": 90,
+      "start_minute": 540,
+      "end_minute": 990,
+      "transfers": false,
+      "meal": null,
+      "guide": false,
+      "access": "Standard sanctuary admission",
+      "equipment": [],
+      "interests": [
+        "nature",
+        "culture"
+      ],
+      "quality": 4.2,
+      "base_price": 690,
+      "taxes": 0,
+      "mandatory_fees": 0,
+      "total_price": 690,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.98,
+      "day_hint": 0,
+      "catalog_id": "ATT-DPS-003"
+    },
+    {
+      "id": "monkey-forest-orbit",
+      "supplier": "Orbit Sample",
+      "supplier_product_id": "OR-X91",
+      "name": "Sacred Monkey Forest Admission",
+      "description": "Self-guided admission to the sanctuary paths.",
+      "attraction": "Sacred Monkey Forest Sanctuary",
+      "included_attractions": [
+        "Sacred Monkey Forest Sanctuary"
+      ],
+      "lat": -8.51904,
+      "lng": 115.25871,
+      "duration_minutes": 90,
+      "start_minute": 540,
+      "end_minute": 990,
+      "transfers": false,
+      "meal": null,
+      "guide": false,
+      "access": "Standard sanctuary admission",
+      "equipment": [],
+      "interests": [
+        "nature",
+        "culture"
+      ],
+      "quality": 4.2,
+      "base_price": 630,
+      "taxes": 0,
+      "mandatory_fees": 120,
+      "total_price": 750,
+      "currency": "INR",
+      "cancellation": "No refund after purchase",
+      "refundable": false,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.95,
+      "day_hint": 0,
+      "catalog_id": "ATT-DPS-003"
+    },
+    {
+      "id": "monkey-forest-private",
+      "supplier": "Maple Sample",
+      "supplier_product_id": "MP-X39",
+      "name": "Monkey Forest Guided Walk",
+      "description": "A small-group sanctuary walk with a guide and round-trip pickup at any sample hotel.",
+      "attraction": "Sacred Monkey Forest Sanctuary",
+      "included_attractions": [
+        "Sacred Monkey Forest Sanctuary"
+      ],
+      "lat": -8.5189,
+      "lng": 115.2588,
+      "duration_minutes": 135,
+      "start_minute": 570,
+      "end_minute": 930,
+      "transfers": true,
+      "meal": null,
+      "guide": true,
+      "access": "Standard sanctuary admission",
+      "equipment": [],
+      "interests": [
+        "nature",
+        "culture"
+      ],
+      "quality": 4.7,
+      "base_price": 1600,
+      "taxes": 240,
+      "mandatory_fees": 0,
+      "total_price": 1840,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.97,
+      "day_hint": 0,
+      "catalog_id": "ATT-DPS-003"
+    },
+    {
+      "id": "ubud-palace-entry",
+      "supplier": "Attraction Desk",
+      "supplier_product_id": "AD-PALACE",
+      "name": "Ubud Royal Palace Courtyard",
+      "description": "A self-guided visit to the accessible palace courtyards.",
+      "attraction": "Ubud Royal Palace",
+      "included_attractions": [
+        "Ubud Royal Palace"
+      ],
+      "lat": -8.5069,
+      "lng": 115.2625,
+      "duration_minutes": 60,
+      "start_minute": 540,
+      "end_minute": 1020,
+      "transfers": false,
+      "meal": null,
+      "guide": false,
+      "access": "Public palace courtyards",
+      "equipment": [],
+      "interests": [
+        "culture"
+      ],
+      "quality": 3.8,
+      "base_price": 200,
+      "taxes": 0,
+      "mandatory_fees": 0,
+      "total_price": 200,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.98,
+      "day_hint": 0,
+      "catalog_id": "ATT-DPS-005"
+    },
+    {
+      "id": "rice-terrace-walk",
+      "supplier": "Attraction Desk",
+      "supplier_product_id": "AD-TERRACE",
+      "name": "Tegallalang Rice Terrace Walk",
+      "description": "Terrace admission and a self-guided walk between the viewpoints.",
+      "attraction": "Tegallalang Rice Terrace",
+      "included_attractions": [
+        "Tegallalang Rice Terrace"
+      ],
+      "lat": -8.4312,
+      "lng": 115.2793,
+      "duration_minutes": 90,
+      "start_minute": 540,
+      "end_minute": 930,
+      "transfers": false,
+      "meal": null,
+      "guide": false,
+      "access": "Terrace trails",
+      "equipment": [],
+      "interests": [
+        "nature",
+        "relaxation"
+      ],
+      "quality": 4.3,
+      "base_price": 480,
+      "taxes": 0,
+      "mandatory_fees": 0,
+      "total_price": 480,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.98,
+      "day_hint": 1,
+      "catalog_id": "ATT-DPS-004"
+    },
+    {
+      "id": "rice-terrace-cycling",
+      "supplier": "Maple Sample",
+      "supplier_product_id": "MP-X82",
+      "name": "Tegallalang Guided Cycling",
+      "description": "A guided rice-field cycling route with a bike, helmet, and round-trip pickup at any sample hotel.",
+      "attraction": "Tegallalang Rice Terrace",
+      "included_attractions": [
+        "Tegallalang Rice Terrace"
+      ],
+      "lat": -8.43137,
+      "lng": 115.27928,
+      "duration_minutes": 180,
+      "start_minute": 510,
+      "end_minute": 780,
+      "transfers": true,
+      "meal": null,
+      "guide": true,
+      "access": "Terrace trails and cycling route",
+      "equipment": [
+        "Bike",
+        "Helmet"
+      ],
+      "interests": [
+        "nature",
+        "adventure"
+      ],
+      "quality": 4.8,
+      "base_price": 2500,
+      "taxes": 375,
+      "mandatory_fees": 0,
+      "total_price": 2875,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.97,
+      "day_hint": 1,
+      "catalog_id": "ATT-DPS-004"
+    },
+    {
+      "id": "uluwatu-entry-direct",
+      "supplier": "Attraction Desk",
+      "supplier_product_id": "AD-ULUWATU",
+      "name": "Uluwatu Temple Admission",
+      "description": "Flexible temple grounds admission for a self-guided visit before sunset.",
+      "attraction": "Uluwatu Temple",
+      "included_attractions": [
+        "Uluwatu Temple"
+      ],
+      "lat": -8.8291,
+      "lng": 115.0849,
+      "duration_minutes": 75,
+      "start_minute": 780,
+      "end_minute": 1050,
+      "transfers": false,
+      "meal": null,
+      "guide": false,
+      "access": "Temple grounds",
+      "equipment": [],
+      "interests": [
+        "culture",
+        "nature"
+      ],
+      "quality": 4.3,
+      "base_price": 560,
+      "taxes": 60,
+      "mandatory_fees": 0,
+      "total_price": 620,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.98,
+      "day_hint": 2,
+      "catalog_id": "ATT-DPS-001"
+    },
+    {
+      "id": "uluwatu-sunset-bundle",
+      "supplier": "Maple Sample",
+      "supplier_product_id": "MP-X56",
+      "name": "Uluwatu Sunset, Kecak & Dinner",
+      "description": "A fixed evening tour with a temple guide, Kecak show, dinner, and round-trip pickup at any sample hotel.",
+      "attraction": "Uluwatu Temple",
+      "included_attractions": [
+        "Uluwatu Temple",
+        "Uluwatu Kecak Stage"
+      ],
+      "lat": -8.82902,
+      "lng": 115.08474,
+      "duration_minutes": 120,
+      "start_minute": 1020,
+      "end_minute": 1140,
+      "transfers": true,
+      "meal": "Dinner",
+      "guide": true,
+      "access": "Temple grounds and Kecak show",
+      "equipment": [],
+      "interests": [
+        "culture",
+        "nature",
+        "relaxation"
+      ],
+      "quality": 4.9,
+      "base_price": 3650,
+      "taxes": 550,
+      "mandatory_fees": 100,
+      "total_price": 4300,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.97,
+      "day_hint": 2,
+      "catalog_id": "ATT-DPS-001"
+    },
+    {
+      "id": "uluwatu-kecak-dance",
+      "supplier": "Attraction Desk",
+      "supplier_product_id": "AD-KECAK",
+      "name": "Uluwatu Kecak Dance",
+      "description": "A timed evening seat at the clifftop Kecak performance.",
+      "attraction": "Uluwatu Kecak Stage",
+      "included_attractions": [
+        "Uluwatu Kecak Stage"
+      ],
+      "lat": -8.82885,
+      "lng": 115.08416,
+      "duration_minutes": 60,
+      "start_minute": 1080,
+      "end_minute": 1140,
+      "transfers": false,
+      "meal": null,
+      "guide": false,
+      "access": "Kecak show",
+      "equipment": [],
+      "interests": [
+        "culture"
+      ],
+      "quality": 4.5,
+      "base_price": 1000,
+      "taxes": 150,
+      "mandatory_fees": 50,
+      "total_price": 1200,
+      "currency": "INR",
+      "cancellation": "No refund after purchase",
+      "refundable": false,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.96,
+      "day_hint": 2
+    },
+    {
+      "id": "sanur-boardwalk",
+      "supplier": "Orbit Sample",
+      "supplier_product_id": "OR-X73",
+      "name": "Sanur Coastal Boardwalk",
+      "description": "A small-group walk to beachfront cafes and viewpoints, with a guide.",
+      "attraction": "Sanur Boardwalk",
+      "included_attractions": [
+        "Sanur Boardwalk"
+      ],
+      "lat": -8.6959,
+      "lng": 115.2671,
+      "duration_minutes": 90,
+      "start_minute": 900,
+      "end_minute": 1050,
+      "transfers": false,
+      "meal": null,
+      "guide": true,
+      "access": "Public boardwalk",
+      "equipment": [],
+      "interests": [
+        "relaxation",
+        "nature"
+      ],
+      "quality": 4.4,
+      "base_price": 690,
+      "taxes": 100,
+      "mandatory_fees": 0,
+      "total_price": 790,
+      "currency": "INR",
+      "cancellation": "Free cancellation until 24 hours before the activity",
+      "refundable": true,
+      "payment": "Prepay",
+      "available": true,
+      "verified_at": "2026-11-12T09:00:00Z",
+      "reliability": 0.95,
+      "day_hint": 3
+    }
+  ]
+}

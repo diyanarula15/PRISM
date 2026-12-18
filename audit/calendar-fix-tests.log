@@ -1,0 +1,22 @@
+
+> wanderline-travel-shell@0.1.0 test
+> vitest run src/features/DateField.test.jsx src/features/prism/PrismDemo.test.jsx --maxWorkers=1 --minWorkers=1
+
+
+ RUN  v2.1.9 /Users/apple/Desktop/TBO/frontend
+
+ ✓ src/features/prism/PrismDemo.test.jsx (7 tests) 10705ms
+   ✓ PRISM demo > submits personalized dates and preferences, selects a scenario, and resets from the server 6018ms
+   ✓ PRISM demo > shows comparable rates, traps keyboard focus, and applies a feasible change with locks 2032ms
+   ✓ PRISM demo > shows the attempted replacement and missing metrics, and only applies a feasible alternative 1177ms
+   ✓ PRISM demo > discards a superseded search and keeps the reset baseline 303ms
+   ✓ PRISM demo > ignores a dismissed preview that resolves after a newer preview 697ms
+ ✓ src/features/DateField.test.jsx (2 tests) 1252ms
+   ✓ keeps the date picker usable when Edit trip scrolling continues after opening it 771ms
+   ✓ keeps a portal calendar anchored when its scrollable form moves the field 476ms
+
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  05:52:20
+   Duration  50.01s (transform 8.93s, setup 0ms, collect 22.09s, tests 11.96s, environment 11.97s, prepare 967ms)
+

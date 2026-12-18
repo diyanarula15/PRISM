@@ -1,0 +1,110 @@
+{
+  "validation": {
+    "rows": 764,
+    "legacy_intent": {
+      "accuracy": 0.7408,
+      "macro_f1": 0.2116
+    },
+    "hybrid_intent": {
+      "accuracy": 0.9987,
+      "macro_f1": 0.9973
+    },
+    "hybrid_interests_micro_f1": 0.8221,
+    "hybrid_pace": {
+      "accuracy": 0.9686,
+      "macro_f1": 0.9369
+    },
+    "hybrid_edit_action": {
+      "accuracy": 0.8691,
+      "macro_f1": 0.8089
+    }
+  },
+  "test": {
+    "rows": 903,
+    "legacy_intent": {
+      "accuracy": 0.7575,
+      "macro_f1": 0.2134
+    },
+    "hybrid_intent": {
+      "accuracy": 0.9657,
+      "macro_f1": 0.8983
+    },
+    "hybrid_interests_micro_f1": 0.8258,
+    "hybrid_pace": {
+      "accuracy": 0.9756,
+      "macro_f1": 0.9465
+    },
+    "hybrid_edit_action": {
+      "accuracy": 0.9701,
+      "macro_f1": 0.9345
+    }
+  },
+  "adversarial": {
+    "rows": 38,
+    "legacy_intent": {
+      "accuracy": 0.6316,
+      "macro_f1": 0.398
+    },
+    "hybrid_intent": {
+      "accuracy": 0.9737,
+      "macro_f1": 0.9776
+    },
+    "hybrid_interests_micro_f1": 0.9333,
+    "hybrid_pace": {
+      "accuracy": 1.0,
+      "macro_f1": 0.75
+    },
+    "hybrid_edit_action": {
+      "accuracy": 1.0,
+      "macro_f1": 1.0
+    }
+  },
+  "slot_benchmark": {
+    "total": 44,
+    "passed": 44,
+    "accuracy": 1.0,
+    "by_category": {
+      "clean": {
+        "passed": 12,
+        "total": 12,
+        "accuracy": 1.0
+      },
+      "asr": {
+        "passed": 8,
+        "total": 8,
+        "accuracy": 1.0
+      },
+      "hinglish": {
+        "passed": 4,
+        "total": 4,
+        "accuracy": 1.0
+      },
+      "hindi": {
+        "passed": 2,
+        "total": 2,
+        "accuracy": 1.0
+      },
+      "relative": {
+        "passed": 2,
+        "total": 2,
+        "accuracy": 1.0
+      },
+      "adversarial": {
+        "passed": 8,
+        "total": 8,
+        "accuracy": 1.0
+      },
+      "audit-spoken": {
+        "passed": 8,
+        "total": 8,
+        "accuracy": 1.0
+      }
+    },
+    "latency_ms": {
+      "p50": 4.642,
+      "p95": 9.22,
+      "max": 16.755
+    },
+    "failures": []
+  }
+}

@@ -1,0 +1,61 @@
+
+> wanderline-travel-shell@0.1.0 test
+> vitest run --reporter=dot
+
+
+ RUN  v2.1.9 /Users/apple/Desktop/TBO/frontend
+
+ ✓ src/features/price-landscape/landscapeModel.test.js (41 tests) 15ms
+ ✓ src/features/atlas/CountryMap.test.jsx (6 tests) 244ms
+ ✓ src/features/package-options/PackageOptions.test.jsx (10 tests) 1103ms
+ ✓ src/features/saved-trips/SavedTrips.test.jsx (9 tests) 1239ms
+ ✓ src/features/atlas/AtlasPanels.test.jsx (5 tests) 809ms
+   ✓ Atlas route panels > shows focused stop, night controls, errors and supplied route actions 497ms
+ ✓ src/features/AttractionDetails.test.jsx (6 tests) 1130ms
+   ✓ AttractionDetails > shows the right attraction for each id it is opened with 676ms
+ ✓ src/features/atlas/ExplorerAtlas.test.jsx (9 tests) 4145ms
+   ✓ Atlas workflow > clicking a pin immediately focuses Edit Route without searching or saving 350ms
+   ✓ Atlas workflow > previews the exact draft and applies only the server token/response 522ms
+   ✓ Atlas workflow > clears an accepted preview when the local route changes 598ms
+   ✓ Atlas workflow > requires explicit acknowledgment of a real over-budget total 517ms
+   ✓ Atlas workflow > keeps incomplete proposals unsaved with no apply action 582ms
+   ✓ Atlas workflow > disables duplicate submissions and ignores a canceled late preview 456ms
+   ✓ Atlas workflow > sends one apply request even for two immediate activations 530ms
+   ✓ Atlas workflow > discards a stale accepted preview and requires a package reload 546ms
+ ✓ src/features/prism/PrismDemo.test.jsx (7 tests) 5370ms
+   ✓ PRISM demo > submits personalized dates and preferences, selects a scenario, and resets from the server 1797ms
+   ✓ PRISM demo > shows comparable rates, traps keyboard focus, and applies a feasible change with locks 1154ms
+   ✓ PRISM demo > shows the attempted replacement and missing metrics, and only applies a feasible alternative 595ms
+   ✓ PRISM demo > discards a superseded search and keeps the reset baseline 407ms
+   ✓ PRISM demo > ignores a dismissed preview that resolves after a newer preview 1011ms
+ ✓ src/features/price-landscape/dateUtils.test.js (25 tests) 26ms
+ ✓ src/features/AttractionPicker.test.jsx (6 tests) 1766ms
+   ✓ AttractionPicker > ticking attractions updates the count 1043ms
+ ✓ src/features/quick-request/QuickRequest.test.jsx (4 tests) 1138ms
+   ✓ QuickRequest > reviews extracted values and applies only after the explicit action 719ms
+ ✓ src/features/atlas/routeDraft.test.js (7 tests) 12ms
+ ✓ src/features/quick-request/quickRequestIntegration.test.jsx (6 tests) 2309ms
+   ✓ S1 form and planner handoff > applies only on review, then uses the existing option search with manual corrections 1559ms
+   ✓ S1 form and planner handoff > requires missing child ages and date before enabling holiday search 745ms
+ ✓ src/services/datePricesApi.test.js (5 tests) 22ms
+ ✓ src/state/bookingStore.test.js (3 tests) 64ms
+ ✓ src/features/price-landscape/PriceLandscape.test.jsx (28 tests) 8266ms
+   ✓ month navigation and loading > steps across a year boundary and disables Previous at the first month of the window 596ms
+   ✓ month navigation and loading > original date comparison is fetched separately when the original date is in another month 732ms
+   ✓ rapid navigation > ignores a month response that arrives after the user has moved on 394ms
+   ✓ generating a holiday > passes the selected date to onGenerate once, and disables the button while pending 711ms
+   ✓ traveler details and failures > sends the same traveler details with every fetch 459ms
+   ✓ traveler details and failures > shows the error and Retry, with no rupee amounts, when the API cannot be reached 439ms
+   ✓ shared requests under StrictMode, and retry > after a failed month, Retry fires a second request and shows the prices 407ms
+   ✓ no complete trip on an INFEASIBLE date > explains the date and offers the nearest proven start, which Show selects 361ms
+   ✓ no complete trip on an INFEASIBLE date > says there is no proven trip this month and steps to the next month when none is proven 413ms
+ ✓ src/features/atlas/cityPlanState.test.js (2 tests) 23ms
+ ✓ src/features/atlas/geography.test.js (4 tests) 18ms
+ ✓ src/features/price-landscape/ExploreDatesButton.test.jsx (1 test) 257ms
+ ✓ src/features/PhotoCredits.test.jsx (1 test) 223ms
+
+ Test Files  20 passed (20)
+      Tests  185 passed (185)
+   Start at  05:35:41
+   Duration  11.12s (transform 1.90s, setup 0ms, collect 9.48s, tests 28.18s, environment 22.69s, prepare 3.38s)
+

@@ -48,9 +48,9 @@ export default function NavBar({ actions }) {
   return (
     <header className="nav">
       {/* Brand */}
-      <a className="nav__brand" href="/" aria-label="Wanderline - home">
+      <a className="nav__brand" href="/" aria-label="PRISM - home">
         <BrandMark />
-        <span className="nav__wordmark">Wanderline</span>
+        <span className="nav__wordmark">PRISM</span>
       </a>
 
       <div className="nav__right">

@@ -4,10 +4,10 @@
  *
  * The value is an ISO date string ("2027-03-14") or "". Days outside [min, max] are disabled.
  * The popover is portalled to <body> and placed above or below the trigger - whichever has room -
- * and kept inside the viewport. Escape, an outside click or scrolling closes it.
+ * and kept inside the viewport as the page or form scrolls. Escape or an outside click closes it.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -20,7 +20,13 @@ const toIso = (year, month, day) => `${year}-${pad(month + 1)}-${pad(day)}`;
 /** "2027-03-14" → { year: 2027, month: 2, day: 14 } (month is 0-based), or null. */
 function parseIso(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
-  return match ? { year: Number(match[1]), month: Number(match[2]) - 1, day: Number(match[3]) } : null;
+  if (!match) return null;
+  const year = Number(match[1]), month = Number(match[2]) - 1, day = Number(match[3]);
+  // setFullYear avoids Date's special interpretation of years 00–99 as 1900–1999.
+  const date = new Date(0);
+  date.setFullYear(year, month, day);
+  return year >= 100 && date.getFullYear() === year && date.getMonth() === month && date.getDate() === day
+    ? { year, month, day } : null;
 }
 function todayIso() {
   const now = new Date();
@@ -52,6 +58,7 @@ function CalendarIcon() {
 export default function DateField({ value, onChange, min, max, id, name, className, ...aria }) {
   const triggerRef = useRef(null);
   const popoverRef = useRef(null);
+  const focusOnOpen = useRef(false);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState({ year: 0, month: 0 }); // month on show
   const [place, setPlace] = useState(null); // { left, top } once measured
@@ -63,9 +70,9 @@ export default function DateField({ value, onChange, min, max, id, name, classNa
 
   /** The month to show first: the chosen date's, else today's pulled into [min, max]. */
   function startMonth() {
-    let iso = value || today;
-    if (!value && min && iso < min) iso = min;
-    if (!value && max && iso > max) iso = max;
+    let iso = parseIso(value) ? value : today;
+    if (min && iso < min) iso = min;
+    if (max && iso > max) iso = max;
     const { year, month } = parseIso(iso) ?? parseIso(today);
     return { year, month };
   }
@@ -74,12 +81,13 @@ export default function DateField({ value, onChange, min, max, id, name, classNa
     if (open) return setOpen(false);
     setView(startMonth());
     setPlace(null);
+    focusOnOpen.current = true;
     setOpen(true);
   }
 
   // The allowed window can arrive (from /api/meta) after the popover opened: re-aim it.
   useEffect(() => {
-    if (open && !value) setView(startMonth());
+    if (open) setView(startMonth());
   }, [min, max]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function step(delta) {
@@ -92,23 +100,38 @@ export default function DateField({ value, onChange, min, max, id, name, classNa
   function pick(iso) {
     onChange(iso);
     setOpen(false);
-    triggerRef.current.focus();
+    triggerRef.current.focus({ preventScroll: true });
   }
 
   // Place the popover: below the trigger if it fits, otherwise above; clamp into the viewport.
-  useLayoutEffect(() => {
-    if (!open) return;
+  const positionPopover = useCallback(() => {
+    if (!triggerRef.current || !popoverRef.current) return;
     // Anchor to the whole field (label + control) so the label stays readable.
     const trigger = (triggerRef.current.closest('.field') ?? triggerRef.current).getBoundingClientRect();
     const card = popoverRef.current.getBoundingClientRect();
     const below = window.innerHeight - trigger.bottom - GAP - MARGIN;
     const above = trigger.top - GAP - MARGIN;
     const top = card.height <= below || below >= above ? trigger.bottom + GAP : trigger.top - GAP - card.height;
-    setPlace({
+    const next = {
       left: Math.max(MARGIN, Math.min(trigger.left, window.innerWidth - card.width - MARGIN)),
       top: Math.max(MARGIN, Math.min(top, window.innerHeight - card.height - MARGIN)),
-    });
-  }, [open, view]);
+    };
+    setPlace((previous) => previous?.left === next.left && previous?.top === next.top ? previous : next);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (open) positionPopover();
+  }, [open, view, positionPopover]);
+
+  useLayoutEffect(() => {
+    if (!open || !place || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    const calendar = popoverRef.current;
+    const day = calendar?.querySelector('.calendar__day[aria-pressed="true"]:not(:disabled)')
+      ?? calendar?.querySelector('.calendar__day:not(:disabled)')
+      ?? calendar?.querySelector('button:not(:disabled)');
+    day?.focus({ preventScroll: true });
+  }, [open, place]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -119,19 +142,20 @@ export default function DateField({ value, onChange, min, max, id, name, classNa
     const onKeyDown = (event) => {
       if (event.key !== 'Escape') return;
       close();
-      triggerRef.current?.focus();
+      triggerRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
-    window.addEventListener('scroll', close, { passive: true });
-    window.addEventListener('resize', close);
+    // Capture nested form scrolls too: the calendar is portalled to body, outside that scroller.
+    window.addEventListener('scroll', positionPopover, { capture: true, passive: true });
+    window.addEventListener('resize', positionPopover);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('scroll', close);
-      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', positionPopover, true);
+      window.removeEventListener('resize', positionPopover);
     };
-  }, [open]);
+  }, [open, positionPopover]);
 
   // Leading blanks (weeks start on Monday) + the days of the month.
   const lead = (new Date(view.year, view.month, 1).getDay() + 6) % 7;

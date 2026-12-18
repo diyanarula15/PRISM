@@ -37,33 +37,78 @@ import { createTransfers } from './actors/transfers.js';
 import { createAttraction } from './actors/attraction.js';
 import { createItinerary } from './actors/itinerary.js';
 
+function release(cleanup) {
+  try {
+    cleanup();
+  } catch (error) {
+    console.warn('[scene] Could not release a 3D resource.', error);
+  }
+}
+
+function disposeSceneResources(scene) {
+  const resources = new Set();
+  scene.traverse((node) => {
+    if (node.geometry) resources.add(node.geometry);
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of materials) {
+      if (!material || resources.has(material)) continue;
+      resources.add(material);
+      for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+    }
+  });
+  resources.forEach((resource) => release(() => resource.dispose()));
+}
+
 /**
  * Create and start the animated scene on a canvas.
  *
  * @param {HTMLCanvasElement} canvas  Canvas to render into (sized by CSS).
- * @param {{ reducedMotion?: boolean, label?: HTMLElement | null }} [options]
+ * @param {{ reducedMotion?: boolean, label?: HTMLElement | null, onError?: (error: Error) => void }} [options]
  *   reducedMotion - skip the scroll sequence; render one static hero frame.
  *   label - element moved over the hovered actor (see SceneCanvas.jsx); its
  *   `[data-label-text]` child receives the text, `data-on` toggles visibility.
+ *   onError - optional callback for failures after startup.
  * @returns {{ dispose: () => void }} Call `dispose()` on unmount.
  */
-export function createScene(canvas, { reducedMotion = false, label = null } = {}) {
-  const palette = buildScenePalette(readTheme());
-  const choreography = createChoreography({ reducedMotion });
-
-  // ── Renderer ───────────────────────────────────────────────────────────
+export function createScene(canvas, options = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // cap for 60fps on hi-dpi
+  const scene = new THREE.Scene();
+  const cleanup = [() => renderer.dispose(), () => disposeSceneResources(scene)];
+  const lifecycle = {
+    disposed: false,
+    addCleanup: (callback) => cleanup.push(callback),
+    dispose() {
+      if (lifecycle.disposed) return;
+      lifecycle.disposed = true;
+      cleanup.reverse().forEach(release);
+      cleanup.length = 0;
+    },
+  };
+
+  try {
+    startScene(canvas, renderer, scene, lifecycle, options);
+  } catch (error) {
+    lifecycle.dispose();
+    throw error;
+  }
+
+  return { dispose: lifecycle.dispose };
+}
+
+function startScene(canvas, renderer, scene, lifecycle, { reducedMotion = false, startAtHero = false, label = null, onError } = {}) {
+  const palette = buildScenePalette(readTheme());
+  const choreography = createChoreography({ reducedMotion, startAtHero });
+  lifecycle.addCleanup(choreography.dispose);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const scene = new THREE.Scene();
   scene.background = palette.canvas; // identical to the CSS canvas colour
   const fog = new THREE.Fog(palette.canvas, FOG.cabin.near, FOG.cabin.far);
   scene.fog = fog;
 
   // ── Camera ─────────────────────────────────────────────────────────────
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
+  const layoutCamera = camera.clone();
   const heroKeyframe = CAMERA_KEYFRAMES[CAMERA_KEYFRAMES.length - 1];
 
   // ── Studio lighting ────────────────────────────────────────────────────
@@ -71,6 +116,7 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
   // go flat black) + crisp rim (separates silhouettes from the sky).
   scene.add(new THREE.HemisphereLight(0xffffff, palette.shade, 1.7));
   const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+  lifecycle.addCleanup(() => sun.shadow.dispose());
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.left = sun.shadow.camera.bottom = -6;
@@ -129,6 +175,11 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
   // ── Rule-of-Thirds layout ──────────────────────────────────────────────
   const ray = new THREE.Vector3();
   const offset = new THREE.Vector3();
+  let previousWidth = 0;
+  let previousHeight = 0;
+  let previousPixelRatio = 0;
+  const scrollTrack = document.querySelector('[data-scroll-track]');
+  let sceneBottom = Infinity;
 
   /**
    * Resize the renderer and re-anchor the hero focal point so it projects
@@ -138,22 +189,41 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
   function layout() {
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
-    renderer.setSize(width, height, false);
+    sceneBottom = scrollTrack ? scrollTrack.getBoundingClientRect().bottom + window.scrollY : Infinity;
+    if (!width || !height) return;
+    const aspect = width / height;
+    choreography.setAspect(aspect);
+    // A Retina screen previously rendered four times the viewport pixels.
+    // Bound GPU work without changing the composition or CSS dimensions.
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2_000_000 / (width * height)));
+    const resized = width !== previousWidth || height !== previousHeight;
+    if (!resized && pixelRatio === previousPixelRatio) return;
+    if (pixelRatio !== previousPixelRatio) renderer.setPixelRatio(pixelRatio);
+    if (resized) renderer.setSize(width, height, false);
+    previousWidth = width;
+    previousHeight = height;
+    previousPixelRatio = pixelRatio;
 
-    camera.aspect = width / height;
-    camera.position.fromArray(heroKeyframe.position);
-    camera.lookAt(offset.fromArray(heroKeyframe.target));
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    choreography.setAspect(camera.aspect);
+    layoutCamera.aspect = camera.aspect;
+    layoutCamera.position.fromArray(heroKeyframe.position);
+    layoutCamera.lookAt(offset.fromArray(heroKeyframe.target));
+    layoutCamera.updateProjectionMatrix();
+    layoutCamera.updateMatrixWorld();
 
-    const anchor = camera.aspect >= 1 ? COMPOSITION.wide : COMPOSITION.tall;
+    const wideWeight = THREE.MathUtils.smoothstep(camera.aspect, 0.9, 1.1);
+    const anchor = {
+      x: THREE.MathUtils.lerp(COMPOSITION.tall.x, COMPOSITION.wide.x, wideWeight),
+      y: THREE.MathUtils.lerp(COMPOSITION.tall.y, COMPOSITION.wide.y, wideWeight),
+      scale: THREE.MathUtils.lerp(COMPOSITION.tall.scale, COMPOSITION.wide.scale, wideWeight),
+    };
     // Un-project the NDC anchor and intersect the ray with the z = 0 plane.
-    ray.set(anchor.x, anchor.y, 0.5).unproject(camera).sub(camera.position).normalize();
-    stage.position.copy(camera.position).addScaledVector(ray, -camera.position.z / ray.z);
+    ray.set(anchor.x, anchor.y, 0.5).unproject(layoutCamera).sub(layoutCamera.position).normalize();
+    stage.position.copy(layoutCamera.position).addScaledVector(ray, -layoutCamera.position.z / ray.z);
     stage.scale.setScalar(anchor.scale);
 
-    worldMap.layout(camera);
+    worldMap.layout(layoutCamera);
     airplanes.object.position.copy(stage.position);
     sun.position.copy(stage.position).add(offset.set(-5, 9, 7));
     sun.target.position.copy(stage.position);
@@ -173,6 +243,7 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
 
   /** @param {PointerEvent} event */
   function onPointerMove(event) {
+    if (event.pointerType === 'touch') return;
     pointer.set((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
     cursor.x = event.clientX;
     cursor.y = event.clientY;
@@ -181,6 +252,8 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
 
   function onPointerOut() {
     cursor.overScene = false;
+    pointer.set(0, 0);
+    if (label) delete label.dataset.on;
   }
 
   const labelText = label?.querySelector('[data-label-text]');
@@ -194,7 +267,7 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
    * the label follows moving actors.
    */
   function updateHoverLabel(stage) {
-    if (!label) return;
+    if (!labelText) return;
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     let best = null;
@@ -267,44 +340,93 @@ export function createScene(canvas, { reducedMotion = false, label = null } = {}
   }
 
   // ── Animation loop ─────────────────────────────────────────────────────
-  const clock = new THREE.Clock();
   // DEBUG: `?time=12` starts the animation clock 12 s in (to inspect a flight moment).
-  let elapsed = Number(new URLSearchParams(window.location.search).get('time')) || 0;
-  let frameId = 0;
+  const pinnedTime = Number(new URLSearchParams(window.location.search).get('time'));
+  let elapsed = Number.isFinite(pinnedTime) ? pinnedTime : 0;
+  let frameId = null;
+  let previousFrame = null;
 
-  /** rAF tick. Delta is clamped so a background tab never causes a jump. */
-  function tick() {
-    frameId = requestAnimationFrame(tick);
-    const delta = Math.min(clock.getDelta(), 0.05);
-    elapsed += delta;
-    renderFrame(elapsed, delta);
+  const canAnimate = () => !reducedMotion && !document.hidden && window.scrollY < sceneBottom;
+
+  function stopAnimation() {
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+    previousFrame = null;
+    onPointerOut();
   }
 
-  const resizeObserver = new ResizeObserver(layout);
-  resizeObserver.observe(canvas);
+  function syncAnimation() {
+    if (lifecycle.disposed || reducedMotion) return;
+    if (canAnimate()) {
+      if (frameId === null) frameId = requestAnimationFrame(tick);
+    } else {
+      stopAnimation();
+      // A jump past the scene still needs to reveal the planner HUD.
+      if (!document.hidden) choreography.settle();
+    }
+  }
+
+  function fail(error) {
+    lifecycle.dispose();
+    if (onError) onError(error);
+    else console.warn('[scene] 3D rendering stopped.', error);
+  }
+
+  /** rAF tick. Delta is clamped so a background tab never causes a jump. */
+  function tick(timestamp) {
+    frameId = null;
+    if (lifecycle.disposed) return;
+    try {
+      if (canAnimate()) {
+        const delta = previousFrame === null ? 0 : Math.min((timestamp - previousFrame) / 1000, 0.05);
+        previousFrame = timestamp;
+        elapsed += delta;
+        renderFrame(elapsed, delta);
+      }
+      syncAnimation();
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  function onResize() {
+    if (lifecycle.disposed) return;
+    try {
+      layout();
+      syncAnimation();
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  lifecycle.addCleanup(stopAnimation);
   layout();
+  if (typeof ResizeObserver === 'function') {
+    const resizeObserver = new ResizeObserver(onResize);
+    lifecycle.addCleanup(() => resizeObserver.disconnect());
+    resizeObserver.observe(canvas);
+    if (scrollTrack) resizeObserver.observe(scrollTrack);
+  }
+  window.addEventListener('resize', onResize);
+  lifecycle.addCleanup(() => window.removeEventListener('resize', onResize));
 
   if (!reducedMotion) {
+    camera.position.copy(choreography.state.position);
+    camera.lookAt(choreography.state.target);
+    renderer.compile(scene, camera);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onPointerOut);
     window.addEventListener('scene:flyby', onFlyby);
-    tick();
-  }
-
-  /** Stop the loop and free every GPU resource. */
-  function dispose() {
-    cancelAnimationFrame(frameId);
-    resizeObserver.disconnect();
-    window.removeEventListener('pointermove', onPointerMove);
-    document.documentElement.removeEventListener('pointerleave', onPointerOut);
-    window.removeEventListener('scene:flyby', onFlyby);
-    scene.traverse((node) => {
-      node.geometry?.dispose();
-      const materials = Array.isArray(node.material) ? node.material : [node.material];
-      materials.forEach((material) => material?.dispose());
+    window.addEventListener('scroll', syncAnimation, { passive: true });
+    document.addEventListener('visibilitychange', syncAnimation);
+    lifecycle.addCleanup(() => {
+      window.removeEventListener('pointermove', onPointerMove);
+      document.documentElement.removeEventListener('pointerleave', onPointerOut);
+      window.removeEventListener('scene:flyby', onFlyby);
+      window.removeEventListener('scroll', syncAnimation);
+      document.removeEventListener('visibilitychange', syncAnimation);
     });
-    renderer.dispose();
+    if (canAnimate()) renderFrame(elapsed, 0);
+    syncAnimation();
   }
-
-  return { dispose };
 }

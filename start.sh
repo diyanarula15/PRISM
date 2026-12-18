@@ -11,7 +11,7 @@ FRONTEND_HOST=127.0.0.1
 die() { echo "start: $*" >&2; exit 1; }
 
 # --- Setup must have run -------------------------------------------------------
-if [ ! -x .venv/bin/uvicorn ]; then
+if [ ! -x .venv/bin/python ]; then
   die "backend is not set up (no .venv). Run ./setup.sh first."
 fi
 if [ ! -f frontend/node_modules/vite/bin/vite.js ]; then
@@ -60,7 +60,7 @@ trap 'cleanup; exit 0' INT TERM HUP
 trap 'cleanup' EXIT
 
 echo "Starting backend on 127.0.0.1:$BACKEND_PORT ..."
-.venv/bin/uvicorn app.main:app --app-dir backend --port "$BACKEND_PORT" &
+.venv/bin/python -m uvicorn app.main:app --app-dir backend --port "$BACKEND_PORT" &
 BE_PID=$!
 
 # Wait for the backend to answer its health check before starting the frontend.

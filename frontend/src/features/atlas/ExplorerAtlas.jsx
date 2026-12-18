@@ -93,6 +93,7 @@ export default function ExplorerAtlas({ pkg, onClose, onApplied, onReload }) {
       const result = await previewCityPlan(pkg.id, options.base_version, draft, { signal: requestRef.current.signal });
       if (mine !== sequence.current) return;
       setPreview(result);
+      setSheetOpen(true);
       setState(result.valid ? (result.status === 'OVER_BUDGET' ? 'PREVIEW_OVER_BUDGET' : 'PREVIEW_VALID')
         : result.status === 'SEARCH_INCOMPLETE' ? 'PREVIEW_INCOMPLETE' : 'PREVIEW_INFEASIBLE');
     } catch (err) {

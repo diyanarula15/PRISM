@@ -3,6 +3,13 @@
 const INR = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
 const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 const DATE = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+const LOCAL_DATETIME = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 /** 233632 → "₹2,33,632" */
 export const formatINR = (amount) => (Number.isFinite(amount) ? INR.format(amount) : '-');
@@ -24,6 +31,55 @@ export const formatDate = (iso) => (iso ? DATE.format(utcDay(iso)) : '');
 
 /** "2027-04-10T10:30" → "10:30" (local time at that place) */
 export const formatTime = (iso) => (iso && iso.length >= 16 ? iso.slice(11, 16) : '');
+
+/** Format an ISO UTC timestamp (e.g. confirmed_at) into the traveler's local date & time. */
+export function formatLocalDateTime(iso) {
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return String(iso);
+  return LOCAL_DATETIME.format(dt);
+}
+
+/** Map legacy country names (or direct PRISM cities) to a PRISM destination query URL for hotel-only handoff. */
+const LEGACY_TO_PRISM_DESTINATION = {
+  thailand: 'Bangkok',
+  bangkok: 'Bangkok',
+  japan: 'Kyoto',
+  kyoto: 'Kyoto',
+  tokyo: 'Kyoto',
+  osaka: 'Kyoto',
+  singapore: 'Singapore',
+  indonesia: 'Bali',
+  bali: 'Bali',
+  uae: 'Dubai',
+  'united arab emirates': 'Dubai',
+  dubai: 'Dubai',
+  india: 'Jaipur',
+  jaipur: 'Jaipur',
+};
+
+export function buildPrismHandoffUrl(fields = {}) {
+  const params = new URLSearchParams({ demo: 'prism' });
+  const rawDest = String(fields.destination || fields.country || '').trim();
+  const mapped = LEGACY_TO_PRISM_DESTINATION[rawDest.toLowerCase()];
+  if (mapped) params.set('destination', mapped);
+  else if (rawDest) params.set('destination', rawDest);
+  if (fields.start_date && /^\d{4}-\d{2}-\d{2}$/.test(String(fields.start_date))) {
+    params.set('start_date', String(fields.start_date));
+  }
+  const nights = Number(fields.nights);
+  const days = Number(fields.days) || (Number.isFinite(nights) && nights > 0 ? Math.min(7, Math.max(3, nights + 1)) : 0);
+  if (days >= 3 && days <= 7) params.set('days', String(days));
+  const adults = Number(fields.adults);
+  if (Number.isFinite(adults) && adults >= 1) params.set('adults', String(Math.min(4, Math.max(1, Math.round(adults)))));
+  const budget = Number(String(fields.budget ?? '').replace(/[^\d]/g, ''));
+  if (Number.isFinite(budget) && budget >= 1000) params.set('budget', String(budget));
+  const amenities = Array.isArray(fields.amenities) ? fields.amenities : [fields.amenity];
+  for (const code of new Set(amenities)) {
+    if (code) params.append('amenity', String(code));
+  }
+  return `/?${params.toString()}`;
+}
 
 /** 135 → "2h 15m" */
 export function formatDuration(minutes) {

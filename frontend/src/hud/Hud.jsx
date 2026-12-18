@@ -33,15 +33,34 @@ import './hud.css';
  * }} props
  * @returns {JSX.Element}
  */
-export default function Hud({ preferences, packageModifier, navActions }) {
+export default function Hud({ preferences, packageModifier, navActions, mode = 'legacy' }) {
+  if (mode === 'operator') {
+    return (
+      <div className="hud-operator-shell" data-mode="operator">
+        <NavBar actions={navActions} />
+        <main className="hud-operator-main">
+          <Slot name="HACKATHON_PREFERENCES_BUDGET_SLOT" className="slot--operator-header">
+            {preferences}
+          </Slot>
+          <Slot name="HACKATHON_PACKAGE_MODIFIER_SLOT" className="slot--modifier">
+            {packageModifier}
+          </Slot>
+        </main>
+        <GridOverlay />
+      </div>
+    );
+  }
+
+  const isPrism = mode === 'prism';
   return (
     <>
-      {/* `data-scroll-track` is what scene/choreography.js measures. */}
-      <div className="scroll-track" data-scroll-track>
+      {/* `data-scroll-track` is what scene/choreography.js measures on legacy `/`.
+          Wave 3 B7: `/?demo=prism` opens directly in settled hero stage above the fold without a 200vh cabin scroll wall. */}
+      <div className={isPrism ? 'scroll-track scroll-track--prism' : 'scroll-track'} {...(!isPrism ? { 'data-scroll-track': '' } : {})}>
         <main className="hud">
           <NavBar actions={navActions} />
-          <Hero />
-          <ScrollCue />
+          <Hero mode={mode} />
+          {!isPrism && <ScrollCue />}
 
           {/* [HACKATHON_PREFERENCES_BUDGET_SLOT] ─ lower third, full width.
               Shown only in Stage 3 (hero). Mount the traveller-preference

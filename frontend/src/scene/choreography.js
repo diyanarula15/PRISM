@@ -31,6 +31,56 @@ const ramp = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+const keyframeSpans = CAMERA_KEYFRAMES.slice(1).map((keyframe, index) => keyframe.at - CAMERA_KEYFRAMES[index].at);
+
+/** A shape-preserving tangent for one coordinate, in units of scroll progress. */
+function sharedSlope(before, after, leftSpan, rightSpan) {
+  if (before * after <= 0) return 0;
+  const leftWeight = 2 * rightSpan + leftSpan;
+  const rightWeight = rightSpan + 2 * leftSpan;
+  return (leftWeight + rightWeight) / (leftWeight / before + rightWeight / after);
+}
+
+function buildCameraPath(property, portrait) {
+  const points = CAMERA_KEYFRAMES.map(({ [property]: [x, y, z] }) => {
+    const inCabin = z > CABIN.position[2] + 1;
+    const center = portrait && (inCabin || property === 'target');
+    return new THREE.Vector3(center ? x * 0.2 : x, y, portrait && inCabin ? z + CABIN.tallPullback : z);
+  });
+  const slopes = keyframeSpans.map((span, index) => points[index + 1].clone().sub(points[index]).divideScalar(span));
+  const tangents = points.map((_, index) => {
+    if (index === 0 || index === points.length - 1) return new THREE.Vector3();
+    const before = slopes[index - 1];
+    const after = slopes[index];
+    const leftSpan = keyframeSpans[index - 1];
+    const rightSpan = keyframeSpans[index];
+    return new THREE.Vector3(
+      sharedSlope(before.x, after.x, leftSpan, rightSpan),
+      sharedSlope(before.y, after.y, leftSpan, rightSpan),
+      sharedSlope(before.z, after.z, leftSpan, rightSpan),
+    );
+  });
+
+  // Use the same velocity on either side of each keyframe, even when their
+  // scroll intervals differ. A held coordinate stays flat without overshoot.
+  return keyframeSpans.map((span, index) => new THREE.CubicBezierCurve3(
+    points[index],
+    points[index].clone().addScaledVector(tangents[index], span / 3),
+    points[index + 1].clone().addScaledVector(tangents[index + 1], -span / 3),
+    points[index + 1],
+  ));
+}
+
+const widePosition = buildCameraPath('position', false);
+const wideTarget = buildCameraPath('target', false);
+const portraitPosition = buildCameraPath('position', true);
+const portraitTarget = buildCameraPath('target', true);
+
+// Leave a small margin when scrolling back across a stage boundary so a few
+// pixels of touchpad or mobile scroll jitter don't restart the HUD transition.
+const stageMargin = 0.005;
+const maxFrameDelta = 0.05;
+
 /**
  * @typedef {Object} ChoreographyState
  * @property {number} progress      Damped scroll progress, 0–1.
@@ -52,22 +102,27 @@ const ramp = (a, b, x) => {
  *   state: ChoreographyState,
  *   setAspect: (aspect: number) => void,
  *   update: (delta: number) => ChoreographyState,
+ *   settle: () => ChoreographyState,
+ *   dispose: () => void,
  * }}
  */
-export function createChoreography({ reducedMotion = false } = {}) {
+export function createChoreography({ reducedMotion = false, startAtHero = false } = {}) {
   const track = document.querySelector('[data-scroll-track]');
   const pinned = new URLSearchParams(window.location.search).get('progress');
   const isPinned = pinned !== null && !Number.isNaN(Number(pinned));
-  let target = reducedMotion || !track ? 1 : 0;
-  let progress = target;
-  let primed = false; // first measurement snaps instead of easing (deep links, reloads)
-
-  let positionCurve;
-  let targetCurve;
+  const tracksScroll = Boolean(track) && !reducedMotion && !isPinned && !startAtHero;
+  const dataset = document.documentElement.dataset;
+  let target = 1;
+  let progress;
+  let trackTop = 0;
+  let trackDistance = 0;
+  let portraitBlend = 0;
+  let renderedBlend;
+  const portraitPoint = new THREE.Vector3();
 
   /** @type {ChoreographyState} */
   const state = {
-    progress,
+    progress: 0,
     stage: 'cabin',
     flight: 0,
     cabinOpacity: 1,
@@ -77,44 +132,46 @@ export function createChoreography({ reducedMotion = false } = {}) {
     target: new THREE.Vector3(),
   };
 
-  /**
-   * (Re)build the camera splines for a viewport aspect ratio. On portrait
-   * screens the cabin keyframes are centred on the window and pulled back
-   * so the whole window fits the narrow frame.
-   * @param {number} aspect  width / height.
-   */
+  function readScroll() {
+    target = trackDistance > 0 ? clamp01((window.scrollY - trackTop) / trackDistance) : 1;
+  }
+
+  /** Refresh viewport-dependent framing and scroll bounds during layout. */
   function setAspect(aspect) {
-    const tall = aspect < 1;
-    const wallZ = CABIN.position[2];
-    const adapt = ([x, y, z], isTarget) => {
-      const inCabin = z > wallZ + 1;
-      if (!tall || (!inCabin && !isTarget)) return new THREE.Vector3(x, y, z);
-      return new THREE.Vector3(inCabin || isTarget ? x * 0.2 : x, y, inCabin ? z + CABIN.tallPullback : z);
-    };
-    positionCurve = new THREE.CatmullRomCurve3(CAMERA_KEYFRAMES.map((k) => adapt(k.position, false)), false, 'centripetal');
-    targetCurve = new THREE.CatmullRomCurve3(CAMERA_KEYFRAMES.map((k) => adapt(k.target, true)), false, 'centripetal');
-  }
-
-  /**
-   * Map scroll progress to the spline parameter using each keyframe's `at`.
-   * @param {number} p  Progress 0–1.
-   * @returns {number} Spline parameter 0–1.
-   */
-  function splineParameter(p) {
-    const last = CAMERA_KEYFRAMES.length - 1;
-    for (let i = 0; i < last; i++) {
-      const a = CAMERA_KEYFRAMES[i].at;
-      const b = CAMERA_KEYFRAMES[i + 1].at;
-      if (p <= b) return (i + clamp01((p - a) / (b - a))) / last;
+    if (Number.isFinite(aspect) && aspect > 0) portraitBlend = 1 - ramp(0.9, 1.1, aspect);
+    if (tracksScroll) {
+      const rect = track.getBoundingClientRect();
+      trackTop = rect.top + window.scrollY;
+      trackDistance = rect.height - window.innerHeight;
+      readScroll();
     }
-    return 1;
   }
 
-  /** Read raw scroll progress from the track element's position. */
-  function measure() {
-    const rect = track.getBoundingClientRect();
-    const distance = rect.height - window.innerHeight;
-    target = distance > 0 ? clamp01(-rect.top / distance) : 1;
+  function applyFrame() {
+    if (state.progress !== progress || renderedBlend !== portraitBlend) {
+      const cabinEnd = STAGES.cabin.end - (state.stage === 'cabin' ? 0 : stageMargin);
+      const heroStart = STAGES.hero.start - (state.stage === 'hero' ? stageMargin : 0);
+      state.stage = progress < cabinEnd ? 'cabin' : progress < heroStart ? 'flight' : 'hero';
+      state.progress = progress;
+      state.flight = ramp(STAGES.flight.start, STAGES.hero.start, progress);
+      const fade = ramp(TRANSITIONS.cabinFade[0], TRANSITIONS.cabinFade[1], progress);
+      state.cabinOpacity = 1 - fade;
+      state.cabinScale = 1 + fade * 0.5;
+      state.wingBank = ramp(TRANSITIONS.wingBank[0], TRANSITIONS.wingBank[1], progress);
+
+      let segment = 0;
+      while (segment < keyframeSpans.length - 1 && progress > CAMERA_KEYFRAMES[segment + 1].at) segment++;
+      const fraction = clamp01((progress - CAMERA_KEYFRAMES[segment].at) / keyframeSpans[segment]);
+      widePosition[segment].getPoint(fraction, state.position);
+      wideTarget[segment].getPoint(fraction, state.target);
+      if (portraitBlend > 0) {
+        state.position.lerp(portraitPosition[segment].getPoint(fraction, portraitPoint), portraitBlend);
+        state.target.lerp(portraitTarget[segment].getPoint(fraction, portraitPoint), portraitBlend);
+      }
+      renderedBlend = portraitBlend;
+    }
+    if (dataset.stage !== state.stage) dataset.stage = state.stage;
+    return state;
   }
 
   /**
@@ -123,38 +180,29 @@ export function createChoreography({ reducedMotion = false } = {}) {
    * @returns {ChoreographyState}
    */
   function update(delta) {
-    if (isPinned) {
-      progress = target = clamp01(Number(pinned));
-    } else if (track && !reducedMotion) {
-      measure();
-      if (!primed) {
-        progress = target;
-        primed = true;
-      } else {
-        progress += (target - progress) * (1 - Math.exp(-delta * SCROLL.damping));
-        if (Math.abs(target - progress) < 0.0002) progress = target;
-      }
+    if (tracksScroll && progress !== target && Number.isFinite(delta) && delta > 0) {
+      const step = Math.min(delta, maxFrameDelta);
+      progress += (target - progress) * (1 - Math.exp(-step * SCROLL.damping));
+      if (Math.abs(target - progress) < 0.0002) progress = target;
     }
-
-    const stage = progress < STAGES.cabin.end ? 'cabin' : progress < STAGES.hero.start ? 'flight' : 'hero';
-    if (stage !== state.stage || !document.documentElement.dataset.stage) {
-      document.documentElement.dataset.stage = stage; // HUD reacts via CSS
-    }
-
-    state.progress = progress;
-    state.stage = stage;
-    state.flight = ramp(STAGES.flight.start, STAGES.hero.start, progress);
-    const fade = ramp(TRANSITIONS.cabinFade[0], TRANSITIONS.cabinFade[1], progress);
-    state.cabinOpacity = 1 - fade;
-    state.cabinScale = 1 + fade * 0.5;
-    state.wingBank = ramp(TRANSITIONS.wingBank[0], TRANSITIONS.wingBank[1], progress);
-
-    const u = splineParameter(progress);
-    positionCurve.getPoint(u, state.position);
-    targetCurve.getPoint(u, state.target);
-    return state;
+    return applyFrame();
   }
 
-  setAspect(window.innerWidth / window.innerHeight);
-  return { state, setAspect, update };
+  function dispose() {
+    if (tracksScroll) window.removeEventListener('scroll', readScroll);
+  }
+
+  function settle() {
+    if (tracksScroll) progress = target;
+    return applyFrame();
+  }
+
+  // A previous WebGL fallback may have collapsed the track in CSS.
+  if (tracksScroll && dataset.stage === 'static') dataset.stage = 'cabin';
+  setAspect(window.innerWidth / window.innerHeight || 1);
+  progress = isPinned && !reducedMotion ? clamp01(Number(pinned)) : target;
+  applyFrame();
+
+  if (tracksScroll) window.addEventListener('scroll', readScroll, { passive: true });
+  return { state, setAspect, update, settle, dispose };
 }

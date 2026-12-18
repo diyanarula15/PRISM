@@ -20,8 +20,10 @@ from itertools import count
 from app.catalog.load import load_catalog
 from app.engine.model import FlightOption, HotelOption, Package, TransferOption, VisitOption
 from app.engine.schedule import ARRIVAL, CHANGE, DEPARTURE, FULL, classify_days
-from app.lib.money import amount
+from app.engine.transfers import find_arrival_transfers
+from app.lib.money import amount, rupees
 from app.lib.time import fmt_dt, weekday_code
+from app.rules.common import Party
 from app.services.photos import attraction_photo_url, hotel_photo_url
 
 ARRIVAL_FLIGHT, RETURN_FLIGHT = "flight:arrival", "flight:return"
@@ -248,7 +250,8 @@ def _timeline(p: Package, items: dict[str, dict]) -> list[dict]:
     for t in (p.arrival_transfer, *p.intercity, p.departure_transfer):
         add(t.pickup.date(), t.pickup, 1, _event(items[t.leg_id], TRANSFER))
     for i, h in enumerate(p.hotels):
-        add(h.check_in, incoming[i].arrive, 2, _event(items[h.stay_id], CHECK_IN))
+        reaches_hotel = incoming[i].arrive
+        add(reaches_hotel.date(), reaches_hotel, 2, _event(items[h.stay_id], CHECK_IN))
         add(outgoing[i].pickup.date(), outgoing[i].pickup, 0, _event(items[h.stay_id], CHECK_OUT))
     for v in p.visits:
         add(v.start.date(), v.start, 3, _event(items[f"visit:{v.attraction_id}"], ATTRACTION))
@@ -318,6 +321,52 @@ def budget_summary(p: Package) -> dict:
 # ------------------------------------------------------------------ whole package
 
 
+def package_warnings(p: Package, catalog) -> list[dict]:
+    """Surface operational comfort warnings computed strictly from the package and catalog (zero hardcoding)."""
+    warnings: list[dict] = []
+    landing = p.arrival_flight.arrival
+    pickup = p.arrival_transfer.pickup
+    if pickup.date() > landing.date() and p.hotels:
+        wait_minutes = max(0, int((pickup - landing).total_seconds() // 60))
+        hrs, mins = divmod(wait_minutes, 60)
+        wait_text = f"{hrs}h {mins}m" if hrs and mins else (f"{hrs}h" if hrs else f"{mins}m")
+        party = Party(p.adults, p.child_ages)
+        candidates = find_arrival_transfers(p.arrival_flight, p.hotels[0], party, catalog)
+        same_day = [c for c in candidates if c.pickup.date() == landing.date()]
+        best_same_day = min(same_day, key=lambda c: (c.price, c.pickup)) if same_day else None
+        ix = catalog.indexes
+        cur_rec = ix.transfers_by_id.get(p.arrival_transfer.transfer_id) or {}
+        cur_name = transfer_route(cur_rec, departure=False)[0] or p.arrival_transfer.transfer_id
+        same_day_name = None
+        extra_inr = None
+        if best_same_day is not None:
+            sd_rec = ix.transfers_by_id.get(best_same_day.transfer_id) or {}
+            same_day_name = transfer_route(sd_rec, departure=False)[0] or best_same_day.transfer_id
+            extra_inr = best_same_day.price - p.arrival_transfer.price
+        msg = (
+            f"Overnight airport wait ({wait_text}): your flight lands at {landing:%H:%M}, "
+            f"but {cur_name} doesn't pick up until {pickup:%H:%M} the next morning while your first hotel night is paid."
+        )
+        if best_same_day is not None and extra_inr is not None:
+            delta_str = f"+{rupees(extra_inr)}" if extra_inr > 0 else rupees(extra_inr)
+            msg += f" A same-day transfer ({same_day_name} at {best_same_day.pickup:%H:%M}) is available for {delta_str}."
+        warnings.append({
+            "code": "OVERNIGHT_AIRPORT_WAIT",
+            "severity": "warning",
+            "item_id": p.arrival_transfer.leg_id,
+            "wait_minutes": wait_minutes,
+            "landing_local": fmt_dt(landing),
+            "pickup_local": fmt_dt(pickup),
+            "current_transfer_name": cur_name,
+            "same_day_transfer_id": best_same_day.transfer_id if best_same_day else None,
+            "same_day_transfer_name": same_day_name,
+            "same_day_pickup_local": fmt_dt(best_same_day.pickup) if best_same_day else None,
+            "same_day_extra_inr": extra_inr,
+            "message": msg,
+        })
+    return warnings
+
+
 def present_package(stored, catalog=None) -> dict:
     """The frontend view of a StoredPackage (app.repositories.packages)."""
     cat = catalog or load_catalog()
@@ -376,5 +425,6 @@ def present_package(stored, catalog=None) -> dict:
         "days": days,
         "pricing": price_breakdown(p),
         "budget": budget,
+        "warnings": package_warnings(p, cat),
         "request": stored.request,
     }

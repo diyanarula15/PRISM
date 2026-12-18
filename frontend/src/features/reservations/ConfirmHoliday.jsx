@@ -3,26 +3,27 @@ import { confirmHoliday } from '../../services/reservationsApi.js';
 import { formatDate, formatINR, formatTravelers, plural } from '../format.js';
 import ReservationModal from './ReservationModal.jsx';
 
-export default function ConfirmHoliday({ pkg, onClose, onConfirmed }) {
+export default function ConfirmHoliday({ pkg, onClose, onConfirmed, onReload }) {
   const [acknowledged, setAcknowledged] = useState(false);
   const [status, setStatus] = useState('idle');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const inFlight = useRef(false);
   const overBudget = !pkg.budget?.within_budget;
   const busy = status === 'loading';
+  const stale = error?.code === 'PACKAGE_VERSION_CONFLICT';
 
   const confirm = async () => {
-    if (inFlight.current || (overBudget && !acknowledged)) return;
+    if (inFlight.current || stale || (overBudget && !acknowledged)) return;
     inFlight.current = true;
     setStatus('loading');
-    setError('');
+    setError(null);
     try {
       const response = await confirmHoliday(pkg.id, pkg.version);
       setStatus('done');
       onConfirmed(response);
     } catch (err) {
       setStatus('error');
-      setError(err.message || 'Could not confirm this reservation. Please try again.');
+      setError({ code: err.body?.error, message: err.message || 'Could not confirm this reservation. Please try again.' });
     } finally {
       inFlight.current = false;
     }
@@ -60,12 +61,16 @@ export default function ConfirmHoliday({ pkg, onClose, onConfirmed }) {
             I understand this package is over my budget and want to proceed.
           </label>
         )}
-        {error && <p className="reservation__error" role="alert">{error}</p>}
+        {error && <p className="reservation__error" role="alert">{error.message}</p>}
         <div className="reservation-dialog__actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>Go back</button>
-          <button type="button" className="btn btn--primary" onClick={confirm} disabled={busy || (overBudget && !acknowledged)}>
-            {busy ? 'Confirming…' : 'Confirm Holiday'}
-          </button>
+          {stale ? (
+            <button type="button" className="btn btn--primary" onClick={onReload}>Reload latest holiday</button>
+          ) : (
+            <button type="button" className="btn btn--primary" onClick={confirm} disabled={busy || (overBudget && !acknowledged)}>
+              {busy ? 'Confirming…' : 'Confirm Holiday'}
+            </button>
+          )}
         </div>
         <p className="reservation__live" aria-live="polite">{busy ? 'Sending your confirmation…' : ''}</p>
     </ReservationModal>
