@@ -16,3 +16,6 @@ backend/*.db-shm
 .DS_Store
 .vite/
 backups/app_db_pre_migration/
+
+# Trained matcher weights (rebuild with scripts/ditto_matcher.py)
+backend/models/

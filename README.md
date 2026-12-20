@@ -111,6 +111,32 @@ PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Ba
 <img width="1672" height="941" alt="image" src="https://github.com/user-attachments/assets/a5906217-c666-47a1-bb16-3a255b9ca21f" />
 
 
+## Sightseeing deduplication research track
+
+Suppliers sell the same tour under different names and inclusion wording. `backend/app/prism/ditto.py` and `scripts/ditto_matcher.py` add a learned matcher beside the rule-based one in `backend/app/prism/matching.py`. It classifies a pair of listings as the same product, the same attraction with different inclusions, or different.
+
+```bash
+pip install -r backend/requirements-ml.txt
+python scripts/ditto_matcher.py train   # fine-tunes distilroberta-base; weights go to backend/models/ (not committed)
+python scripts/ditto_matcher.py eval
+```
+
+On the project's synthetic labelled pairs (773 train, 285 test, 264 from a city held out of training) the learned matcher scores 1.000 macro-F1 on both test sets and the rule-based matcher 0.983 and 0.973. Both are near the ceiling because the generated listings are templated and carry clean inclusion fields, so these numbers show the pipeline works and do not predict accuracy on real supplier feeds.
+
+### Static data for listing filters
+
+Free cancellation, transfer, guide, guide language, meals and duration are normally only known after a per-tour detail call to the supplier. `backend/app/prism/static_facts.py` extracts them once from each supplier's static record into `prism_experience_static_facts`. A record is re-extracted only when its content hash changes, so re-sending an unchanged dump costs one indexed lookup. `GET /api/prism/catalogue/experiences` accepts `free_cancellation`, `transfer`, `guided`, `language`, `meal` and `max_duration_minutes`, and `GET /api/prism/catalogue/experiences/facets` returns the counts behind each filter.
+
+Measured on the generated 741-listing dataset: first extraction about 0.1 s, a refresh with nothing changed about 1 ms, a filtered listing query about 1 ms, zero supplier calls. Extraction is rule-based today; a fact the record does not state stays unknown and the listing is left out of that filter.
+
+References:
+
+- Y. Li, J. Li, Y. Suhara, A. Doan, W.-C. Tan. *Deep Entity Matching with Pre-Trained Language Models* (Ditto). PVLDB 14(1), 2021. [arXiv:2004.00584](https://arxiv.org/abs/2004.00584). Implemented: record serialization, domain-knowledge injection, summarization, data augmentation.
+- R. Peeters, C. Bizer. *Entity Matching using Large Language Models*. [arXiv:2310.11244](https://arxiv.org/abs/2310.11244). Planned next step: a matcher that needs fewer labelled pairs.
+- A. Brinkmann, R. Shraga, C. Bizer. *Product Attribute Value Extraction using Large Language Models*. [arXiv:2310.12537](https://arxiv.org/abs/2310.12537). Planned basis for extracting listing-page filters from supplier static data.
+- J. Cho, H. Garcia-Molina. *Synchronizing a Database to Improve Freshness*. SIGMOD 2000. Planned basis for scheduling availability and blackout-date refreshes.
+- A. Singh et al. *FreshDiskANN*. [arXiv:2105.09613](https://arxiv.org/abs/2105.09613); Y. Xu et al. *SPFresh*. SOSP 2023, [arXiv:2410.14452](https://arxiv.org/abs/2410.14452). Background on why frequently changing data is kept out of the vector index.
+
 ## Verification
 
 The project includes **1,236** backend pytest checks, **328** frontend Vitest checks (42 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.

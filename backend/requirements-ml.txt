@@ -1,0 +1,4 @@
+# Optional: only needed to train or score the Ditto sightseeing matcher (scripts/ditto_matcher.py).
+# The app and the test suite run without these.
+torch==2.16.0
+transformers==5.27.1

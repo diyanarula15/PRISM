@@ -414,6 +414,26 @@ PRISM_V1_TABLES = (
     UNIQUE (variant_id, inclusion_type)
     )""",
 
+    """CREATE TABLE IF NOT EXISTS prism_experience_static_facts (
+    offer_id TEXT PRIMARY KEY REFERENCES prism_offers(offer_id) ON DELETE CASCADE,
+    experience_group_id TEXT,
+    destination TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    extractor_version TEXT NOT NULL,
+    free_cancellation INTEGER CHECK (free_cancellation IS NULL OR free_cancellation IN (0, 1)),
+    free_cancel_hours INTEGER CHECK (free_cancel_hours IS NULL OR free_cancel_hours >= 0),
+    transfer_included INTEGER CHECK (transfer_included IS NULL OR transfer_included IN (0, 1)),
+    guided INTEGER CHECK (guided IS NULL OR guided IN (0, 1)),
+    guide_mode TEXT,
+    languages_json TEXT NOT NULL DEFAULT '[]',
+    meal_included INTEGER CHECK (meal_included IS NULL OR meal_included IN (0, 1)),
+    meals_json TEXT NOT NULL DEFAULT '[]',
+    duration_minutes INTEGER CHECK (duration_minutes IS NULL OR duration_minutes > 0),
+    group_mode TEXT,
+    access_tier TEXT,
+    extracted_at TEXT NOT NULL
+    )""",
+
     """CREATE TABLE IF NOT EXISTS prism_activity_requirements (
     id INTEGER PRIMARY KEY,
     experience_group_id TEXT NOT NULL REFERENCES prism_experience_groups(experience_group_id) ON DELETE CASCADE,
@@ -1394,6 +1414,8 @@ PRISM_VIEWS = (
 # ------------------------------------------------------------------ Composite indexes aligned with actual query plans
 
 PRISM_INDEXES = (
+    "CREATE INDEX IF NOT EXISTS idx_prism_exp_facts_group ON prism_experience_static_facts(experience_group_id, free_cancellation, transfer_included, guided)",
+    "CREATE INDEX IF NOT EXISTS idx_prism_exp_facts_destination ON prism_experience_static_facts(destination)",
     # Existing core indexes
     "CREATE INDEX IF NOT EXISTS idx_prism_raw_lookup ON prism_raw_records(kind, supplier, external_id, raw_hash)",
     "CREATE INDEX IF NOT EXISTS idx_prism_quarantine_run ON prism_quarantine(run_id, disposition)",

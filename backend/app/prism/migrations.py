@@ -78,6 +78,11 @@ MIGRATIONS: tuple[MigrationSpec, ...] = (
         name="prism_ground_reservations",
         description="Adds prism_reservations table and idx_prism_res_itinerary so travelers can confirm and look up flight-free hotel & activity bookings in PRISM with live quote revalidation.",
     ),
+    MigrationSpec(
+        version=11,
+        name="prism_experience_static_facts",
+        description="Adds prism_experience_static_facts (one row of listing-filter facts per sightseeing offer, keyed by content hash) and its two indexes.",
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1].version

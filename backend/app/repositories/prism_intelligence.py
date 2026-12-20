@@ -17,6 +17,7 @@ import uuid
 from app.db import _file_identity, connect, db_path
 from app.lib.catalog_identity import canonical_json
 from app.prism.search import CatalogueSearchIndex
+from app.prism.static_facts import EXTRACTOR_VERSION as STATIC_FACTS_VERSION, extract_static_facts
 from app.prism.matching import (
     ALGORITHM_VERSION,
     classify_experiences,
@@ -364,6 +365,103 @@ def query_paginated_hotels(
     }
 
 
+_STALE_FACTS_SQL = """SELECT o.offer_id, o.canonical_id, o.destination, o.payload_hash, o.normalized_json
+    FROM prism_offers o
+    LEFT JOIN prism_experience_static_facts f ON f.offer_id = o.offer_id
+    WHERE o.kind = 'experience' AND o.active = 1
+      AND (f.offer_id IS NULL OR f.content_hash != o.payload_hash OR f.extractor_version != ?
+           OR f.experience_group_id IS NOT o.canonical_id)"""
+
+
+def refresh_experience_static_facts() -> dict:
+    """Bring listing-filter facts in line with the stored supplier records, touching only what changed.
+
+    A record is re-extracted when it is new, its content hash moved, its attraction group changed or the
+    extractor version changed. Everything else is skipped without parsing, so a refresh after a supplier
+    re-sends an unchanged dump costs one indexed anti-join. Returns what was scanned, extracted and removed.
+    """
+    ensure_schema()
+    with connect() as conn:
+        stale = conn.execute(_STALE_FACTS_SQL, (STATIC_FACTS_VERSION,)).fetchall()
+        orphaned = conn.execute(
+            """SELECT COUNT(*) FROM prism_experience_static_facts f
+               WHERE NOT EXISTS (SELECT 1 FROM prism_offers o WHERE o.offer_id = f.offer_id AND o.active = 1)"""
+        ).fetchone()[0]
+        scanned = conn.execute("SELECT COUNT(*) FROM prism_offers WHERE kind = 'experience' AND active = 1").fetchone()[0]
+    if not stale and not orphaned:
+        return {"scanned": scanned, "extracted": 0, "unchanged": scanned, "removed": 0,
+                "extractor_version": STATIC_FACTS_VERSION}
+    now = _now()
+    rows = []
+    for record in stale:
+        facts = extract_static_facts(json.loads(record["normalized_json"]))
+        rows.append((
+            record["offer_id"], record["canonical_id"], record["destination"], record["payload_hash"],
+            STATIC_FACTS_VERSION, facts["free_cancellation"], facts["free_cancel_hours"], facts["transfer_included"],
+            facts["guided"], facts["guide_mode"], json.dumps(facts["languages"]), facts["meal_included"],
+            json.dumps(facts["meals"]), facts["duration_minutes"], facts["group_mode"], facts["access_tier"], now,
+        ))
+    with connect(immediate=True) as conn:
+        conn.execute(
+            """DELETE FROM prism_experience_static_facts
+               WHERE NOT EXISTS (SELECT 1 FROM prism_offers o
+                                 WHERE o.offer_id = prism_experience_static_facts.offer_id AND o.active = 1)"""
+        )
+        conn.executemany(
+            """INSERT OR REPLACE INTO prism_experience_static_facts
+               (offer_id, experience_group_id, destination, content_hash, extractor_version, free_cancellation,
+                free_cancel_hours, transfer_included, guided, guide_mode, languages_json, meal_included, meals_json,
+                duration_minutes, group_mode, access_tier, extracted_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            rows,
+        )
+    return {"scanned": scanned, "extracted": len(rows), "unchanged": scanned - len(rows), "removed": orphaned,
+            "extractor_version": STATIC_FACTS_VERSION}
+
+
+def _static_fact_filter(free_cancellation, transfer, guided, language, meal, max_duration_minutes):
+    """One EXISTS clause: the attraction has a listing that satisfies every requested fact at once."""
+    clauses, values = [], []
+    for column, wanted in (("free_cancellation", free_cancellation), ("transfer_included", transfer),
+                           ("guided", guided), ("meal_included", meal)):
+        if wanted is not None:
+            clauses.append(f"f.{column} = ?")
+            values.append(1 if wanted else 0)
+    if language:
+        clauses.append("EXISTS (SELECT 1 FROM json_each(f.languages_json) spoken WHERE spoken.value = ?)")
+        values.append(language.strip().lower())
+    if max_duration_minutes is not None:
+        clauses.append("f.duration_minutes <= ?")
+        values.append(max_duration_minutes)
+    if not clauses:
+        return None, []
+    return ("EXISTS (SELECT 1 FROM prism_experience_static_facts f WHERE f.experience_group_id = e.experience_group_id AND "
+            + " AND ".join(clauses) + ")"), values
+
+
+def experience_filter_facets(destination: str | None = None) -> dict:
+    """How many attractions each listing filter would keep, counted from stored facts with no supplier call."""
+    freshness = refresh_experience_static_facts()
+    scope, params = ("WHERE lower(destination) = ?", [destination.strip().lower()]) if destination else ("", [])
+    with connect() as conn:
+        row = conn.execute(
+            f"""SELECT COUNT(DISTINCT experience_group_id) AS attractions, COUNT(*) AS listings,
+                       COUNT(DISTINCT CASE WHEN free_cancellation = 1 THEN experience_group_id END) AS free_cancellation,
+                       COUNT(DISTINCT CASE WHEN transfer_included = 1 THEN experience_group_id END) AS transfer,
+                       COUNT(DISTINCT CASE WHEN guided = 1 THEN experience_group_id END) AS guided,
+                       COUNT(DISTINCT CASE WHEN meal_included = 1 THEN experience_group_id END) AS meal
+                FROM prism_experience_static_facts {scope}""",
+            params,
+        ).fetchone()
+        languages = conn.execute(
+            f"""SELECT spoken.value AS language, COUNT(DISTINCT f.experience_group_id) AS attractions
+                FROM prism_experience_static_facts f, json_each(f.languages_json) spoken
+                {scope.replace("destination", "f.destination")} GROUP BY spoken.value ORDER BY attractions DESC, language""",
+            params,
+        ).fetchall()
+    return {"destination": destination, **dict(row), "languages": [dict(r) for r in languages], "freshness": freshness}
+
+
 def query_paginated_experiences(
     *,
     destination: str | None = None,
@@ -373,12 +471,24 @@ def query_paginated_experiences(
     limit: int = 20,
     offset: int = 0,
     ids_only: bool = False,
+    free_cancellation: bool | None = None,
+    transfer: bool | None = None,
+    guided: bool | None = None,
+    language: str | None = None,
+    meal: bool | None = None,
+    max_duration_minutes: int | None = None,
 ) -> dict:
     ensure_schema()
     where = []
     params: list = []
+    fact_clause, fact_values = _static_fact_filter(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
+    if fact_clause:
+        refresh_experience_static_facts()
     with connect() as conn:
         conn.execute("BEGIN")  # Read revision, index inputs, total and page in one WAL snapshot.
+        if fact_clause:
+            where.append(fact_clause)
+            params.extend(fact_values)
         if interest:
             where.append("EXISTS (SELECT 1 FROM json_each(e.interest_tags_json) tag WHERE lower(tag.value) = ?)")
             params.append(interest.strip().lower())

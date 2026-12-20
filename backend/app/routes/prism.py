@@ -600,8 +600,17 @@ def search_experiences(
     category: str | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    free_cancellation: bool | None = Query(default=None),
+    transfer: bool | None = Query(default=None),
+    guided: bool | None = Query(default=None),
+    language: str | None = Query(default=None, max_length=32),
+    meal: bool | None = Query(default=None),
+    max_duration_minutes: int | None = Query(default=None, ge=1, le=1440),
 ):
-    """Paginated indexed canonical experience directory across destinations."""
+    """Paginated indexed canonical experience directory across destinations.
+
+    The inclusion filters are answered from static facts stored per supplier listing, never a supplier call.
+    """
     ensure_demo_catalogue_synced()
     return intel.query_paginated_experiences(
         destination=destination,
@@ -611,7 +620,20 @@ def search_experiences(
         category=category,
         limit=limit,
         offset=offset,
+        free_cancellation=free_cancellation,
+        transfer=transfer,
+        guided=guided,
+        language=language,
+        meal=meal,
+        max_duration_minutes=max_duration_minutes,
     )
+
+
+@router.get('/catalogue/experiences/facets')
+def experience_facets(destination: str | None = Query(default=None)):
+    """Counts behind each listing filter, plus how many records the last refresh had to re-extract."""
+    ensure_demo_catalogue_synced()
+    return intel.experience_filter_facets(destination)
 
 
 # ------------------------------------------------------------------ Feature #01: Supplier Ingestion
