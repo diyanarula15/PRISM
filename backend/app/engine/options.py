@@ -37,15 +37,20 @@ from fractions import Fraction
 from app.engine import build as _build_module
 from app.engine.build import (
     FOUND,
+    INFEASIBLE,
+    SEARCH_INCOMPLETE,
     SearchStats,
     MINIMUM_COST,
     WITHIN_BUDGET,
     PlanningResult,
     _product_in_cost_order,
+    _Incomplete,
     _Search,
     build_package,
 )
+from app.engine.constraints import PlanningConstraints
 from app.engine.model import Package
+from app.engine.personalization import TripPreferences
 from app.export.to_trip import to_trip_json
 from app.lib.catalog_identity import canonical_json, catalog_fingerprint
 from app.rules.common import INITIAL
@@ -264,7 +269,7 @@ def _index_token(catalog) -> int:
     )
 
 
-def _request_key(request, objective, count) -> str | None:
+def _request_key(request, objective, count, preferences) -> str | None:
     dump = getattr(request, "model_dump", None)
     try:
         body = dump(mode="json") if dump else None
@@ -272,33 +277,88 @@ def _request_key(request, objective, count) -> str | None:
             return None
         # the work caps are part of the question: lowering one changes which labels are proven
         caps = [MAX_OPTION_COMBINATIONS, _build_module.MAX_COMBINATIONS]
-        return canonical_json([body, objective, count, caps])
+        return canonical_json([body, objective, count, caps, preferences.model_dump() if preferences else None])
     except (TypeError, ValueError):
         return None  # not a plain request: do not cache
 
 
 def find_package_options(
-    request, catalog, objective: str = WITHIN_BUDGET, count: int = 3
+    request, catalog, objective: str = WITHIN_BUDGET, count: int = 3, *,
+    preferences: TripPreferences | None = None,
 ) -> OptionSet:
     """Cheapest, Fastest and Best rated, merged when one package wins more than one (plus Fastest
-    within budget when the fastest costs more than the budget). `count` is kept for callers.
+    within budget when the fastest costs more than the budget). Personalized searches return
+    up to `count` distinct routes, all within budget and matching the explicit requirements.
     Identical requests on the same catalog are answered from a bounded LRU cache."""
-    req_key = _request_key(request, objective, count)
-    if req_key is None:
+    def compute():
+        if preferences:
+            return _personalized_options(request, catalog, preferences, count, objective)
         return _find_package_options(request, catalog, objective, count)
+
+    req_key = _request_key(request, objective, count, preferences)
+    if req_key is None:
+        return compute()
     key = (_fingerprint(catalog), _index_token(catalog), req_key)
     with _CACHE_LOCK:
         hit = _CACHE.get(key)
         if hit is not None:
             _CACHE.move_to_end(key)
     if hit is None:
-        hit = _find_package_options(request, catalog, objective, count)
+        hit = compute()
         with _CACHE_LOCK:
             _CACHE[key] = hit
             _CACHE.move_to_end(key)
             while len(_CACHE) > _CACHE_SIZE:
                 _CACHE.popitem(last=False)
     return copy.deepcopy(hit)
+
+
+def _personalized_options(request, catalog, preferences, count, objective):
+    """Compare distinct routes within budget. A style ranks city counts, a count locks them."""
+    search = _Search(request, catalog, PlanningConstraints(), preferences=preferences)
+    style = preferences.style
+    target = max(1, request.nights // 3)
+
+    def pace(n):
+        if style == "BACKPACKING":
+            return -n
+        if style == "RELAXED":
+            return n
+        return abs(n - target)
+
+    # A cost-first traveler can still get free second visits. Relaxed trips skip extras.
+    value = preferences.stay == "VALUE" or style == "BACKPACKING" or objective == MINIMUM_COST
+    cards = []
+    complete = True
+    try:
+        for same_day in (True, False):
+            groups = {}
+            for triple in search.shared_triples(same_day_when_available=same_day):
+                bound, _, plan, *_ = triple
+                if bound <= request.budget:
+                    groups.setdefault(pace(len(plan.stays)), []).append(triple)
+            for rank in sorted(groups):
+                candidates = groups[rank]
+                while candidates and len(cards) < count:
+                    pkg = search.minimum(candidates, cutoff=request.budget + 1)
+                    if pkg is None:
+                        break
+                    if style != "RELAXED":
+                        pkg = search.enrich(pkg, "FREE" if value else "BUDGET")
+                    cards.append(pkg)
+                    # Different dates, room types and flights for the same route are not new trips.
+                    candidates = [t for t in candidates if t[2].cities != pkg.plan.cities]
+            if cards:
+                break
+    except _Incomplete:
+        complete = False
+
+    first = cards[0] if cards else None
+    status = FOUND if first else (INFEASIBLE if complete else SEARCH_INCOMPLETE)
+    primary = PlanningResult(status, first, None, first.budget_remaining if first else None,
+                             None, [], complete, stats=search.stats)
+    return OptionSet(primary, tuple(cards), complete,
+                     arrival_pickup_scope="same_day_when_available" if same_day else "all_valid")
 
 
 def _find_package_options(request, catalog, objective, count) -> OptionSet:

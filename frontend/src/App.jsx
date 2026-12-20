@@ -98,7 +98,7 @@ export default function App() {
           operatorView ? (
             <Suspense fallback={null}><OperatorHeader /></Suspense>
           ) : prismDemo ? (
-            <Suspense fallback={<p className="results__muted" role="status">Loading PRISM planner…</p>}><PrismSearch /></Suspense>
+            <Suspense fallback={<p className="results__muted" role="status">Loading hotels &amp; stays…</p>}><PrismSearch /></Suspense>
           ) : (
             <Suspense fallback={null}><RequestForm /></Suspense>
           )
@@ -112,20 +112,7 @@ export default function App() {
             <Suspense fallback={null}><PackagePanel /></Suspense>
           )
         }
-        navActions={
-          <NavActions modeToggle={
-            prismDemo ? (
-              <span className="prism-nav-modes">
-                <a className="btn btn--small" href={operatorView ? '/?demo=prism' : '/?demo=prism&view=operator'}>
-                  {operatorView ? 'Traveler planner' : 'Operator console'}
-                </a>
-                <a className="btn btn--small" href="/">
-                  Full packages
-                </a>
-              </span>
-            ) : null
-          } />
-        }
+        navActions={<NavActions />}
       />
     </>
   );

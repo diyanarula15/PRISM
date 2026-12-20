@@ -63,7 +63,7 @@ trap 'cleanup' EXIT
 .venv/bin/python scripts/ensure_prism_data.py || die "could not load the PRISM sample inventory (see messages above)."
 
 echo "Starting backend on 127.0.0.1:$BACKEND_PORT ..."
-.venv/bin/python -m uvicorn app.main:app --app-dir backend --port "$BACKEND_PORT" &
+.venv/bin/python scripts/start_backend.py "$BACKEND_PORT" &
 BE_PID=$!
 
 # Wait for the backend to answer its health check before starting the frontend.
@@ -81,7 +81,14 @@ done
 echo "Backend is up."
 
 echo "Starting frontend on $FRONTEND_HOST:$FRONTEND_PORT ..."
-node frontend/node_modules/vite/bin/vite.js --host "$FRONTEND_HOST" --port "$FRONTEND_PORT" --strictPort frontend &
+(
+  while IFS= read -r name; do
+    case "$name" in
+      PRISM_ENABLE_LIVE_CONNECTORS|PRISM_TBO_*|TBO_AIR_*) unset "$name" ;;
+    esac
+  done < <(compgen -e)
+  exec node frontend/node_modules/vite/bin/vite.js --host "$FRONTEND_HOST" --port "$FRONTEND_PORT" --strictPort frontend
+) &
 FE_PID=$!
 
 i=0

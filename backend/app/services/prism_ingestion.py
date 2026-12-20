@@ -7,11 +7,12 @@ durable SQLite persistence (app.repositories.prism_catalogue), and planning snap
 from copy import deepcopy
 import json
 import logging
+from time import perf_counter
 
 from app.db import db_path
-from app.lib.catalog_identity import canonical_hash, canonical_json
+from app.lib.catalog_identity import canonical_hash, canonical_json, canonical_json_digest
 from app.prism import inventory as inventory_mod
-from app.prism.adapters import RawRecord, get_adapter
+from app.prism.adapters import TBO_FIELD_MAP, RawRecord, get_adapter
 from app.prism.inventory import InventoryUnavailable, sanitize_offer
 from app.prism.normalize import (
     FEE_BASES,
@@ -201,12 +202,6 @@ def _validate_strict_record(record: RawRecord) -> tuple[dict | None, list[str], 
             tax_inclusive=offer.get("tax_inclusive"),
         )
 
-    try:
-        canonical_json(offer)
-    except (TypeError, ValueError, UnicodeError, RecursionError):
-        fail("UNSERIALIZABLE_PAYLOAD", "Normalized record cannot be serialized as valid UTF-8 JSON.")
-        return None, reasons, messages
-
     return offer, [], []
 
 
@@ -220,7 +215,7 @@ def prepare_batch(
     adapter = get_adapter(adapter_name)
     records = adapter.extract(payload)
     quarantined: list[QuarantinedEntry] = []
-    staged: dict[str, tuple[RawRecord, dict, str, tuple[str, ...]]] = {}
+    staged: dict[str, tuple[RawRecord, dict, str, tuple[str, ...], str, str]] = {}
     conflicts: set[str] = set()
     conflict_records: list[tuple[RawRecord, str]] = []
 
@@ -264,7 +259,12 @@ def prepare_batch(
 
         try:
             phash = offer_payload_hash(normalized)
-            canonical_json(rec.raw)
+            # Hash the same immutable bytes the repository writes. Preserve the historical
+            # wrapper for non-object input without changing its source digest.
+            raw_json = canonical_json(rec.raw)
+            raw_hash = canonical_json_digest(raw_json)
+            if not isinstance(rec.raw, dict):
+                raw_json = canonical_json({"value": rec.raw})
         except (TypeError, ValueError, UnicodeError, RecursionError):
             log.warning("Quarantining PRISM %s record %d with unserializable JSON", rec.kind, rec.index)
             quarantined.append(
@@ -284,7 +284,7 @@ def prepare_batch(
         oid = normalized["id"]
         prev = staged.get(oid)
         if prev is None:
-            staged[oid] = (rec, normalized, phash, sanitized_fields)
+            staged[oid] = (rec, normalized, phash, sanitized_fields, raw_json, raw_hash)
             if sanitized_fields:
                 quarantined.append(
                     QuarantinedEntry(
@@ -299,7 +299,7 @@ def prepare_batch(
                     )
                 )
         else:
-            prev_rec, _, prev_phash, _ = prev
+            prev_rec, _, prev_phash, *_ = prev
             if (rec.kind, phash) != (prev_rec.kind, prev_phash):
                 log.warning("Skipping conflicting PRISM offer at %s record %d (id=%s)", rec.kind, rec.index, oid)
                 if oid not in conflicts:
@@ -326,7 +326,7 @@ def prepare_batch(
         )
 
     prepared: list[PreparedOffer] = []
-    for oid, (rec, normalized, phash, sfields) in staged.items():
+    for oid, (rec, normalized, phash, sfields, raw_json, raw_hash) in staged.items():
         if oid in conflicts:
             continue
         entity_id = normalized["supplier_property_id"] if rec.kind == "hotel" else normalized["supplier_product_id"]
@@ -337,8 +337,8 @@ def prepare_batch(
                 offer_id=oid,
                 supplier=normalized["supplier"],
                 supplier_entity_id=entity_id,
-                raw_payload=deepcopy(rec.raw) if isinstance(rec.raw, dict) else {"value": rec.raw},
-                raw_hash=canonical_hash(rec.raw),
+                raw_json=raw_json,
+                raw_hash=raw_hash,
                 normalized=normalized,
                 normalized_index=build_normalized_index(normalized, rec.kind),
                 payload_hash=phash,
@@ -362,11 +362,13 @@ def ingest_batch(
     defer_tier2_jobs: bool = False,
 ) -> dict:
     """Ingest a supplier payload through the adapter + quarantine + SQLite persistence pipeline."""
+    started = perf_counter()
     prepared, quarantined, conflict_count, total = prepare_batch(
         payload, adapter_name=adapter_name, policy=policy
     )
     source_fp = canonical_hash({"source_name": source_name, "adapter": adapter_name, "payload": payload})
-    return repo.persist_ingestion_batch(
+    prepared_at = perf_counter()
+    result = repo.persist_ingestion_batch(
         source_name=source_name,
         adapter_name=adapter_name,
         data_mode=data_mode,
@@ -379,6 +381,11 @@ def ingest_batch(
         dataset_profile=dataset_profile,
         defer_tier2_jobs=defer_tier2_jobs,
     )
+    result["timings_ms"] = {
+        "prepare": round((prepared_at - started) * 1000, 2),
+        "persist": round((perf_counter() - prepared_at) * 1000, 2),
+    }
+    return result
 
 
 _FIXTURE_SYNC_CACHE: dict[tuple[str, str], tuple[int, int]] = {}
@@ -537,8 +544,10 @@ def replay_quarantine_record(
                     hotel_part[k] = v
                 else:
                     room_part[k] = v
+        if base_raw.get("fallback_offer_id") and not any(room_part.get(k) for k in TBO_FIELD_MAP["room_code"]):
+            room_part["RoomCode"] = base_raw["fallback_offer_id"]
         hotel_part["Rooms"] = [room_part]
-        payload = {"HotelResult": [hotel_part]}
+        payload = {**(base_raw.get("search_context") or {}), "HotelResult": [hotel_part]}
     else:
         merged = deepcopy(base_raw)
         if isinstance(patched_record, dict):

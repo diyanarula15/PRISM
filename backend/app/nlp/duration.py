@@ -1,6 +1,6 @@
 """Precompiled overnight stay & day-night cross-check extractor."""
 import re
-from app.nlp.normalize import PROSE_REFINEMENT_RE, SELF_CORRECTION_BETWEEN_RE, resolve_self_corrections
+from app.nlp.normalize import PROSE_REFINEMENT_RE, SELF_CORRECTION_BETWEEN_RE, bare_correction_re, bare_corrections, resolve_self_corrections
 from app.nlp.numbers import SMALL, integer
 
 # Compact "5N/6D", "5N 6D" or "6D/5N" notation: the night count is explicit, the day count only cross-checks it.
@@ -14,12 +14,28 @@ WEEKS = re.compile(
 NIGHTS_RANGE_RE = re.compile(r'(?<![\w-])(' + SMALL + r')\s*(?:-|to|or)\s*(' + SMALL + r')[ -]+nights?\b')
 NIGHTS_EXPLICIT_RE = re.compile(r'(?<!\w)(' + SMALL + r')[ -]+nights?\b')
 DAYS_EXPLICIT_RE = re.compile(r'(?<!\w)(' + SMALL + r')[ -]+days?\b')
-BARE_NIGHTS_CORRECTION_RE = re.compile(
-    r'^\s*(?:[,;.-]+\s*|\s+)(?:(?:wait|no)\s*,?\s*)?'
-    r'(?:make\s+(?:that|it)|change\s+(?:that|it)\s+to|i\s+mean|sorry|actually)\s+(' + SMALL + r')'
-    r'(?!\s*(?:adults?|kids?|children|friends?|people|persons|travelers|travellers|days?|lakhs?|lacs?|crores?|thousands?|k|l|cr|rupees?|inr|rs|years?|months?|%)\b)',
-    re.I,
-)
+BARE_STAY_CORRECTION_RE = bare_correction_re(r'nights?|days?|adults?|friends?|people|persons|travelers|travellers|pax|of\s+us')
+
+
+def spoken_days(text: str) -> tuple[int | None, int | None, tuple[int, int] | None]:
+    """Trip length for planners that count days, after any self-correction: ``(days, nights, span)``.
+
+    ``nights`` is set only when the traveler counted nights (N nights = N + 1 days).
+    """
+    items: list[tuple[int, int | None, tuple[int, int]]] = []
+    for pattern, day_group in ((NIGHT_DAY, 2), (DAY_NIGHT, 1)):
+        items.extend((int(m[day_group]), None, m.span()) for m in pattern.finditer(text))
+    for pattern, in_nights in ((DAYS_EXPLICIT_RE, False), (NIGHTS_EXPLICIT_RE, True)):
+        found = [(m[1], m.span()) for m in pattern.finditer(text)]
+        found.extend(bare_corrections(text, [span for _, span in found], BARE_STAY_CORRECTION_RE))
+        for raw, span in found:
+            count = integer(raw)
+            if count is not None:
+                items.append((count + 1, count, span) if in_nights else (count, None, span))
+    kept, _ = resolve_self_corrections(text, items, lambda item: item[2])
+    if not kept:
+        return None, None, None
+    return next((item for item in kept if item[1] is None), kept[0])  # a day count beats a night count
 
 
 def extract(ctx):
@@ -42,14 +58,7 @@ def extract(ctx):
     ]
     # Handle bare numeric self-corrections right after an explicit nights mention, e.g. "6 nights, wait make it 5".
     if nights_items:
-        extra_nights: list[tuple[str, tuple[int, int]]] = []
-        for _, (_, end_pos) in nights_items:
-            m_corr = BARE_NIGHTS_CORRECTION_RE.match(ctx.text[end_pos:])
-            if m_corr:
-                span = (end_pos + m_corr.start(1), end_pos + m_corr.end(1))
-                if not any(s[0] <= span[0] < s[1] for _, s in nights_items):
-                    extra_nights.append((m_corr[1], span))
-        nights_items.extend(extra_nights)
+        nights_items.extend(bare_corrections(ctx.text, [span for _, span in nights_items], BARE_STAY_CORRECTION_RE))
     if len(nights_items) > 1:
         nights_items, scratched_n = resolve_self_corrections(ctx.text, nights_items, lambda item: item[1], conversational=(ctx.mode == 'live_fill'))
         if scratched_n and len(nights_items) == 1:

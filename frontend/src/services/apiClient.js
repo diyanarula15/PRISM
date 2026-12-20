@@ -65,11 +65,11 @@ async function failure(response) {
  *
  * @param {string} path  e.g. `/api/packages`.
  * @param {{ method?: string, query?: Record<string, string | number | undefined>,
- *           body?: unknown, headers?: Record<string, string>, signal?: AbortSignal }} [options]
+ *           body?: unknown, headers?: Record<string, string>, signal?: AbortSignal, onHeaders?: (h: Headers) => void }} [options]
  * @returns {Promise<any>} Parsed JSON body.
  * @throws {ApiError}
  */
-export async function request(path, { method = 'GET', query, body, headers, signal } = {}) {
+export async function request(path, { method = 'GET', query, body, headers, signal, onHeaders } = {}) {
   const response = await send(buildUrl(path, query), {
     method,
     signal,
@@ -81,6 +81,7 @@ export async function request(path, { method = 'GET', query, body, headers, sign
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) throw await failure(response);
+  onHeaders?.(response.headers);
   try {
     return await response.json();
   } catch (error) {

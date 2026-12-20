@@ -415,6 +415,25 @@ export async function generatePackage({ objective } = {}) {
 }
 
 // ── Pick your trip (Phase 8B) ───────────────────────────────────────────────
+/** Refine the displayed search, even if the planner form has since changed. Keep cards on failure. */
+export async function personalizePackageOptions(preferences, signal) {
+  const { result, optionPick } = get();
+  if (result.status !== 'OPTIONS' || optionPick.selectingId) return 'Please reopen your trip options.';
+  const { request, objective } = result.response;
+  const mine = resultSeq;
+  try {
+    const response = await searchPackageOptions({ ...request, objective, preferences }, { signal });
+    if (signal?.aborted || mine !== resultSeq || get().optionPick.selectingId) return null;
+    if (response.status !== 'OPTIONS') return 'Could not refresh these trips. Please search again.';
+    set({ optionsBack: null });
+    showResult({ status: 'OPTIONS', packageId: null, response }, false);
+    return null;
+  } catch (error) {
+    if (signal?.aborted || mine !== resultSeq) return null;
+    return error.message || 'Could not update your trips. Please try again.';
+  }
+}
+
 /** Open (or with null, close) the read-only details of one option. Nothing is saved. */
 export function previewPackageOption(optionId) {
   set((state) => ({ optionPick: { ...state.optionPick, previewId: optionId, error: null } }));
@@ -422,7 +441,7 @@ export function previewPackageOption(optionId) {
 
 /**
  * Choose one option: the backend saves ONLY that one as a normal PLANNED package, and the usual
- * itinerary view opens for it. Ignored while another choice is being saved.
+ * itinerary view opens for it. This sets the baseline for future edits. Ignored while another choice is being saved.
  */
 export async function choosePackageOption(optionId, { acceptOverBudget = false } = {}) {
   const { result, optionPick } = get();
@@ -441,7 +460,6 @@ export async function choosePackageOption(optionId, { acceptOverBudget = false }
     });
     writePackageIdToUrl(packageId, 'push');
     showResult({ status: response.status, packageId, response });
-    queueItineraryRipple(null, response.package);
   } catch (error) {
     if (mine !== resultSeq) return;
     const expired = error instanceof ApiError && (error.status === 404 || error.status === 410);
@@ -1024,10 +1042,10 @@ const RIPPLE_MS = 4000;
 let rippleSeq = 0;
 let rippleTimer = null;
 
-/** Queue the ripple for a saved package; `before` is null for a brand-new itinerary. ItineraryRipple starts it. */
+/** Queue a visible change to the open itinerary. ItineraryRipple starts it. */
 function queueItineraryRipple(before, after, focusItemId = null) {
   clearTimeout(rippleTimer);
-  const changes = after ? itineraryChanges(before ?? null, after, focusItemId) : null;
+  const changes = itineraryChanges(before, after, focusItemId);
   set({ itineraryRipple: changes && { id: ++rippleSeq, started: false, ...changes } });
 }
 

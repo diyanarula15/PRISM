@@ -163,6 +163,12 @@ const DEFAULT_PREFERENCES = {
   min_quality: 3,
 };
 
+/** True once the ticked interests are the traveler's own rather than the form's starting set. */
+export function interestsAreChosen(interests) {
+  const defaults = DEFAULT_PREFERENCES.interests;
+  return interests.length !== defaults.length || interests.some((tag) => !defaults.includes(tag));
+}
+
 export const DESTINATION_DEFAULT_BUDGETS = {
   Bali: 65000,
   Bangkok: 60000,
@@ -819,7 +825,7 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
       }
     }
     const discovery = effectivePrefs
-      ? await discoverPrismTrips(effectivePrefs, { signal: controller.signal })
+      ? await discoverPrismTrips(effectivePrefs, { signal: controller.signal, refreshStays: !restoreFromUrl })
       : await getPrismDemo({ signal: controller.signal });
     if (controller.signal.aborted) return;
     const plan = discovery.recommended?.feasible

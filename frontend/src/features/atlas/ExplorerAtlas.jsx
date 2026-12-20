@@ -5,15 +5,19 @@ import CountryMap from './CountryMap.jsx';
 import EditRoute from './EditRoute.jsx';
 import RouteComparison from './RouteComparison.jsx';
 import { routeErrors } from './routeDraft.js';
+import { formatDate, plural } from '../format.js';
 import './ExplorerAtlas.css';
 
-const sameRoute = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sameRoute = (a, b) => a.length === b.length && a.every((stop, i) =>
+  stop.city_id === b[i].city_id && stop.nights === b[i].nights);
+const scrollBehavior = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]';
 
 /** A dedicated overlay on the active saved package. Drafts and previews never touch its itinerary. */
 export default function ExplorerAtlas({ pkg, onClose, onApplied, onReload }) {
   const [options, setOptions] = useState(null);
   const [draft, setDraft] = useState([]);
+  const [history, setHistory] = useState([]);
   const [focusedCity, setFocusedCity] = useState(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [state, setState] = useState('LOADING');
@@ -75,14 +79,27 @@ export default function ExplorerAtlas({ pkg, onClose, onApplied, onReload }) {
     };
   }, [pkg.id]);
 
-  const changeDraft = (next) => {
-    if (inFlight.current) return;
+  const stale = ['PACKAGE_VERSION_CONFLICT', 'PREVIEW_OUTDATED'].includes(error?.code);
+  const changeDraft = (next, undo = false) => {
+    if (inFlight.current || stale || sameRoute(draft, next)) return;
     sequence.current += 1;
+    setHistory((previous) => undo ? previous.slice(0, -1) : [...previous.slice(-29), draft]);
     setDraft(next.map((s) => ({ ...s }))); setPreview(null); setAcknowledged(false); setError(null); setState('EDITING_DRAFT');
   };
-  const focusCity = (city) => { setFocusedCity(city); setSheetOpen(true); };
+  const showEditor = () => {
+    setSheetOpen(true);
+    const editor = dialogRef.current?.querySelector('.atlas-editor');
+    editor?.scrollTo?.({ top: 0, behavior: scrollBehavior() });
+  };
+  const focusCity = (city) => { setFocusedCity(city); showEditor(); };
+  const returnToEditor = () => {
+    showEditor();
+    dialogRef.current?.querySelector('.atlas-edit-route__city')?.focus({ preventScroll: true });
+  };
   const errors = options ? routeErrors(draft, options) : [];
   const unchanged = options && sameRoute(draft, options.current_city_plan);
+  const replacedLeg = options?.current_city_plan.some((stop, i, saved) =>
+    i > 0 && !draft.some((next, j) => next.city_id === stop.city_id && draft[j - 1]?.city_id === saved[i - 1].city_id));
 
   async function requestPreview() {
     if (inFlight.current || errors.length || unchanged) return;
@@ -116,7 +133,6 @@ export default function ExplorerAtlas({ pkg, onClose, onApplied, onReload }) {
       setError({ message: err.message, code: err.body?.error }); setPreview(null); setState('ERROR');
     } finally { inFlight.current = false; applying.current = false; }
   }
-  const stale = ['PACKAGE_VERSION_CONFLICT', 'PREVIEW_OUTDATED'].includes(error?.code);
   // A preview that cannot be booked: say why next to the buttons, where the traveler is looking.
   const rejected = preview && !preview.valid;
   const firstReason = [...(preview?.violations ?? []), ...(preview?.warnings ?? [])]
@@ -129,33 +145,42 @@ export default function ExplorerAtlas({ pkg, onClose, onApplied, onReload }) {
     const editor = dialogRef.current?.querySelector('.atlas-editor');
     const comparison = editor?.querySelector('.atlas-comparison');
     if (!editor || !comparison) return;
-    const top = editor.scrollTop + comparison.getBoundingClientRect().top - editor.getBoundingClientRect().top - 12;
-    editor.scrollTo?.({ top, behavior: 'smooth' });
+    const top = editor.scrollTop + comparison.getBoundingClientRect().top - editor.getBoundingClientRect().top - (editor.querySelector('.atlas-sheet-close')?.offsetHeight || 0) - 12;
+    comparison.focus({ preventScroll: true });
+    editor.scrollTo?.({ top, behavior: scrollBehavior() });
   }, [preview]);
 
   return createPortal(
     <div className="atlas-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !applying.current) onClose(); }}>
       <section className="atlas-shell" role="dialog" aria-modal="true" aria-labelledby="atlas-title" data-state={state} ref={dialogRef} tabIndex={-1}>
         <header className="atlas-header">
-          <div><p className="atlas-kicker eyebrow">A new perspective on your holiday</p><h2 id="atlas-title">The Explorer’s Atlas</h2><p>Redesign your route · {pkg.country} · {pkg.nights} nights</p></div>
+          <div><p className="atlas-kicker eyebrow">{pkg.country} · {plural(pkg.nights, 'night')}{pkg.start_date && pkg.end_date && <span> · {formatDate(pkg.start_date)} – {formatDate(pkg.end_date)}</span>}</p>
+            <h2 id="atlas-title">The Explorer’s Atlas</h2></div>
           <button type="button" className="atlas-close" aria-label="Close Explorer's Atlas" onClick={onClose} disabled={state === 'APPLYING'}>✕</button>
         </header>
         {state === 'LOADING' && <p className="atlas-loading" role="status">Opening your atlas…</p>}
         {options && <div className="atlas-layout">
           <div className="atlas-map-column">
-            <div className="atlas-map-heading"><span>{options.country}</span><span>Field notes / {options.country_code}</span></div>
+            <div className="atlas-map-heading">
+              <span>{options.country} / {options.country_code}</span>
+              <span className="atlas-legend">{replacedLeg && <span className="atlas-legend__saved">Saved</span>}
+                <span className="atlas-legend__route">{unchanged ? 'Saved route' : 'Draft'}</span></span>
+            </div>
             <CountryMap countryCode={options.country_code} countryName={options.country} cities={options.cities}
               currentRoute={options.current_city_plan} draftRoute={draft} focusedCity={focusedCity}
               onSelectCity={focusCity} connections={options.connections} />
-            <p className="atlas-map-caption">Select a city pin to edit your route. Connections are schematic, following catalog links.</p>
-            <button type="button" className="btn atlas-mobile-edit" onClick={() => setSheetOpen(true)}>Edit Route · {draft.length} stops</button>
+            <button type="button" className="btn atlas-mobile-edit" onClick={showEditor}>Edit Route · {plural(draft.length, 'stop')}</button>
           </div>
           <aside className={`atlas-editor${sheetOpen ? ' is-open' : ''}`} aria-label="Edit your route">
             <button type="button" className="atlas-sheet-close" onClick={() => setSheetOpen(false)}>Return to map ↓</button>
-            <EditRoute options={options} draft={draft} focusedCity={focusedCity} onFocusCity={focusCity} onDraftChange={changeDraft} disabled={busy} />
-            <p className="atlas-structure-note">A connected route still needs compatible flights, rooms and schedules. Preview checks the complete holiday.</p>
-            {preview && <RouteComparison preview={preview} currentPackage={pkg} />}
-            {preview?.status === 'OVER_BUDGET' && preview.valid && <label className="atlas-acknowledge"><input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} disabled={busy} /> I accept the final total above my original budget.</label>}
+            <EditRoute options={options} draft={draft} focusedCity={focusedCity} onFocusCity={focusCity}
+              onDraftChange={changeDraft} disabled={busy || stale}
+              onUndo={history.length ? () => changeDraft(history.at(-1), true) : null}
+              onReset={unchanged ? null : () => changeDraft(options.current_city_plan)} />
+            {!preview && <p className="atlas-structure-note">Preview checks flights, rooms, transfers and visits for your new route.</p>}
+            {preview && <RouteComparison preview={preview} currentPackage={pkg} onEdit={returnToEditor}>
+              {preview.status === 'OVER_BUDGET' && preview.valid && <label className="atlas-acknowledge"><input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} disabled={busy} /> I accept the final total above my original budget.</label>}
+            </RouteComparison>}
           </aside>
         </div>}
         {error && <div className="atlas-error" role="alert"><p>{error.message}</p>
@@ -166,7 +191,7 @@ export default function ExplorerAtlas({ pkg, onClose, onApplied, onReload }) {
         <footer className="atlas-footer">
           <div><p role="status" aria-live="polite" className={rejected ? 'atlas-footer__rejected' : undefined}>{state === 'PREVIEW_LOADING' ? 'Checking flights, hotels, transfers and activities…' : state === 'APPLYING' ? 'Saving your new route…'
             : rejected ? `This route can't be booked${rejectedReason ? `: ${rejectedReason}` : '.'} Change the route, then preview again.`
-            : preview?.valid ? (preview.status === 'OVER_BUDGET' && !acknowledged ? 'This route is above your budget. Tick the box under the comparison to accept the new total, then apply.' : 'Preview ready. Check the new total, then apply.')
+            : preview?.valid ? (preview.status === 'OVER_BUDGET' && !acknowledged ? 'Review the total and accept the extra cost to apply.' : 'Preview ready. Check the new total, then apply.')
             : unchanged ? 'Choose a city or change its nights to begin.' : errors.length ? 'Resolve the route issues before previewing.' : 'Your saved holiday stays unchanged until you apply.'}</p></div>
           <div className="atlas-footer-actions"><button type="button" className="btn" disabled={state === 'APPLYING'} onClick={onClose}>Keep Current Trip</button>
             {preview?.valid ? <button type="button" className="btn btn--primary" disabled={busy || stale || (preview.status === 'OVER_BUDGET' && !acknowledged)} onClick={apply}>{state === 'APPLYING' ? 'Applying…' : 'Apply New Route'}</button>

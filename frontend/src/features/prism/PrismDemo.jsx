@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../state/store.js';
 import DateField from '../DateField.jsx';
-import { humanize, plural, scrollToPlanner } from '../format.js';
+import { formatLocalDateTime, humanize, plural, scrollToPlanner } from '../format.js';
 import { PlanChoices, PlanView, Reasons } from './PrismPlan.jsx';
 const PrismVoiceFill = lazy(() => import('./PrismVoiceFill.jsx'));
 const TravelDnaPanel = lazy(() => import('./TravelDnaPanel.jsx'));
@@ -25,6 +25,22 @@ import {
 } from './prismState.js';
 import './Prism.css';
 import { RippleWave } from './RippleMotion.jsx';
+
+function StayCheck({ check }) {
+  if (!check) return null;
+  const supplier = check.source === 'live' || check.source === 'cached';
+  return (
+    <p className="results__muted" role="status">
+      {supplier ? (
+        <>
+          {check.source === 'live' ? 'TBO staging checked' : 'Cached TBO staging search'}
+          {check.checkedAt && <> · <time dateTime={check.checkedAt}>{formatLocalDateTime(check.checkedAt)}</time></>}
+          {' · '}Checked up to 10 hotels for Indian guests. Plans can also use local offers.
+        </>
+      ) : 'Using the local catalogue. No fresh TBO rates were confirmed for this search.'}
+    </p>
+  );
+}
 
 const interests = [
   'nature', 'culture', 'relaxation', 'adventure', 'food',
@@ -142,10 +158,10 @@ export function PrismSearch() {
         <button
           type="button"
           className="btn btn--small"
-          title="Reset form and view to the default Bali demo search (does not modify database records)"
+          title="Restore the default Bali search and keep your saved trips"
           onClick={() => resetPrism(true)}
         >
-          Reset demo
+          Reset search
         </button>
       </div>
 
@@ -333,12 +349,13 @@ export function PrismResults() {
           {loading && <p role="status">Checking supplier offers, transport and schedules.</p>}
           {search.status === 'error' && <p role="alert">{search.error}</p>}
           <Reasons items={discovery?.diagnostics} />
+          <StayCheck check={discovery?.stayCheck} />
           <p className="results__muted">{groundOnly}</p>
           {!loading && (
             <div className="results__actions">
               {search.retry && <button type="button" className="btn btn--primary" onClick={search.retry}>Try again</button>}
               <button type="button" className="btn" onClick={scrollToPlanner}>Edit trip</button>
-              <button type="button" className="btn" onClick={() => resetPrism(true)}>Reset demo</button>
+              <button type="button" className="btn" onClick={() => resetPrism(true)}>Reset search</button>
             </div>
           )}
         </div>
@@ -351,6 +368,7 @@ export function PrismResults() {
               <p className="results__muted">Required hotel amenities · {discovery.preferences.required_amenities.map(amenityLabel).join(', ')}</p>
             )}
             <p className="results__muted">{discovery.disclaimer || groundOnly}</p>
+            <StayCheck check={discovery.stayCheck} />
             <div className="pkg__header-actions">
               <button
                 type="button"
@@ -364,7 +382,7 @@ export function PrismResults() {
                 What-If Simulator
               </button>
               <button type="button" className="btn" onClick={scrollToPlanner}>Edit trip</button>
-              <button type="button" className="btn" onClick={() => resetPrism(true)}>Reset demo</button>
+              <button type="button" className="btn" onClick={() => resetPrism(true)}>Reset search</button>
             </div>
           </header>
           <PlanChoices options={discovery.plans} recommended={discovery.recommended} plan={plan} />

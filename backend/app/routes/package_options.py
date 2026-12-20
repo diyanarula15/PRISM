@@ -14,8 +14,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, StrictBool
 
 from app.catalog.load import load_catalog
-from app.engine.build import FOUND, MINIMUM_COST, WITHIN_BUDGET
+from app.engine.build import FOUND, MINIMUM_COST, SEARCH_INCOMPLETE, WITHIN_BUDGET
 from app.engine.options import find_package_options
+from app.engine.personalization import parse_preferences
 from app.routes.packages import (InvalidRequest, _load, GENERAL, package_envelope, parse_trip_request,
                                  respond_to_planning)
 from app.services import package_options as store
@@ -42,11 +43,24 @@ def search_package_options(body: Annotated[Any, Body()] = None):
             "field": GENERAL, "rule": "R-REQ-OBJECTIVE",
             "message": "objective must be WITHIN_BUDGET or MINIMUM_COST."}]).payload())
 
-    found = find_package_options(trip, catalog, objective, count=OPTION_COUNT)
+    try:
+        preferences = parse_preferences(body.get("preferences"), trip, catalog)
+    except ValueError as exc:
+        return JSONResponse(status_code=422, content={
+            "error": "INVALID_PREFERENCES", "message": str(exc)})
+    found = find_package_options(trip, catalog, objective, count=OPTION_COUNT, preferences=preferences)
     if found.primary.status != FOUND or not found.packages:
+        if preferences:
+            if found.primary.status == SEARCH_INCOMPLETE:
+                return JSONResponse(status_code=503, content={
+                    "error": "SEARCH_INCOMPLETE",
+                    "message": "The search could not finish. Try a specific number of cities."})
+            return JSONResponse(status_code=422, content={
+                "error": "NO_PREFERENCE_MATCH",
+                "message": "No trip fits these choices, dates and budget. Try a different city count or stay."})
         return respond_to_planning(trip, original, found.primary, catalog)
     return JSONResponse(status_code=200,
-                        content=store.open_search(trip, original, objective, found, catalog))
+                        content=store.open_search(trip, original, objective, found, catalog, preferences))
 
 
 @router.post("/package-options/{search_id}/select")

@@ -1,6 +1,6 @@
 # VoyageHack multi-supplier audit · 18 December 2026
 
-> Follow-up · [Implementation and acceptance criteria for priorities 1 and 2](PRISM_SEARCH_FIXES.md). The findings and measurements below describe the original baseline.
+> Follow-up · [Implementation and acceptance criteria for priorities 1 and 2](PRISM_SEARCH_FIXES.md) and [dated reuse and indexed retrieval for priorities 3 and 4](PRISM_SEARCH_SCALE.md). The findings and measurements below describe the original baseline.
 
 **Verdict — strong prototype, conditional demo release.** The most persuasive capability is showing how a seemingly cheaper offer changes the actual trip. The first priority is making the promise in the search box hold through results, comparison and confirmation. Repeating a cached search is already fast.
 

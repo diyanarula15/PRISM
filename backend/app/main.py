@@ -87,6 +87,7 @@ app.add_middleware(
     allow_origins=_cors_origins(),
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["X-PRISM-Stay-Source", "X-PRISM-Stay-Checked-At"],
     allow_credentials=False,
 )
 app.include_router(health.router, prefix="/api")

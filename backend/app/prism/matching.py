@@ -866,49 +866,90 @@ def evaluate_room_pair(a: dict, b: dict) -> dict:
     }
 
 
+@dataclass(frozen=True, slots=True)
+class _RoomConstraints:
+    """Known values and size extremes encode every member's physical restrictions."""
+
+    property_id: str | None
+    view: str | None
+    smoking: str | None
+    smallest: int | float | None
+    largest: int | float | None
+
+    def combine(self, other: _RoomConstraints) -> _RoomConstraints | None:
+        if self.property_id and other.property_id and self.property_id != other.property_id:
+            return None
+        if self.view and other.view and self.view != other.view:
+            return None
+        if self.smoking and other.smoking and self.smoking != other.smoking:
+            return None
+        low, high = self.smallest, self.largest
+        if other.smallest is not None:
+            if low is None:
+                low, high = other.smallest, other.largest
+            else:
+                low, high = min(low, other.smallest), max(high, other.largest)
+                if high > 1.2 * low:
+                    return None
+        return _RoomConstraints(self.property_id or other.property_id, self.view or other.view,
+                                self.smoking or other.smoking, low, high)
+
+
+def _room_features(offer: dict) -> tuple[tuple[str, str, int] | None, _RoomConstraints]:
+    room = offer.get("room") or {}
+    parsed = _parse_room(
+        room.get("name"),
+        category=room.get("category"),
+        bed=room.get("bed"),
+        view=room.get("view_type") or room.get("view"),
+        smoking=room.get("smoking_policy") or room.get("smoking"),
+    )
+    category = parsed["category"]
+    bed = _extract_bed(room)
+    occupancy = room.get("occupancy") if type(room.get("occupancy")) is int else parsed["inferred_occupancy"]
+    key = (category, bed, occupancy) if category and bed and type(occupancy) is int and occupancy > 0 else None
+    size = room.get("size_sqm")
+    if not is_finite_number(size) or size <= 0:
+        size = None
+    return key, _RoomConstraints(
+        offer.get("canonical_id") or offer.get("canonical_property_id"), parsed["view"], parsed["smoking"], size, size,
+    )
+
+
 def room_compatible(a: dict, b: dict) -> bool:
-    """Boolean compatibility check for room grouping within a canonical hotel (PRISM_CONTRACT compatible)."""
-    first, second = a.get("room") or {}, b.get("room") or {}
-    prop_a = a.get("canonical_id") or a.get("canonical_property_id")
-    prop_b = b.get("canonical_id") or b.get("canonical_property_id")
-    if prop_a and prop_b and prop_a != prop_b:
-        return False
-    pa = _parse_room(
-        first.get("name"),
-        category=first.get("category"),
-        bed=first.get("bed") if "bed" in first else None,
-        view=first.get("view_type") or first.get("view"),
-        smoking=first.get("smoking_policy") or first.get("smoking"),
-    )
-    pb = _parse_room(
-        second.get("name"),
-        category=second.get("category"),
-        bed=second.get("bed") if "bed" in second else None,
-        view=second.get("view_type") or second.get("view"),
-        smoking=second.get("smoking_policy") or second.get("smoking"),
-    )
-    category_a = pa["category"]
-    category_b = pb["category"]
-    if (category_a == "run_of_house") != (category_b == "run_of_house"):
-        return False
-    if pa["view"] and pb["view"] and pa["view"] != pb["view"]:
-        return False
-    if pa["smoking"] and pb["smoking"] and pa["smoking"] != pb["smoking"]:
-        return False
-    bed_a = _extract_bed(first)
-    bed_b = _extract_bed(second)
-    occ_a = first.get("occupancy") if type(first.get("occupancy")) is int else pa["inferred_occupancy"]
-    occ_b = second.get("occupancy") if type(second.get("occupancy")) is int else pb["inferred_occupancy"]
-    sizes = first.get("size_sqm"), second.get("size_sqm")
-    if all(is_finite_number(size) and size > 0 for size in sizes):
-        if max(sizes) > 1.2 * min(sizes):
-            return False
-    return bool(
-        category_a and category_a == category_b
-        and bed_a and bed_a == bed_b
-        and type(occ_a) is int and occ_a > 0
-        and type(occ_b) is int and occ_a == occ_b
-    )
+    """Boolean compatibility check for room grouping within a canonical hotel."""
+    key_a, first = _room_features(a)
+    key_b, second = _room_features(b)
+    return key_a is not None and key_a == key_b and first.combine(second) is not None
+
+
+def _group_rooms(ordered: list[dict]) -> list[list[dict]]:
+    """Group in offer-ID order, admitting an offer only when exactly one group fits."""
+    groups: list[list[dict]] = []
+    blocks: dict[tuple[str, str, int], dict[int, _RoomConstraints]] = defaultdict(dict)
+    for offer in ordered:
+        key, features = _room_features(offer)
+        if key is None:
+            groups.append([offer])
+            continue
+        candidates = blocks[key]
+        match = None
+        for index, constraints in candidates.items():
+            combined = constraints.combine(features)
+            if combined is None:
+                continue
+            if match is not None:
+                match = None  # Ambiguous bridge. Preserve both existing groups.
+                break
+            match = (index, combined)
+        if match is None:
+            candidates[len(groups)] = features
+            groups.append([offer])
+        else:
+            index, combined = match
+            candidates[index] = combined
+            groups[index].append(offer)
+    return groups
 
 
 def evaluate_rate_plan_comparability(
@@ -2039,7 +2080,7 @@ def build_hotel_group(offers: list[dict], *, group_id: str | None = None) -> dic
     for fa, fb in intra_pair_samples:
         comparisons.append(_compare_hotel_features(fa, fb))
 
-    room_clusters = _group_offers(ordered, room_compatible)
+    room_clusters = _group_rooms(ordered)
     room_ids = {
         offer["id"]: f"room-{room[0]['id']}"
         for room in room_clusters

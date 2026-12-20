@@ -1,8 +1,8 @@
 /**
  * hud/NavBar.jsx - frameless top navigation.
  *
- * Wanderline brand mark + wordmark (left); on the right an optional link list
- * (NAV_LINKS, currently empty) and the actions slot, which holds
+ * PRISM brand mark + wordmark (left); on the right the feature links
+ * and the actions slot, which holds
  * features/NavActions.jsx. No background, border or shadow: it floats directly
  * over the 3D scene. A tiny accent dot glides beneath whichever link is hovered
  * or focused; keyboard focus also shows the standard 2px accent outline.
@@ -11,11 +11,14 @@
 import { useState } from 'react';
 import Slot from './Slot.jsx';
 
-/** The app's real navigation lives in the actions slot (features/NavActions.jsx); this list is empty. */
-const NAV_LINKS = [];
+const NAV_LINKS = [
+  { mode: 'legacy', href: '/', label: 'Full trips' },
+  { mode: 'prism', href: '/?demo=prism', label: 'Hotels & stays' },
+  { mode: 'operator', href: '/?demo=prism&view=operator', label: 'Operator console' },
+];
 
 /**
- * Wanderline logo mark: ink orbit + accent dot (also the favicon in index.html).
+ * PRISM logo mark: ink orbit + accent dot (also the favicon in index.html).
  * Colours come from the theme tokens, so it re-skins automatically.
  * @returns {JSX.Element}
  */
@@ -30,12 +33,12 @@ function BrandMark() {
 
 /**
  * Top navigation bar.
- * @param {{ actions?: React.ReactNode }} props
+ * @param {{ actions?: React.ReactNode, mode: 'legacy' | 'prism' | 'operator' }} props
  *   actions - widgets (saved trips, booking lookup, "Plan holiday" button) mounted in
  *   the [HACKATHON_NAV_ACTIONS_SLOT] to the right of the links.
  * @returns {JSX.Element}
  */
-export default function NavBar({ actions }) {
+export default function NavBar({ actions, mode }) {
   // x = centre of the active link (px from the list's left edge); `glide` is
   // false on first entry so the dot fades in under the link instead of sliding in.
   const [dot, setDot] = useState({ x: 0, on: false, glide: false });
@@ -54,11 +57,17 @@ export default function NavBar({ actions }) {
       </a>
 
       <div className="nav__right">
-        {NAV_LINKS.length > 0 && <nav aria-label="Primary">
+        <nav className="nav__features" aria-label="Primary">
           <ul className="nav__links" onPointerLeave={hideDot} onBlur={hideDot}>
             {NAV_LINKS.map((link) => (
               <li key={link.label}>
-                <a className="nav__link" href={link.href} onPointerEnter={moveDot} onFocus={moveDot}>
+                <a
+                  className="nav__link"
+                  href={link.href}
+                  aria-current={mode === link.mode ? 'page' : undefined}
+                  onPointerEnter={moveDot}
+                  onFocus={moveDot}
+                >
                   {link.label}
                 </a>
               </li>
@@ -69,7 +78,7 @@ export default function NavBar({ actions }) {
               aria-hidden="true"
             />
           </ul>
-        </nav>}
+        </nav>
 
         {/* [HACKATHON_NAV_ACTIONS_SLOT] - saved trips / find booking / plan */}
         <Slot name="HACKATHON_NAV_ACTIONS_SLOT" className="slot--nav-actions">

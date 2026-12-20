@@ -76,3 +76,42 @@ export function permittedRouteSegments(route = [], connections = []) {
       : [];
   });
 }
+
+/** Frame every available city, including cities outside the current itinerary. */
+export function cityView(points, width = 1000, height = 620) {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  if (!xs.length) return { zoom: 1, center: [width / 2, height / 2] };
+  const dx = Math.max(...xs) - Math.min(...xs);
+  const dy = Math.max(...ys) - Math.min(...ys);
+  return {
+    center: [Math.min(...xs) + dx / 2, Math.min(...ys) + dy / 2],
+    zoom: Math.max(1, Math.min(8, width * 0.56 / dx, height * 0.62 / dy)),
+  };
+}
+
+/** Separate close touch targets in screen pixels. Only callouts move, never map coordinates. */
+export function placePins(points, scale) {
+  const sorted = [...points].sort((a, b) => a[1][1] - b[1][1]);
+  const result = new Map();
+  const gap = 48 / scale;
+  for (const [id, [x, y]] of sorted) {
+    let top = y;
+    for (const [px, py] of result.values()) {
+      if (Math.abs(px - x) < gap) top = Math.max(top, py + gap);
+    }
+    result.set(id, [x, top]);
+  }
+  // Centre each displacement between the two extremes instead of stacking everything south.
+  for (let i = sorted.length - 1; i >= 0; i -= 1) {
+    const [id, [x, y]] = sorted[i];
+    let bottom = y;
+    for (let j = i + 1; j < sorted.length; j += 1) {
+      const [, [px, py]] = sorted[j];
+      if (Math.abs(px - x) < gap) bottom = Math.min(bottom, py - gap);
+    }
+    sorted[i] = [id, [x, bottom]];
+    result.set(id, [x, (result.get(id)[1] + bottom) / 2]);
+  }
+  return result;
+}

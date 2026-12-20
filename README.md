@@ -1,12 +1,12 @@
-# Wanderline
+# PRISM
 
 ### Complete journeys, effortlessly choreographed.
 
-**Wanderline** is a constraint-aware holiday planner that brings flights, stays, transfers, and attractions into one connected itinerary. Search in natural language or with a structured form, compare optimized trips, customize the route, and confirm a persistent reservation—all with catalog-backed pricing and validation.
+**PRISM** is a constraint-aware holiday planner that brings flights, stays, transfers, and attractions into one connected itinerary. Search in natural language or with a structured form, compare optimized trips, customize the route, and confirm a persistent reservation—all with catalog-backed pricing and validation.
 
 ![React](https://img.shields.io/badge/Frontend-React-20232A?logo=react&logoColor=61DAFB) ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white) ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white) ![NLP](https://img.shields.io/badge/NLP-Rule--based-343A40) ![Planner](https://img.shields.io/badge/Planning-Constraint--aware-343A40)
 
-![Wanderline homepage](assets/homepage.png)
+![Full-trip planner](assets/homepage.png)
 
 ## Features
 
@@ -35,7 +35,9 @@ Open the frontend URL displayed in the terminal. The setup script installs depen
 
 ## Try it
 
-The opt-in **PRISM** multi-supplier travel intelligence experience is available at `http://localhost:5173/?demo=prism` after startup (or through **PRISM demo** in the navigation), with the **Inventory Operator Console** at `http://localhost:5173/?demo=prism&view=operator`. It adds 6-destination discovery (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur), canonical entity resolution, Supplier X-Ray, Stay Gravity, Bayesian Supplier Trust Radar, Travel DNA presets, saved itinerary persistence (`Save` / `Revalidate` / `Revert`), calculated Trip Ripple previews, and operator match review using clearly labeled sample supplier data. The original planner remains at `/`. See [PRISM implementation and verification](docs/PRISM_IMPLEMENTATION.md), [PRISM Feature Completion Record](docs/FEATURE_COMPLETION_RECORD.md), and the [3-minute walkthrough](DEMO_WALKTHROUGH.md).
+PRISM has one navigation bar. **Full trips** at `/` includes flights, transfers, the Atlas, personalization and Delay Rescue. **Hotels & stays** at `/?demo=prism` compares supplier offers, plans activities and supports Travel DNA and Trip Ripple. **Operator console** at `/?demo=prism&view=operator` keeps the inventory tools separate from trip planning. Existing links, saved packages and PRISM itineraries remain valid.
+
+Use **Find holidays** in Hotels & stays or **Change flight** on a full itinerary. On the local demo, PRISM checks TBO automatically when configured. It keeps local choices available without supplier access. See the [automatic inventory guide](docs/PRISM_AUTOMATIC_INVENTORY.md) for settings, limits and data sources.
 
 The independent [technical audit](audit/IMPLEMENTATION_AUDIT.md) records the actual architecture, database restart/rollback checks, algorithm evaluation, defect fixes, API inventory and desktop/mobile verification. Its [test results](audit/TEST_RESULTS.md) supersede the earlier implementation-phase counts and explicitly retain failed probes and remaining verification limits.
 
@@ -69,7 +71,7 @@ Natural language / seven-field form
 
 The **FastAPI backend** owns planning, pricing, and validation; React renders the interactive experience. It checks flight-seat and room capacity, minimum city stays, directed transfers, airport timing buffers, attraction schedules, and the complete budget. A modification is previewed and revalidated before it is saved; confirmed reservations remain immutable.
 
-Travel inventory and prices come from the supplied JSON catalog, not fabricated bookings or live third-party travel APIs. **Confirmation creates an in-app reservation record; it does not purchase real-world tickets or rooms.**
+Full-trip pricing uses the local catalog. Hotel searches can include dated TBO staging rates, and flight comparisons are read-only. **Confirmation saves a reservation in PRISM only.** No tickets or rooms are purchased.
 
 ## Stack
 

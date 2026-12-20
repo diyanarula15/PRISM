@@ -1,6 +1,6 @@
 /**
  * Pick-your-trip step: cards, skeletons, the preview drawer, choosing, errors and reduced motion.
- * The store is real; only the package-options API is mocked.
+ * Uses the real store with mocked package-options and saved-trip lookups.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,9 +15,14 @@ vi.mock('../../services/packageOptionsApi.js', () => ({
   searchPackageOptions: mocks.searchPackageOptions,
   selectPackageOption: mocks.selectPackageOption,
 }));
+vi.mock('../../services/savedTripsApi.js', async (importOriginal) => ({
+  ...await importOriginal(),
+  listSavedTrips: async () => [],
+}));
 
-import { bookingStore } from '../../state/bookingStore.js';
+import { bookingStore, startNewSearch } from '../../state/bookingStore.js';
 import { formatDate, formatINR } from '../format.js';
+import PackagePanel from '../PackagePanel.jsx';
 import PackageOptions from './PackageOptions.jsx';
 
 const FLIGHT_OUT = {
@@ -361,7 +366,95 @@ describe('PackageOptions: details preview', () => {
   });
 });
 
+describe('PackageOptions personalization', () => {
+  const request = { departure: 'BLR', country: 'Japan', start_date: '2027-04-10', nights: 6,
+    adults: 2, child_ages: [6], budget: 350000 };
+  const response = {
+    ...OPTIONS_RESULT.response, request, objective: 'WITHIN_BUDGET',
+    personalization: {
+      applied: null, max_cities: 3, hostel_cities: [],
+      attractions: [{ attraction_id: 'ATT-KYO-001', name: 'Kiyomizu-dera', city: 'Kyoto' }],
+    },
+  };
+
+  function openPersonalize() {
+    setStore({ result: { ...OPTIONS_RESULT, response } });
+    render(<PackageOptions />);
+    fireEvent.click(screen.getByRole('button', { name: /Personalize/ }));
+  }
+
+  it('replans the displayed trip, keeps choices on failure and applies a successful retry', async () => {
+    const preferences = { city_count: 2, style: 'BACKPACKING', must_visit_id: 'ATT-KYO-001', stay: 'VALUE' };
+    mocks.searchPackageOptions.mockRejectedValueOnce(new Error('No trip fits these choices.'))
+      .mockResolvedValueOnce({
+        ...response, search_id: 'refined', headline: 'Your personalized trip', options: [OPTIONS[1]],
+        personalization: { ...response.personalization, applied: preferences },
+      });
+    openPersonalize();
+    fireEvent.click(screen.getByRole('button', { name: /Backpacking/ }));
+    fireEvent.change(screen.getByLabelText('How many cities?'), { target: { value: '2' } });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'kyoto' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kiyomizu-dera · Kyoto' }));
+    expect(screen.getByRole('option', { name: /Hostels only/ }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('What kind of stay suits you?'), { target: { value: 'VALUE' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find trips' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('No trip fits');
+    expect(bookingStore.getState().result.response).toBe(response);
+    expect(screen.getByLabelText('Choose a must-visit attraction').value).toBe('ATT-KYO-001');
+    fireEvent.click(screen.getByRole('button', { name: 'Find trips' }));
+    await screen.findByRole('heading', { name: 'Your personalized trip' });
+    expect(mocks.searchPackageOptions.mock.calls[1][0]).toEqual({ ...request, objective: 'WITHIN_BUDGET', preferences });
+    expect(mocks.selectPackageOption).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Personalize.*Kiyomizu-dera/ }));
+    expect(screen.getByLabelText('How many cities?').value).toBe('2');
+    fireEvent.click(screen.getByText('Reset to defaults'));
+    expect(screen.getByLabelText('How many cities?').value).toBe('');
+    expect(screen.getByLabelText('Choose a must-visit attraction').value).toBe('');
+  });
+
+  it('cancels an outstanding refinement when the dialog closes', async () => {
+    let finish;
+    mocks.searchPackageOptions.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    openPersonalize();
+    fireEvent.click(screen.getByRole('button', { name: 'Find trips' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(mocks.searchPackageOptions.mock.calls[0][1].signal.aborted).toBe(true);
+    await act(async () => finish({ ...response, search_id: 'stale' }));
+    expect(bookingStore.getState().result.response).toBe(response);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /Personalize/ }));
+  });
+});
+
 describe('PackageOptions: choosing', () => {
+  it('opens the selected itinerary without a ripple or orange outlines', async () => {
+    const option = OPTIONS[0];
+    mocks.selectPackageOption.mockResolvedValueOnce({
+      status: 'FOUND',
+      package: {
+        ...option, ...option.preview, id: 'pkg-1', version: 1, status: 'PLANNED',
+        departure: { city: 'Bengaluru', airport: 'BLR' },
+        city_plan: option.city_nights.map((stay) => ({ ...stay, stay_id: stay.city })),
+      },
+    });
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
+    try {
+      const { container } = render(<PackagePanel />);
+      container.querySelector('#holiday').scrollIntoView = vi.fn();
+      await act(async () => {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Explore trip' })[0]);
+      });
+      expect(container.querySelectorAll('.event')).toHaveLength(2);
+      expect(bookingStore.getState().itineraryRipple).toBeNull();
+      act(() => vi.advanceTimersByTime(1500));
+      expect(container.querySelector('.is-rippling, .prism-ripple-wave')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      act(() => startNewSearch());
+    }
+  });
+
   it('calls the store action with the search and option ids, and disables every choose button while saving', () => {
     mocks.selectPackageOption.mockReturnValue(new Promise(() => {}));
     const { container } = render(<PackageOptions />);

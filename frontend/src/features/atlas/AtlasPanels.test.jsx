@@ -18,7 +18,7 @@ afterEach(cleanup);
 const options = {
   cities: [{ city_id: 'Tokyo', name: 'Tokyo' }, { city_id: 'Osaka', name: 'Osaka' }],
   min_nights_per_city: 1,
-  total_nights: 5,
+  total_nights: 6,
   current_city_plan: [{ city_id: 'Tokyo', nights: 5 }],
 };
 

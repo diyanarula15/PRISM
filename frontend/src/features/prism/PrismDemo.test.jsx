@@ -89,7 +89,10 @@ beforeEach(() => {
   request.mockReset();
   request.mockImplementation(async (path, options) => {
     if (path === '/api/prism/demo') return discovery;
-    if (path === '/api/prism/discover') return { ...discovery, preferences: options.body };
+    if (path === '/api/prism/discover') {
+      options.onHeaders?.(new Headers({ 'X-PRISM-Stay-Source': 'cached', 'X-PRISM-Stay-Checked-At': '2027-04-09T11:42:00Z' }));
+      return { ...discovery, preferences: options.body };
+    }
     throw new Error(`Unexpected request ${path}`);
   });
 });
@@ -114,15 +117,18 @@ describe('PRISM demo', () => {
     await user.click(screen.getByRole('button', { name: 'Find Bali holidays' }));
 
     expect(await screen.findByRole('heading', { name: '5 days in Bali' })).toBeTruthy();
+    expect(screen.getByText(/Cached TBO staging search/)).toBeTruthy();
     expect(request).toHaveBeenCalledWith('/api/prism/discover', expect.objectContaining({
+      headers: { 'X-PRISM-Search': '1' },
       method: 'POST', body: { ...preferences, start_date: '2027-04-14', days: 5, adults: 3, budget: 27500,
         interests: ['nature', 'culture', 'adventure'], pace: 'active', flexible_cancellation: false },
     }));
     await user.click(screen.getByRole('button', { name: 'Select Budget Optimized' }));
     expect(screen.getByRole('heading', { name: alternateHotel.name })).toBeTruthy();
 
-    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Reset demo' }));
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Reset search' }));
     expect(await screen.findByRole('heading', { name: '4 days in Bali' })).toBeTruthy();
+    expect(screen.queryByText(/Cached TBO staging search/)).toBeNull();
     expect(request.mock.calls.filter(([path]) => path === '/api/prism/demo')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Select Balanced' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByLabelText('Trip budget (₹)').value).toBe('65000');
@@ -259,7 +265,7 @@ describe('PRISM demo', () => {
     expect(screen.getByText(diagnostic)).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'No feasible Bali plan' })).toBeNull();
     const results = screen.getByRole('region', { name: 'Search incomplete' });
-    expect(within(results).getByRole('button', { name: 'Reset demo' })).toBeTruthy();
+    expect(within(results).getByRole('button', { name: 'Reset search' })).toBeTruthy();
     await user.click(within(results).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: '4 days in Bali' })).toBeTruthy();
     expect(request.mock.calls.filter(([path]) => path === '/api/prism/demo')).toHaveLength(2);
@@ -271,7 +277,7 @@ describe('PRISM demo', () => {
     request.mockImplementationOnce(() => new Promise((resolve) => { completeSearch = resolve; }));
     await user.click(screen.getByRole('button', { name: 'Find Bali holidays' }));
     const searchSignal = request.mock.calls.at(-1)[1].signal;
-    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Reset demo' }));
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: 'Reset search' }));
     expect(searchSignal.aborted).toBe(true);
     await screen.findByRole('heading', { name: '4 days in Bali' });
     await act(async () => completeSearch({ ...discovery, preferences: { ...preferences, days: 7 } }));

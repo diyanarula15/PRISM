@@ -76,7 +76,7 @@ UNSERVED_SET = frozenset(UNSERVED)
 UNSERVED_RE = re.compile(r'(?<!\w)(?:' + '|'.join(UNSERVED) + r')(?!\w)')
 
 # Common English words that must never fuzzy-match a location
-_FUZZY_STOPWORDS = frozenset({
+FUZZY_STOPWORDS = frozenset({
     'adult', 'adults', 'budget', 'night', 'nights', 'hotel', 'hotels', 'flight', 'flights',
     'family', 'couple', 'people', 'person', 'child', 'children', 'travel', 'traveler', 'holiday',
     'starting', 'arriving', 'leaving', 'return', 'returning', 'around', 'about', 'within', 'under',
@@ -140,6 +140,12 @@ def _compiled_lexicon(key):
         if len(k) >= 5 and ' ' not in k and '.' not in k and len({(kind, val) for kind, val, _ in lexicon[k]}) == 1
     )
     return lexicon, pattern, code_patterns, dest_airports, dest_ap_pattern, fuzzy_targets
+
+
+def closest_place(word: str, places) -> tuple | None:
+    """The one ``(name, ...)`` entry a misspelled word is a single typo away from; None when nothing or several fit."""
+    hits = [p for p in places if p[0][0] == word[0] and damerau_levenshtein(word, p[0], max_dist=1) == 1]
+    return hits[0] if len(hits) == 1 else None
 
 
 def extract(ctx):
@@ -209,25 +215,16 @@ def extract(ctx):
     # Gated fuzzy fallback (Damerau-Levenshtein <= 1) for misspelled catalog places
     for m in _WORD_SCAN_RE.finditer(ctx.text):
         tok = m[0]
-        if len(tok) < 6 or tok in _FUZZY_STOPWORDS or tok in lexicon or tok in UNSERVED_SET:
+        if len(tok) < 6 or tok in FUZZY_STOPWORDS or tok in lexicon or tok in UNSERVED_SET:
             continue
         if any(m.start() < b and m.end() > a for a, b in used):
             continue
         prefix = ctx.text[max(0, m.start() - 45):m.start()]
         if NEGATED_LOC_RE.search(prefix) or TRANSIT_LOC_RE.search(prefix):
             continue
-        best = None
-        for cand_key, target_info in fuzzy_targets:
-            if abs(len(cand_key) - len(tok)) > 1 or cand_key[0] != tok[0]:
-                continue
-            d = damerau_levenshtein(tok, cand_key, max_dist=1)
-            if d == 1:
-                if best is not None:
-                    best = None  # Ambiguous fuzzy hit: refuse to guess
-                    break
-                best = (cand_key, target_info)
+        best = closest_place(tok, fuzzy_targets)
         if best is not None:
-            cand_key, (field, value, is_city) = best
+            _, (field, value, is_city) = best
             if field == 'departure' and DEST_END_RE.search(prefix):
                 continue
             ctx.add(field, value, m.span(), 'NORMALIZED')

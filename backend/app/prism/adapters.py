@@ -1566,6 +1566,15 @@ class TboStagingAdapter:
         # Search results are snapshots of one supplier search: 'live' when PRISM fetched them, else sample data.
         quote_source = payload.get("quote_source") if payload.get("quote_source") in _TBO_QUOTE_SOURCES else "sample_fixture"
         recorded_at = clean_text(str(payload["RecordedAt"])) if payload.get("RecordedAt") else None
+        # A quarantined room must be independently replayable without copying the full
+        # response into every raw row. Keep exactly the root defaults this adapter reads.
+        context = {
+            key: payload[key] for key in (
+                *TBO_FIELD_MAP["check_in"], *TBO_FIELD_MAP["check_out"],
+                "requested_adults", "requested_rooms", "RecordedAt", "quote_source",
+                "supplier", "destination", "Currency",
+            ) if key in payload
+        }
 
         # 1. TBO Hotel Search / Static rows
         hotel_rows = _tbo_get(payload, "hotel_rows") or []
@@ -1588,9 +1597,12 @@ class TboStagingAdapter:
             default_supplier = clean_text(str(_tbo_get(merged_h, "supplier") or payload.get("supplier") or "TBO Staging")) or "TBO Staging"
             default_currency = clean_text(str(_tbo_get(merged_h, "currency") or payload.get("Currency") or "INR")) or "INR"
             rooms = _tbo_get(merged_h, "rooms")
+            raw_hotel = merged_h
             if not isinstance(rooms, list) or not rooms:
                 # Flat hotel row (one room inline or static-only hotel directory row)
                 rooms = [merged_h]
+            else:
+                raw_hotel = {k: v for k, v in merged_h.items() if k not in TBO_FIELD_MAP["rooms"]}
 
             for r_idx, room_row in enumerate(rooms):
                 if not isinstance(room_row, dict):
@@ -1769,7 +1781,12 @@ class TboStagingAdapter:
                         "minimum_stay": stay_window[2],
                         "maximum_stay": stay_window[2],
                     }
-                records.append(RawRecord("hotel", idx_counter, deepcopy({"hotel": merged_h, "room": room_row}), adapted))
+                raw = {"hotel": raw_hotel, "room": room_row}
+                if context:
+                    raw["search_context"] = context
+                if not _tbo_get(room_row, "room_code") and offer_id:
+                    raw["fallback_offer_id"] = offer_id
+                records.append(RawRecord("hotel", idx_counter, raw, adapted))
                 idx_counter += 1
 
         # 2. TBO Sightseeing Search rows (parsed through negation-aware sightseeing_parser!)

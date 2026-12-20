@@ -13,14 +13,14 @@
 
 const HERO_COPY = {
   legacy: {
-    eyebrow: 'Flights · Stays · Transfers · Landmarks',
+    eyebrow: 'Full trips',
     titleLines: ['Complete journeys,', 'effortlessly', 'choreographed'],
     tagline: 'Flights, stays, transfers, and local landmarks, tailored to your budget and pace in one seamless plan.',
   },
   prism: {
-    eyebrow: 'PRISM · Multi-Supplier Travel Intelligence',
-    titleLines: ['Smarter stays,', 'verified', 'suppliers'],
-    tagline: 'Canonical hotel deduplication, Supplier X-Ray, Stay Gravity, and live Trip Ripple previews across 6 destinations.',
+    eyebrow: 'Hotels & stays',
+    titleLines: ['Compare stays,', 'plan your', 'days'],
+    tagline: 'Compare hotel offers and see how a stay fits your budget, activities, and time on the ground.',
   },
   operator: {
     eyebrow: 'PRISM · TBO Inventory Operations',

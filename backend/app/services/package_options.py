@@ -21,6 +21,7 @@ from app.engine.options import (
     travel_minutes,
     weighted_stars,
 )
+from app.engine.personalization import personalization_settings
 from app.export.to_trip import to_trip_json
 from app.lib.catalog_identity import catalog_fingerprint
 from app.lib.time import fmt_dt
@@ -231,7 +232,8 @@ def _summary(pkg, catalog, rank: int, labels: tuple[str, ...], arrival_pickup_sc
     }
 
 
-def _response(search_id: str, original: dict, objective: str, found: OptionSet, catalog) -> dict:
+def _response(search_id: str, original: dict, objective: str, found: OptionSet, catalog,
+              preferences=None) -> dict:
     arrival_scope = found.arrival_pickup_scope
     labels = found.labels or tuple(() for _ in found.packages)
     summaries = [
@@ -268,11 +270,19 @@ def _response(search_id: str, original: dict, objective: str, found: OptionSet, 
         )
     unproven = [label.lower() for label in found.unproven if label in MAIN_LABELS]
     missing = unproven or [label.lower() for label in MAIN_LABELS if label not in shown]
-    if missing:
+    if missing and not preferences:
         notes.append(
             f"We could not prove which holiday is the {' or '.join(missing)}, so that label "
             "is not shown."
         )
+    if preferences:
+        headline = "Your personalized trip" if count == 1 else f"{count} trips that fit your choices"
+        if not found.complete:
+            notes.append("These trips fit your choices, but the search stopped before comparing every route.")
+        for s in summaries:
+            s["badges"] = [f"{len(s['cities'])} {'city' if len(s['cities']) == 1 else 'cities'}"]
+            if preferences.must_visit_id:
+                s["badges"].append(catalog.indexes.attractions_by_id[preferences.must_visit_id]["name"])
     for s in summaries:
         for key in ("_hotel_ids", "_avg_stars", "_flight_ids"):
             s.pop(key)
@@ -283,17 +293,19 @@ def _response(search_id: str, original: dict, objective: str, found: OptionSet, 
         "arrival_pickup_scope": arrival_scope,
         "count": count,
         "headline": headline,
-        "subline": "Choose the one you like best",
+        "subline": ("Within your budget, ordered by your preferred pace." if preferences
+                    else "Choose the one you like best"),
         "note": " ".join(notes) or None,
         "request": original,
         "options": summaries,
     }
 
 
-def open_search(trip, original: dict, objective: str, found: OptionSet, catalog) -> dict:
+def open_search(trip, original: dict, objective: str, found: OptionSet, catalog, preferences=None) -> dict:
     """Remember the options of one search and return the OPTIONS response. Saves nothing."""
     search_id = uuid.uuid4().hex
-    response = _response(search_id, original, objective, found, catalog)
+    response = _response(search_id, original, objective, found, catalog, preferences)
+    response["personalization"] = personalization_settings(trip, catalog, preferences)
     identity = catalog_fingerprint(catalog)
     with _lock:
         now = time.monotonic()

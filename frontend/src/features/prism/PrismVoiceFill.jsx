@@ -12,6 +12,7 @@ import { createConciergeVoice, unlockConciergeAudio, useConciergeVoiceSettings }
 import { playEarcon } from '../../services/speech/earcons.js';
 import { createSpeechController, isSpeechSupported } from '../../services/speech/speechRecognizer.js';
 import ClaraMedallion from '../quick-request/ClaraMedallion.jsx';
+import { interestsAreChosen } from './prismState.js';
 import '../quick-request/QuickRequest.css';
 
 const WAVE_WEIGHTS = [0.35, 0.7, 0.5, 0.92, 1.0, 0.8, 0.94, 0.62, 0.82, 0.44];
@@ -74,7 +75,10 @@ export default function PrismVoiceFill({
     try {
       const parsed = await parsePrismRequest(clean, {
         signal: abort.signal,
-        currentForm: formRef.current,
+        currentForm: {
+          ...formRef.current,
+          ...(interestsAreChosen(formRef.current.interests ?? []) ? { interests_chosen: true } : {}),
+        },
         availableDestinations,
         supportedDateRange,
       });
@@ -177,7 +181,9 @@ export default function PrismVoiceFill({
   // When a phrase isn't understood, Clara's reply already says what is set so far; the generic notice would ask for it all again.
   const errorIssues = (lastResult?.issues ?? []).filter((i) => i.severity === 'error' && !i.candidates?.length
     && !(i.code === 'UNSUPPORTED_INTENT' && lastResult.concierge_reply));
-  const warningIssues = (lastResult?.issues ?? []).filter((i) => (i.severity === 'warning' || i.severity === 'clarification') && !i.candidates?.length);
+  // Notes Clara's reply already says are not listed a second time.
+  const warningIssues = (lastResult?.issues ?? []).filter((i) => (i.severity === 'warning' || i.severity === 'clarification') && !i.candidates?.length
+    && !lastResult.concierge_reply?.includes(i.message));
 
   return (
     <section className="talk-fill prism-voice-fill" aria-label="Talk or type to fill PRISM preferences">

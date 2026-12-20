@@ -197,9 +197,14 @@ export function parseItineraryCommand(rawText, { pkg = null, options = null, del
       if (/\b(?:cheap(?:est)?|lowest|budget)\b/i.test(lower)) {
         chosen = [...options].sort((a, b) => (a.total_inr ?? Infinity) - (b.total_inr ?? Infinity))[0];
       } else if (/\b(?:fast(?:est)?|quick(?:est)?|shortest)\b/i.test(lower)) {
-        chosen = options.find((o) => /fast/i.test(`${o.label ?? ''} ${o.title ?? ''} ${o.badge ?? ''} ${(o.badges ?? []).join(' ')}`)) ?? options[1] ?? options[0];
+        // Personalized cards are ordered by pace, so use their measured travel times and stars.
+        chosen = options.filter((o) => Number.isFinite(o.metrics?.travel_minutes))
+          .sort((a, b) => a.metrics.travel_minutes - b.metrics.travel_minutes)[0]
+          ?? options.find((o) => /fast/i.test(`${o.label ?? ''} ${o.title ?? ''} ${o.badge ?? ''} ${(o.badges ?? []).join(' ')}`));
       } else if (/\b(?:best[- ]?rated|highest[- ]?rated|top|luxury|nicest)\b/i.test(lower)) {
-        chosen = options.find((o) => /rated|best/i.test(`${o.label ?? ''} ${o.title ?? ''} ${o.badge ?? ''} ${(o.badges ?? []).join(' ')}`)) ?? options[options.length - 1];
+        chosen = options.filter((o) => !o.over_budget && Number.isFinite(o.metrics?.weighted_hotel_stars))
+          .sort((a, b) => b.metrics.weighted_hotel_stars - a.metrics.weighted_hotel_stars)[0]
+          ?? options.find((o) => /rated|best/i.test(`${o.label ?? ''} ${o.title ?? ''} ${o.badge ?? ''} ${(o.badges ?? []).join(' ')}`));
       } else if (/\b(?:second|2nd|two|2)\b/i.test(lower)) {
         chosen = options[1] ?? options[0];
       } else if (/\b(?:third|3rd|three|3)\b/i.test(lower)) {

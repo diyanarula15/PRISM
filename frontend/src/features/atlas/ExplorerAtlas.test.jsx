@@ -37,6 +37,25 @@ describe('Atlas workflow', () => {
     expect(previewCityPlan).not.toHaveBeenCalled(); expect(applyCityPlan).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Keep Current Trip' })); expect(onClose).toHaveBeenCalledOnce();
   });
+  it('undoes, resets and restores local changes without reusing a preview token', async () => {
+    const user = userEvent.setup();
+    mount(); await edit(user);
+    await user.click(screen.getByRole('button', { name: 'Preview New Route' }));
+    await screen.findByRole('button', { name: 'Apply New Route' });
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByLabelText('Nights in Kyoto').value).toBe('3');
+    expect(screen.getByRole('button', { name: 'Preview New Route' }).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Decrease nights in Tokyo' }));
+    await user.click(screen.getByRole('button', { name: 'Assign 1 night automatically' }));
+    expect(screen.getByLabelText('Nights in Kyoto').value).toBe('4');
+    expect(screen.getByRole('button', { name: 'Preview New Route' }).disabled).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByLabelText('Nights in Tokyo').value).toBe('3');
+    expect(screen.queryByRole('button', { name: 'Apply New Route' })).toBeNull();
+    expect(previewCityPlan).toHaveBeenCalledTimes(1);
+    expect(applyCityPlan).not.toHaveBeenCalled();
+  });
+
   it('previews the exact draft and applies only the server token/response', async () => {
     const user = userEvent.setup(); const updated = { package: { ...pkg, version: 2 } }; applyCityPlan.mockResolvedValue(updated);
     mount(); await edit(user);

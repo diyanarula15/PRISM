@@ -84,6 +84,15 @@ async function openChat(user) {
 }
 
 describe('parseItineraryCommand (Clara live decisions)', () => {
+  it('uses measured travel time and hotel stars for personalized routes without winner labels', () => {
+    const options = [
+      { option_id: 'one', metrics: { travel_minutes: 400, weighted_hotel_stars: 4 } },
+      { option_id: 'two', metrics: { travel_minutes: 800, weighted_hotel_stars: 3 } },
+    ];
+    expect(parseItineraryCommand('Pick the fastest', { options }).option).toBe(options[0]);
+    expect(parseItineraryCommand('Choose the best rated', { options }).option).toBe(options[0]);
+  });
+
   it('understands natural attraction shift/swap, hotel search with amenities, delay rescue, save trip & option pick', () => {
     const c1 = parseItineraryCommand("Oh I like this, can you shift the attraction on Day 2 to something else?", { pkg: MOCK_PKG });
     expect(c1.kind).toBe('SWAP_ATTRACTION');
@@ -297,5 +306,18 @@ describe('ItineraryConcierge safe preview-before-apply, undo & silent typed UX',
     });
     expect(await screen.findByText(/saved this itinerary as Japan Dream/i)).toBeTruthy();
     expect(speakSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('Clara corner chat scrolling', () => {
+  it('keeps the newest message in view without moving the page', async () => {
+    const user = userEvent.setup();
+    Element.prototype.scrollIntoView = vi.fn();
+    render(<ItineraryConcierge pkg={MOCK_PKG} />);
+    await user.type(await openChat(user), 'blah blah{Enter}');
+    await waitFor(() => expect(document.querySelectorAll('.clara-chat__message').length).toBeGreaterThan(1));
+    const scrolled = Element.prototype.scrollIntoView.mock.contexts;
+    expect(scrolled.filter((el) => el.closest('.clara-chat'))).toEqual([]);
+    delete Element.prototype.scrollIntoView;
   });
 });

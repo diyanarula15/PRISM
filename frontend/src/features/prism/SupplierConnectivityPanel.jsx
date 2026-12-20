@@ -25,6 +25,12 @@ function formatBytes(n) {
   return `${(num / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function resultSource(result) {
+  if (result.cache_hit) return result.cache?.stale ? 'Expired replay' : 'Cache hit';
+  if (result.source === 'live_tbo_staging') return 'Live response';
+  return result.source;
+}
+
 const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNotice }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -36,6 +42,8 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
   const [tboMode, setTboMode] = useState('replay_only');
   const [tboEndpoint, setTboEndpoint] = useState('hotel_search');
   const [tboSearch, setTboSearch] = useState(TBO_SEARCH_DEFAULTS);
+  const [countryCode, setCountryCode] = useState('');
+  const [cityList, setCityList] = useState(null);
   const [replayCache, setReplayCache] = useState(null);
 
   // Feature #01 Dead-Letter Quarantine triage
@@ -83,8 +91,16 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
         : (bodyOrFault && typeof bodyOrFault === 'object' ? bodyOrFault : {});
       const res = await syncSupplierConnector(connectorId, payload);
       setLastResult(res);
+      if (payload.endpoint === 'city_list') {
+        const requestedCountry = payload.search_params?.CountryCode;
+        setCityList(requestedCountry && res.status === 'ok' && Array.isArray(res.cities)
+          ? { country: requestedCountry, cities: res.cities }
+          : null);
+      }
+      const directoryResult = res.status === 'ok' && (res.endpoint === 'city_list' || res.endpoint === 'hotel_static');
       onNotice?.(
         res.message
+          || (directoryResult && `${res.endpoint} · ${resultSource(res) || res.status} · Live calls ${res.live_api_calls_used ?? MISSING}`)
           || `Synced ${connectorId}: ${res.ingestion?.inserted ?? res.records_fetched ?? 0} inserted, ${res.ingestion?.quarantined ?? 0} quarantined (${res.freshness_state}).`,
       );
       loadConnectors();
@@ -114,6 +130,7 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
     setError('');
     try {
       const res = await clearConnectorReplayCache('tbo-staging-api', { includeFixtures: false });
+      setCityList(null);
       onNotice?.(`Cleared ${res.deleted_entries ?? 0} non-fixture replay cache entry(s).`);
       loadConnectors();
     } catch (err) {
@@ -168,8 +185,7 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
   const quarantineItems = quarantineData?.items ?? [];
   const quarantineCounts = quarantineData?.status_counts ?? {};
 
-  // Search params apply only to hotel_search in live/replay modes (shadow_fixture ignores them).
-  // replay_only keeps the backend "latest cached response" fallback: with City code empty it sends the plain body.
+  // Omitting parameters in replay_only requests the latest cached response for the endpoint.
   const tboUsesSearch = tboEndpoint === 'hotel_search' && tboMode !== 'shadow_fixture';
   const tboStrictSearch = tboUsesSearch && (tboMode === 'live_refresh' || tboMode === 'cache_first');
   const tboCityFilled = Boolean(tboSearch.cityCode.trim() || tboSearch.hotelCodes.trim());
@@ -178,10 +194,25 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
   // replay_only: Run stays enabled with no params unless a City code or hotel codes are filled and the form is invalid.
   const tboSearchInvalid = tboStrictSearch ? tboSearchErrors.length > 0 : (tboCityFilled && tboSearchErrors.length > 0);
   const tboSendSearch = tboUsesSearch && (tboStrictSearch || tboCityFilled) && !tboSearchInvalid;
-  const tboSyncBody = tboSendSearch
-    ? { mode: tboMode, endpoint: tboEndpoint, search_params: buildTboSearchParams(tboSearch) }
-    : { mode: tboMode, endpoint: tboEndpoint };
+  const cityDirectory = tboEndpoint === 'city_list';
+  const hotelDirectory = tboEndpoint === 'hotel_static';
+  const directory = cityDirectory || hotelDirectory;
+  const country = countryCode.trim().toUpperCase();
+  const city = tboSearch.cityCode.trim();
+  const cities = cityList?.country === country ? cityList.cities : [];
+  const allowEmpty = tboMode === 'replay_only';
+  const validDirectoryCode = cityDirectory ? /^[A-Z]{2}$/.test(country) : Boolean(city);
+  const replayLatest = allowEmpty && !(cityDirectory ? country : city);
+  const tboInvalid = tboSearchInvalid || (directory && (tboMode === 'shadow_fixture' || (!validDirectoryCode && !replayLatest)));
+  const tboSyncBody = { mode: tboMode, endpoint: tboEndpoint };
+  if (tboSendSearch) tboSyncBody.search_params = buildTboSearchParams(tboSearch);
+  if (cityDirectory && country) tboSyncBody.search_params = { CountryCode: country };
+  if (hotelDirectory && city) tboSyncBody.search_params = { CityCode: city, IsDetailedResponse: 'true' };
   const setTboField = (field) => (e) => setTboSearch((prev) => ({ ...prev, [field]: e.target.value }));
+  const selectDirectoryCity = (event) => {
+    const cityCode = event.target.value;
+    setTboSearch((prev) => ({ ...prev, cityCode, hotelCodes: '' }));
+  };
 
   return (
     <div className="prism-lab" aria-label="Multi-Supplier Connectivity Framework">
@@ -201,8 +232,12 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
             <p className="eyebrow">Last connector operation ({lastResult.connector_id})</p>
             <p className="attraction-details__note">
               Status: <strong>{lastResult.status}</strong> · Freshness: <strong>{lastResult.freshness_state}</strong>
-              {lastResult.source && ` · Source: ${lastResult.source}`}
+              {lastResult.endpoint && ` · ${lastResult.endpoint}`}
+              {lastResult.source && ` · ${resultSource(lastResult)}`}
               {lastResult.live_api_calls_used != null && ` · Live API calls: ${lastResult.live_api_calls_used}`}
+              {lastResult.ingest_timings_ms && (
+                ` · Preparation ${lastResult.ingest_timings_ms.prepare} ms · Matching and storage ${lastResult.ingest_timings_ms.persist} ms`
+              )}
               {lastResult.pages_fetched != null && ` · ${lastResult.pages_fetched} page(s), ${lastResult.records_fetched} record(s)`}
               {lastResult.ingestion?.run_id && (
                 ` · Run ${lastResult.ingestion.run_id} (rev #${lastResult.ingestion.catalogue_revision}, +${lastResult.ingestion.inserted ?? 0} ins / ${lastResult.ingestion.quarantined ?? 0} quarantined)`
@@ -301,10 +336,61 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
               >
                 <option value="hotel_search">hotel_search</option>
                 <option value="sightseeing_search">sightseeing_search</option>
+                <option value="city_list">city_list</option>
                 <option value="hotel_static">hotel_static</option>
               </select>
             </label>
           </div>
+
+          {directory && (tboMode === 'shadow_fixture' ? (
+            <p className="attraction-details__meta">Choose a replay or live mode to load a directory.</p>
+          ) : (
+            <fieldset aria-label="TBO directory" style={{ border: 0, padding: 0, marginBottom: '10px' }}>
+              <legend className="field__label">{cityDirectory ? 'Find a city code' : 'Prepare a hotel list'}</legend>
+              <div className="prism-buttons" style={{ alignItems: 'flex-end', flexWrap: 'wrap', gap: '8px' }}>
+                {cityDirectory && (
+                  <div className="field">
+                    <label className="field__label" htmlFor="tbo-country">Country code</label>
+                    <input
+                      id="tbo-country"
+                      className="field__control"
+                      placeholder="e.g. AE"
+                      maxLength={2}
+                      value={countryCode}
+                      onChange={(event) => {
+                        setCountryCode(event.target.value);
+                        setCityList(null);
+                        setTboSearch((prev) => ({ ...prev, cityCode: '', hotelCodes: '' }));
+                      }}
+                    />
+                  </div>
+                )}
+                {cities.length > 0 && (
+                  <div className="field">
+                    <label className="field__label" htmlFor="tbo-cities">Choose a city</label>
+                    <select id="tbo-cities" className="field__control" value={city} onChange={selectDirectoryCity}>
+                      <option value="">Select a city</option>
+                      {cities.map(({ code, name }) => <option key={code} value={code}>{name} ({code})</option>)}
+                    </select>
+                  </div>
+                )}
+                {hotelDirectory && (
+                  <div className="field">
+                    <label className="field__label" htmlFor="tbo-static-city">City code</label>
+                    <input id="tbo-static-city" className="field__control" value={tboSearch.cityCode} onChange={selectDirectoryCity} />
+                  </div>
+                )}
+              </div>
+              <p className="attraction-details__meta">
+                {cityDirectory
+                  ? 'Run city_list for a two-letter country code. Choose a city, then run hotel_static.'
+                  : 'Run hotel_static for the city, then use hotel_search with the same city code and no hotel codes.'}
+                {allowEmpty && ' Leave the code empty to replay the latest entry.'}
+                {tboMode === 'cache_first' && ' Fresh directories are reused without a live call.'}
+                {tboMode === 'live_refresh' && ' A live refresh uses supplier quota even when a directory is cached.'}
+              </p>
+            </fieldset>
+          ))}
 
           {tboUsesSearch && (
             <fieldset aria-label="TBO search parameters" style={{ border: 0, padding: 0, margin: '0 0 10px' }}>
@@ -390,7 +476,7 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
             <button
               type="button"
               className="btn btn--small btn--primary"
-              disabled={busyId === 'tbo-staging-api' || tboSearchInvalid}
+              disabled={busyId === 'tbo-staging-api' || tboInvalid}
               onClick={() => handleSync('tbo-staging-api', tboSyncBody)}
             >
               {busyId === 'tbo-staging-api' ? 'Running…' : `Run TBO (${tboMode})`}
@@ -509,7 +595,7 @@ const SupplierConnectivityPanel = memo(function SupplierConnectivityPanel({ onNo
                         <button
                           type="button"
                           className="btn btn--small btn--primary"
-                          disabled={isBusy || (c.mode === 'tbo_staging' && tboSearchInvalid)}
+                          disabled={isBusy || (c.mode === 'tbo_staging' && tboInvalid)}
                           onClick={() => handleSync(c.connector_id, c.mode === 'tbo_staging' ? tboSyncBody : null)}
                         >
                           {isBusy ? 'Syncing…' : 'Sync now'}

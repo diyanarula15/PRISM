@@ -27,7 +27,7 @@ export function routeErrors(route, options) {
   return errors;
 }
 
-function redistribute(route, options) {
+export function redistribute(route, options) {
   const minimum = options.min_nights_per_city;
   if (!route.length || route.length * minimum > options.total_nights) return route;
   const next = route.map((s) => ({ ...s, nights: Math.max(minimum, s.nights) }));

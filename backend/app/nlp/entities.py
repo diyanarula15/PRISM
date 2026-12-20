@@ -14,6 +14,7 @@ class Context:
         self.text = normalized.text
         self.claims = {field: [] for field in FIELDS}
         self.issues, self.assumptions, self.metadata, self.entities = [], [], {}, []
+        self.party_total = None  # (people, span) when only a group size is given, e.g. "family of five"
 
     def add(self, field, value, span, status='EXPLICIT', **metadata):
         if value is None:

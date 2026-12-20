@@ -26,12 +26,10 @@ describe('itineraryChanges', () => {
     expect(ripple).toMatchObject({ origin: { date: '2027-04-02' }, removedDates: ['2027-04-02'] });
   });
 
-  it('covers every row of a new itinerary and stays quiet when nothing changed', () => {
-    const pkg = trip(1000, [hotel], [visit('a', '10:00')]);
-    expect(itineraryChanges(null, pkg)).toEqual({
-      origin: null, steps: { 'CHECK_IN:stay:1': 0, 'ATTRACTION:a': 1 }, removedDates: [], totalDelta: null,
-    });
-    expect(itineraryChanges(pkg, structuredClone(pkg))).toBeNull();
-    expect(itineraryChanges(null, { id: 'x' })).toBeNull();
+  it('stays quiet when opening, switching or saving an unchanged itinerary', () => {
+    const pkg = { id: 'p', ...trip(1000, [hotel], [visit('a', '10:00')]) };
+    expect(itineraryChanges(null, pkg)).toBeNull();
+    expect(itineraryChanges(pkg, { id: 'other', ...trip(900, [hotel]) })).toBeNull();
+    expect(itineraryChanges(pkg, { ...structuredClone(pkg), version: 2 })).toBeNull();
   });
 });

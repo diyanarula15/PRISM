@@ -140,9 +140,15 @@
   transition: color 240ms var(--ease-out);
 }
 
+.nav__link[aria-current="page"],
 .nav__link:hover,
 .nav__link:focus-visible {
   color: var(--color-ink);
+}
+
+.nav__link[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
 }
 
 /* Accent micro-state: one tiny dot glides beneath the hovered / focused link. */
@@ -452,6 +458,33 @@
   }
 }
 
+@media (max-width: 960px) {
+  .nav {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+
+  .nav__right {
+    display: contents;
+  }
+
+  .nav .nav__right > .nav__features {
+    display: block;
+    justify-self: end;
+  }
+
+  .nav .slot--nav-actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .nav__link {
+    padding: 0;
+    font-size: var(--step--1);
+  }
+}
+
 /* Very narrow phones: keep the mark, drop the wordmark, and tighten the nav so the mark, the
    links and the action button fit 375px without overlapping. The `.nav` prefix outranks
    features.css (loaded later) for the action cluster. */
@@ -473,6 +506,10 @@
     flex: 1 1 auto;
     justify-content: flex-end;
     min-width: 0;
+    gap: var(--space-1);
+  }
+
+  .nav__links {
     gap: var(--space-1);
   }
 

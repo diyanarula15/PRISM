@@ -16,7 +16,7 @@ from app.lib.money import rupees
 from app.nlp import budget as budget_ext, locations as locations_ext, travelers as travelers_ext
 from app.nlp.classifier import classify_utterance
 from app.nlp.dates import DAY_MONTH, DAY_MONTH_RANGE, DOTTED, ISO, MONTH_DAY, MONTH_RANGE, MONTHS, NUMERIC, RANGE, RELATIVE_RE, WEEKDAYS
-from app.nlp.duration import DAY_NIGHT, DAYS_EXPLICIT_RE, NIGHT_DAY, NIGHTS_EXPLICIT_RE
+from app.nlp.duration import spoken_days
 from app.nlp.entities import Context
 from app.nlp.normalize import normalize, resolve_self_corrections
 from app.nlp.numbers import SMALL, integer
@@ -40,7 +40,16 @@ _DEST_PATTERN = re.compile(
     r'(?<!\w)(?:' + '|'.join(re.escape(k) for k in sorted(_DEST_ALIASES, key=len, reverse=True)) + r')(?!\w)'
 )
 _NEGATED_RE = re.compile(r'\b(?:not|instead of|rather than|without|remove|drop|uncheck|unselect|no)\s+$')
-_ADULTS_RE = re.compile(r'(?<!\w)(' + SMALL + r')\s+(?:adults?|people|persons|travelers|travellers|pax)\b|\badults?\s*[:=]?\s*(' + SMALL + r')')
+# Words long enough to match a misspelled place safely ("Dubaai", "Jaypur")
+_FUZZY_DESTS = tuple((k, v) for k, v in _DEST_ALIASES.items() if k.isalpha() and (k == v.lower() or len(k) >= 6))
+_FUZZY_WORD_RE = re.compile(r'\b[a-z]{5,18}\b')
+# Places travelers name that PRISM has no stays for: the shared unserved list plus the other cities this site mentions
+_OTHER_PLACES = locations_ext.UNSERVED + (
+    'malaysia', 'kuala lumpur', 'penang', 'langkawi', 'vietnam', 'viet nam', 'hanoi', 'da nang', 'ho chi minh city', 'saigon',
+    'jakarta', 'yogyakarta', 'chiang mai', 'mumbai', 'delhi', 'bengaluru', 'chennai', 'kolkata', 'hyderabad', 'pune',
+    'rome', 'venice', 'barcelona', 'amsterdam', 'istanbul', 'new york', 'sydney', 'melbourne', 'seoul', 'taiwan',
+)
+_OTHER_PLACES_RE = re.compile(r'(?<!\w)(?:' + '|'.join(_OTHER_PLACES) + r')(?!\w)')
 _COUPLE_RE = re.compile(r'\b(?:a\s+couple|couple|(?:just )?(?:the )?(?:two|2) of us|both of us|me and my (?:wife|husband|partner|spouse|girlfriend|boyfriend))\b(?!\s+of\b)')
 _SOLO_RE = re.compile(r'\b(?:solo(?:\s+traveler|\s+trip)?|just me|alone|only me)\b')
 _FLEX_TRUE_RE = re.compile(r'\b(?:free|flexible|full|easy)\s+cancellation\b|\brefundable\b', re.I)
@@ -50,6 +59,10 @@ _REMOVE_INT_RE = re.compile(
     + '|'.join(PRISM_INTERESTS) + r')\b',
     re.I,
 )
+
+_REPLACE_INT_RE = re.compile(r'\b(?:only|just|instead|rather|switch|change)\b', re.I)
+# Below this the pace head is guessing: "blah blah" scores 0.68, while 323 of 324 correct labelled examples score 0.7 or more.
+_PACE_MIN_CONFIDENCE = 0.7
 
 # Hotel quality / star rating extraction (matches PrismDemo qualityLevels: 0, 3, 4, 4.5)
 _QUALITY_PATTERNS: tuple[tuple[float, re.Pattern[str]], ...] = (
@@ -77,7 +90,7 @@ _AMENITY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 # Leading place pattern for utterances like "Paris for 4 days" or "Rome 5 nights"
 _LEADING_PLACE_RE = re.compile(
     r'^\s*(?:(?:a\s+)?(?:trip|holiday|vacation|stay|hotel)\s+(?:in|to)\s+)?'
-    r'(?P<place>[a-z][a-z]+(?:\s+[a-z][a-z]+)?)\s+(?:for\s+)?\d+\s*(?:days?|nights?)\b'
+    r'(?P<place>[a-z][a-z]+(?:\s+(?!for\b)[a-z][a-z]+)?)\s+(?:for\s+)?\d+\s*(?:days?|nights?)\b'
 )
 _NON_DEST_LEAD_WORDS = frozenset({
     'trip', 'holiday', 'vacation', 'stay', 'hotel', 'hotels', 'resort', 'room', 'plan', 'book', 'find',
@@ -108,18 +121,45 @@ def _indefinite_article(word: str) -> str:
     return 'an' if word[:1].lower() in ('a', 'e', 'i', 'o', 'u') else 'a'
 
 
+def _fuzzy_destination(norm_text: str) -> list[tuple[str, tuple[int, int]]]:
+    """PRISM destinations that a misspelled word is a single typo away from."""
+    hits = []
+    for m in _FUZZY_WORD_RE.finditer(norm_text):
+        prefix = norm_text[max(0, m.start() - 35):m.start()]
+        if (
+            m[0] in _DEST_ALIASES or m[0] in locations_ext.FUZZY_STOPWORDS or _OTHER_PLACES_RE.fullmatch(m[0])
+            or _NEGATED_RE.search(prefix) or locations_ext.ORIGIN_END_RE.search(prefix)
+        ):
+            continue
+        place = locations_ext.closest_place(m[0], _FUZZY_DESTS)
+        if place:
+            hits.append((place[1], m.span()))
+    return hits
+
+
+def _without_headcount(normalized) -> str:
+    """The request without its group size, so "family of five" is not also read as an interest or a pace."""
+    text = normalized.text
+    for pattern in (travelers_ext.TOTALS_RE, travelers_ext.N_OF_US_RE, travelers_ext.FRIENDS_GROUP_RE):
+        text = pattern.sub(' ', text)
+    return text
+
+
 def _detect_unsupported_destination(norm_text: str, allowed_dests: tuple[str, ...]) -> str | None:
     """Detect an unsupported destination name dynamically without silently falling back to a default."""
     allowed_lower = {d.lower() for d in allowed_dests}
     alias_allowed = {k for k, v in _DEST_ALIASES.items() if v.lower() in allowed_lower}
 
-    # 1. Known world/unserved destinations from shared locations primitive
-    for m in locations_ext.UNSERVED_RE.finditer(norm_text):
+    # 1. Known places PRISM has no stays for
+    for m in _OTHER_PLACES_RE.finditer(norm_text):
         tok = m[0].strip()
         if tok in allowed_lower or tok in alias_allowed:
             continue
         prefix = norm_text[max(0, m.start() - 35):m.start()]
-        if _NEGATED_RE.search(prefix) or locations_ext.ORIGIN_END_RE.search(prefix):
+        if (
+            _NEGATED_RE.search(prefix) or locations_ext.ORIGIN_END_RE.search(prefix)
+            or locations_ext.HINGLISH_ORIGIN_SUFFIX_RE.match(norm_text[m.end():])
+        ):
             continue
         return tok.title()
 
@@ -278,6 +318,8 @@ def parse_prism_request(
 
     allowed_dests = tuple(available_destinations) if available_destinations else PRISM_DESTINATIONS
     base = dict(current_form or {})
+    # The ticked interests are the traveler's own, not the form's starting set, so later ones add to them (same city only).
+    interests_chosen = bool(base.pop('interests_chosen', False))
     has_ctx = bool(base)
     nlu = classify_utterance(text, has_context_form=has_ctx)
     normalized = normalize(text)
@@ -288,16 +330,29 @@ def parse_prism_request(
     evidence: dict[str, str] = {}
     patch: dict[str, Any] = {}
     removed_interests: list[str] = []
+    fuzzy_dests = [] if _DEST_PATTERN.search(norm_text) else _fuzzy_destination(norm_text)
+    t_ctx = Context(normalized, None, reference_date, mode='live_fill')
+    travelers_ext.extract(t_ctx)
+
+    # Interests and pace are read without the group size ("family of five" says nothing about either).
+    without_headcount = _without_headcount(normalized)
+    if without_headcount == norm_text:
+        tastes = nlu
+    elif re.search(r'[^\W\d_]{4,}', without_headcount):
+        tastes = classify_utterance(without_headcount, has_context_form=has_ctx)
+    else:
+        tastes = {'interests': [], 'pace': None, 'pace_confidence': 0.0}
 
     if nlu['intent'] != 'PLAN_HOLIDAY':
         # Allow hotel/amenity/destination queries like "wheelchair accessible hotel in Singapore" or "Paris for 4 days"
         has_prism_cue = bool(
             _DEST_PATTERN.search(norm_text)
+            or fuzzy_dests
             or _WHEELCHAIR_RE.search(norm_text)
             or any(pat.search(norm_text) for _, pat in _QUALITY_PATTERNS)
             or any(pat.search(norm_text) for _, pat in _AMENITY_PATTERNS)
             or _detect_unsupported_destination(norm_text, allowed_dests)
-            or (has_ctx and (_ADULTS_RE.search(norm_text) or _COUPLE_RE.search(norm_text) or _SOLO_RE.search(norm_text)))
+            or (has_ctx and (t_ctx.claims['adults'] or t_ctx.party_total or _COUPLE_RE.search(norm_text) or _SOLO_RE.search(norm_text)))
         )
         if not (nlu['intent'] == 'UNSUPPORTED' and has_prism_cue):
             kept = _kept_so_far(norm_text, base)
@@ -361,6 +416,11 @@ def parse_prism_request(
             dest_hits_raw.append((mapped, raw_tok, m.span()))
         elif mapped not in unseeded_hits:
             unseeded_hits.append(mapped)
+    for mapped, span in fuzzy_dests:
+        if mapped in allowed_dests:
+            dest_hits_raw.append((mapped, normalized.source(*span), span))
+        elif mapped not in unseeded_hits:
+            unseeded_hits.append(mapped)
     if len(dest_hits_raw) > 1:
         dest_hits_raw, _ = resolve_self_corrections(norm_text, dest_hits_raw, lambda item: item[2])
     dest_hits: list[tuple[str, str]] = []
@@ -414,29 +474,13 @@ def parse_prism_request(
         patch['start_date'] = start_iso
         evidence['start_date'] = date_src
 
-    # 3. Days (explicit days, N/D compact, or nights -> nights + 1 days)
-    days_val: int | None = None
-    days_src = ''
-    m_nd = NIGHT_DAY.search(norm_text) or DAY_NIGHT.search(norm_text)
-    if m_nd:
-        days_val = int(m_nd[2] if NIGHT_DAY.search(m_nd[0]) else m_nd[1])
-        days_src = normalized.source(*m_nd.span())
-    else:
-        m_days = DAYS_EXPLICIT_RE.search(norm_text)
-        if m_days:
-            days_val = integer(m_days[1])
-            days_src = normalized.source(*m_days.span())
-        else:
-            m_nights = NIGHTS_EXPLICIT_RE.search(norm_text)
-            if m_nights:
-                n_val = integer(m_nights[1])
-                if n_val is not None:
-                    days_val = n_val + 1
-                    days_src = normalized.source(*m_nights.span())
-                    assumptions.append({'field': 'days', 'message': f'Converted {n_val} nights to {days_val} days for PRISM.'})
-            elif range_days is not None:
-                days_val = range_days
-                days_src = date_src
+    # 3. Days (explicit days, N/D compact, or nights -> nights + 1 days), after any self-correction
+    days_val, nights_val, days_span = spoken_days(norm_text)
+    days_src = normalized.source(*days_span) if days_span else ''
+    if nights_val is not None:
+        assumptions.append({'field': 'days', 'message': f'Converted {nights_val} nights to {days_val} days for PRISM.'})
+    if days_val is None and range_days is not None:
+        days_val, days_src = range_days, date_src
 
     if days_val is not None:
         if 3 <= days_val <= 7:
@@ -446,36 +490,49 @@ def parse_prism_request(
             issues.append({
                 'field': 'days',
                 'code': 'DAYS_OUT_OF_RANGE',
-                'message': f'PRISM plans support 3 to 7 days (heard {days_val}).',
+                'message': (
+                    f'PRISM plans support 3 to 7 days (heard {days_val}).' if nights_val is None
+                    else f'{nights_val} night{"" if nights_val == 1 else "s"} makes {days_val} days, and PRISM plans support 3 to 7 days. Try 2 to 6 nights.'
+                ),
                 'severity': 'error',
             })
 
     # 4. Adults (1..4 in PRISM) + honest disclosure when children are mentioned
     adults_val: int | None = None
     adults_src = ''
-    t_ctx = Context(normalized, None, reference_date)
-    travelers_ext.extract(t_ctx)
-    t_fields, _, t_ev = t_ctx.resolve()
-    if t_fields['adults'] is not None:
-        adults_val = t_fields['adults']
-        adults_src = ' / '.join(t_ev.get('adults', []))
-    else:
-        m_ad = _ADULTS_RE.search(norm_text)
-        m_nus = travelers_ext.N_OF_US_RE.search(norm_text)
-        if m_ad:
-            adults_val = integer(m_ad[1] or m_ad[2])
-            adults_src = normalized.source(*m_ad.span())
-        elif m_nus:
-            adults_val = integer(m_nus[1])
-            adults_src = normalized.source(*m_nus.span())
-        elif _COUPLE_RE.search(norm_text):
-            m_c = _COUPLE_RE.search(norm_text)
-            adults_val = 2
-            adults_src = normalized.source(*m_c.span())
-        elif _SOLO_RE.search(norm_text):
-            m_s = _SOLO_RE.search(norm_text)
-            adults_val = 1
-            adults_src = normalized.source(*m_s.span())
+    child_count = t_ctx.metadata.get('child_count') or 0
+    kids_mentioned = child_count > 0 or bool(
+        travelers_ext.CHILD_MENTION_RE.search(norm_text) and not travelers_ext.NO_CHILDREN_RE.search(norm_text)
+    )
+    adult_claims = t_ctx.claims['adults']
+    if adult_claims:
+        adults_val = adult_claims[0]['value']
+        adults_src = adult_claims[0]['source_text']
+    elif t_ctx.party_total:
+        people, party_span = t_ctx.party_total
+        adults_src = normalized.source(*party_span)
+        if kids_mentioned and not 0 < child_count < people:
+            issues.append({
+                'field': 'adults',
+                'code': 'PARTY_COMPOSITION_NEEDED',
+                'message': f'How many of the {people} are adults?',
+                'severity': 'clarification',
+            })
+        else:
+            adults_val = people - child_count
+            if not child_count and adults_val <= 4 and norm_text[party_span[0]:party_span[1]].startswith('family'):
+                issues.append({
+                    'field': 'adults',
+                    'code': 'COUNTED_AS_ADULTS',
+                    'message': f"I've counted all {people} as adults, because children aren't priced separately here.",
+                    'severity': 'warning',
+                })
+    elif _COUPLE_RE.search(norm_text):
+        adults_val = 2
+        adults_src = normalized.source(*_COUPLE_RE.search(norm_text).span())
+    elif _SOLO_RE.search(norm_text):
+        adults_val = 1
+        adults_src = normalized.source(*_SOLO_RE.search(norm_text).span())
 
     if adults_val is not None:
         if 1 <= adults_val <= 4:
@@ -485,18 +542,10 @@ def parse_prism_request(
             issues.append({
                 'field': 'adults',
                 'code': 'ADULTS_OUT_OF_RANGE',
-                'message': f'PRISM supports 1 to 4 adults (heard {adults_val}).',
+                'message': f'PRISM supports 1 to 4 adults (heard {adults_val}).' + (' For a bigger group, try Full packages.' if adults_val > 4 else ''),
                 'severity': 'error',
             })
 
-    kids_mentioned = bool(
-        (t_fields.get('child_ages') and len(t_fields['child_ages']) > 0)
-        or (t_ctx.metadata.get('child_count') and t_ctx.metadata['child_count'] > 0)
-        or (
-            travelers_ext.CHILD_MENTION_RE.search(norm_text)
-            and not travelers_ext.NO_CHILDREN_RE.search(norm_text)
-        )
-    )
     if kids_mentioned:
         issues.append({
             'field': 'adults',
@@ -537,21 +586,26 @@ def parse_prism_request(
             })
 
     # 6. Pace (trained NLU + concept anchors)
-    if nlu['pace'] in PRISM_PACES:
-        patch['pace'] = nlu['pace']
-        evidence['pace'] = f"NLU ({int(nlu['pace_confidence'] * 100)}%)"
+    if tastes['pace'] in PRISM_PACES and tastes['pace_confidence'] >= _PACE_MIN_CONFIDENCE:
+        patch['pace'] = tastes['pace']
+        evidence['pace'] = f"NLU ({int(tastes['pace_confidence'] * 100)}%)"
 
     # 7. Interests (trained NLU + concept anchors, with add/remove support over current_form)
     for m in _REMOVE_INT_RE.finditer(text):
         tag = m[1].lower()
         if tag in PRISM_INTERESTS and tag not in removed_interests:
             removed_interests.append(tag)
-    detected_interests = [t for t in nlu['interests'] if t in PRISM_INTERESTS and t not in removed_interests]
+    detected_interests = [t for t in tastes['interests'] if t in PRISM_INTERESTS and t not in removed_interests]
+    existing_interests = list(base.get('interests') or [])
+    if patch.get('pace') == 'relaxed' and detected_interests == ['relaxation'] and existing_interests:
+        detected_interests = []  # "relaxed" on its own is the pace, not a new list of interests
     if detected_interests or removed_interests:
-        existing_interests = list(base.get('interests') or [])
         if removed_interests and (nlu['edit_action'] == 'CLEAR_FIELD' or not detected_interests):
             next_interests = [t for t in existing_interests if t not in removed_interests]
-        elif re.search(r'\b(?:add|also|plus|include)\b', text, re.I) and existing_interests:
+        elif re.search(r'\b(?:add|also|plus|include)\b', text, re.I) or (
+            interests_chosen and not _REPLACE_INT_RE.search(text)
+            and patch.get('destination', base.get('destination')) == base.get('destination')
+        ):
             next_interests = list(dict.fromkeys([*existing_interests, *detected_interests]))
             next_interests = [t for t in next_interests if t not in removed_interests]
         else:
@@ -618,6 +672,8 @@ def parse_prism_request(
             summary_bits.append(str(patch['destination']))
         if 'days' in patch:
             summary_bits.append(f"{patch['days']} days")
+        if 'adults' in patch:
+            summary_bits.append(f"{patch['adults']} adult{'' if patch['adults'] == 1 else 's'}")
         if 'min_quality' in patch:
             q_label = 'any hotel quality' if patch['min_quality'] == 0 else f"{patch['min_quality']:g}★+ hotels"
             summary_bits.append(q_label)
@@ -627,6 +683,8 @@ def parse_prism_request(
             summary_bits.append(f"{_indefinite_article(patch['pace'])} {patch['pace']} pace")
         if 'budget' in patch:
             summary_bits.append(rupees(int(patch['budget'])))
+        if detected_interests and patch.get('interests'):
+            summary_bits.append(' and '.join(detected_interests))
         detail_txt = ', '.join(summary_bits) if summary_bits else 'your preferences'
         dest_clause = f" for {dest_now}" if (dest_now and 'destination' not in patch) else ''
         cta = f"Tap Find {dest_now} holidays whenever you're ready." if dest_now else "Tap Find holidays whenever you're ready."
@@ -656,6 +714,6 @@ def parse_prism_request(
             'model_version': nlu['model_version'],
             'intent_confidence': nlu['intent_confidence'],
             'detected_interests': detected_interests,
-            'detected_pace': nlu['pace'],
+            'detected_pace': tastes['pace'],
         },
     }

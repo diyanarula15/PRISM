@@ -351,6 +351,7 @@ class _Planner:
         self.calendar_projection = inventory.get("calendar_projection") or {}
         self.catalogue_revision = inventory.get("catalogue_revision")
         self.cache_revision = inventory.get("destination_revision") or self.catalogue_revision
+        self.dated_revision = inventory.get("dated_revision") or self.cache_revision
         self._db_key = str(db_path()) if (self.catalogue_revision is not None and self.use_reopt_cache) else None
         self.enumerated = 0
         self.pruned = 0
@@ -879,7 +880,7 @@ class _Planner:
         if self._db_key is not None:
             global_skey = (
                 self._db_key,
-                self.cache_revision,
+                self.dated_revision,
                 self.prefs.destination,
                 self.prefs.start_date,
                 self.prefs.days,
@@ -2448,7 +2449,7 @@ def discover(
 
     validated_prefs = Preferences.model_validate(preferences)
     cat_rev = inventory.get("catalogue_revision")
-    cache_rev = inventory.get("destination_revision") or cat_rev
+    cache_rev = inventory.get("dated_revision") or inventory.get("destination_revision") or cat_rev
     prefs_canonical = validated_prefs.model_dump()
     input_fp = compute_input_fingerprint(
         db_key=str(db_path()) if cat_rev is not None else "in_memory",

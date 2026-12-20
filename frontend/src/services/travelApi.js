@@ -66,6 +66,16 @@ export function getPackageOptions(packageId, { kind, stay_id, item_id, date }, o
   return request(packagePath(packageId, 'options'), { query: { kind, stay_id, item_id, date }, ...options });
 }
 
+/** One-way TBO staging comparisons for the party on a specific saved package version. */
+export function getFlightOptions(packageId, direction, baseVersion, signal) {
+  return request(packagePath(packageId, 'flight-options'), {
+    method: 'POST',
+    body: { direction, base_version: baseVersion },
+    headers: { 'X-PRISM-Search': '1' },
+    signal,
+  });
+}
+
 /**
  * The four simulated arrival delays (+1h..+4h) for one saved package, evaluated read-only.
  * Resolves with `{ package_id, base_version, package_status, scheduled_landing, arrival_airport,

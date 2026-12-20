@@ -1,6 +1,6 @@
 """Counts are interpreted in their local relationship/age context, never as free numbers."""
 import re
-from app.nlp.normalize import resolve_self_corrections
+from app.nlp.normalize import bare_correction_re, bare_corrections, resolve_self_corrections
 from app.nlp.numbers import SMALL, integer
 
 MONTHS = r'jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december'
@@ -51,7 +51,11 @@ ADULT_FOLLOW_RE = re.compile(r'\s*(?:wife|husband|mother|father|parent|adult|par
 TWINS_FOLLOW_RE = re.compile(r'\s+twins?\b')
 KIN_IS_AGE_RE = re.compile(r'\b(?:son|daughter|child|kid|baby|infant)(?:\s+is|\s+of\s+age)?\s+(' + SMALL + r')\b')
 MONTHS_OLD_RE = re.compile(r'(' + SMALL + r')[ -]+months?[ -]+old\b')
-TOTALS_RE = re.compile(r'(?<!\w)(' + SMALL + r')\s+(?:people|persons|travelers|travellers|pax|log)\b|\bfamily of\s+(' + SMALL + r')')
+TOTALS_RE = re.compile(
+    r'(?<!\w)(' + SMALL + r')\s+(?:people|persons|travelers|travellers|pax|log)\b'
+    r'|\b(?:(?:family|group|party)\s+of|we(?:\s+are|\x27re))\s+(?!an?\b|one\b)(' + SMALL + r')'
+    r'(?![ -]*(?:couples?|adults?|parents?|kids?|children|nights?|days?|weeks?|months?|years?|hours?|stars?|lakhs?|k|to|or)\b)'
+)
 # Standalone adult group phrasings: "3 friends", "4 colleagues", "for 2 from Delhi", "2+2"
 FRIENDS_GROUP_RE = re.compile(r'(?<!\w)(' + SMALL + r')\s+(?:friends?|buddies|colleagues?|mates|couples?\s+friends)\b')
 FOR_PARTY_RE = re.compile(
@@ -61,12 +65,7 @@ FOR_PARTY_RE = re.compile(
 ADULT_PLUS_CHILD_RE = re.compile(
     r'(?<!\w)(\d{1,2})\s*\+\s*(\d{1,2})(?!\w)(?!\s*(?:nights?|days?|lakhs?|lacs?|k|cr|rupees?|inr|rs|hours?|%))'
 )
-BARE_ADULT_CORRECTION_RE = re.compile(
-    r'^\s*(?:[,;.-]+\s*|\s+)(?:(?:wait|no)\s*,?\s*)?'
-    r'(?:make\s+(?:that|it)|change\s+(?:that|it)\s+to|i\s+mean|sorry|actually)\s+(' + SMALL + r')'
-    r'(?!\s*(?:nights?|days?|kids?|children|lakhs?|lacs?|crores?|thousands?|k|l|cr|rupees?|inr|rs|years?|months?|%)\b)',
-    re.I,
-)
+BARE_ADULT_CORRECTION_RE = bare_correction_re(r'nights?|days?|weeks?')
 
 
 def extract(ctx):
@@ -80,14 +79,8 @@ def extract(ctx):
         explicit.append((count, m.span()))
     # Support bare numeric self-corrections immediately after an explicit adult count, e.g. "2 adults, wait make it 3".
     if explicit:
-        extra_explicit = []
-        for _, (_, end_pos) in explicit:
-            m_corr = BARE_ADULT_CORRECTION_RE.match(ctx.text[end_pos:])
-            if m_corr:
-                span = (end_pos + m_corr.start(1), end_pos + m_corr.end(1))
-                if not any(s[0] <= span[0] < s[1] for _, s in explicit):
-                    extra_explicit.append((integer(m_corr[1]), span))
-        explicit.extend(extra_explicit)
+        corrected = bare_corrections(ctx.text, [span for _, span in explicit], BARE_ADULT_CORRECTION_RE)
+        explicit.extend((integer(raw), span) for raw, span in corrected)
 
     # Enumerate named first-person adult companions (e.g. "me, my brother and my parents" -> 4)
     enumerated_adults = None
@@ -306,6 +299,8 @@ def extract(ctx):
         ctx.issue('child_ages', 'MISSING_CHILD_AGE', 'What are the ages of the children? Do not use a guessed age for a toddler or teenager.')
 
     totals = [(integer(m[1] or m[2]), m.span()) for m in TOTALS_RE.finditer(ctx.text)]
+    corrected = bare_corrections(ctx.text, [span for _, span in totals], BARE_ADULT_CORRECTION_RE)
+    totals.extend((integer(raw), span) for raw, span in corrected)
     if len(totals) > 1:
         totals, _ = resolve_self_corrections(ctx.text, totals, lambda item: item[1], conversational=(ctx.mode == 'live_fill'))
     for m in N_OF_US_RE.finditer(ctx.text):
@@ -315,6 +310,8 @@ def extract(ctx):
                 ctx.add('adults', n_us, m.span(), 'INFERRED')
             elif not ctx.claims['adults']:
                 totals.append((n_us, m.span()))
+    if totals and totals[-1][0] is not None:
+        ctx.party_total = totals[-1]
     adult_values = {c['value'] for c in ctx.claims['adults']}
     for total, span in totals:
         kids = len(ctx.claims['child_ages'][0]['value']) if ctx.claims['child_ages'] else 0

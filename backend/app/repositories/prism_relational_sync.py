@@ -427,6 +427,191 @@ def upsert_payment_policy(conn: sqlite3.Connection, policy: dict, now: str) -> s
     return row["policy_id"]
 
 
+def _write_hotel_quotes(conn: sqlite3.Connection, quote_rows: list[tuple]) -> None:
+    """Write the same bounded batch to the history and current tables in the caller's transaction."""
+    conn.executemany(
+        """INSERT INTO prism_hotel_rate_quotes
+           (rate_plan_id, stay_date, checkout_date, guest_occupancy, pricing_unit,
+            base_amount, mandatory_taxes, mandatory_fees, discount_amount, total_payable_amount,
+            currency, available_inventory, availability_status, restrictions_json,
+            quoted_at, expires_at, source_type, quote_version)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(rate_plan_id, stay_date, guest_occupancy, quote_version) DO UPDATE SET
+               checkout_date = excluded.checkout_date,
+               pricing_unit = excluded.pricing_unit,
+               currency = excluded.currency,
+               source_type = excluded.source_type,
+               restrictions_json = excluded.restrictions_json,
+               base_amount = excluded.base_amount,
+               mandatory_taxes = excluded.mandatory_taxes,
+               mandatory_fees = excluded.mandatory_fees,
+               discount_amount = excluded.discount_amount,
+               total_payable_amount = excluded.total_payable_amount,
+               available_inventory = excluded.available_inventory,
+               availability_status = excluded.availability_status,
+               expires_at = excluded.expires_at,
+               quoted_at = excluded.quoted_at""",
+        quote_rows,
+    )
+    # Wave 3 O7: Maintain hot current-quotes table for zero-temp-sort dated overlays
+    conn.executemany(
+        """INSERT INTO prism_hotel_rate_quotes_current
+           (rate_plan_id, stay_date, checkout_date, guest_occupancy, pricing_unit,
+            base_amount, mandatory_taxes, mandatory_fees, discount_amount, total_payable_amount,
+            currency, available_inventory, availability_status, restrictions_json,
+            quoted_at, expires_at, source_type, quote_version)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(rate_plan_id, stay_date, guest_occupancy) DO UPDATE SET
+               checkout_date = excluded.checkout_date,
+               pricing_unit = excluded.pricing_unit,
+               base_amount = excluded.base_amount,
+               mandatory_taxes = excluded.mandatory_taxes,
+               mandatory_fees = excluded.mandatory_fees,
+               discount_amount = excluded.discount_amount,
+               total_payable_amount = excluded.total_payable_amount,
+               currency = excluded.currency,
+               available_inventory = excluded.available_inventory,
+               availability_status = excluded.availability_status,
+               restrictions_json = excluded.restrictions_json,
+               quoted_at = excluded.quoted_at,
+               expires_at = excluded.expires_at,
+               source_type = excluded.source_type,
+               quote_version = excluded.quote_version
+           WHERE excluded.quote_version >= prism_hotel_rate_quotes_current.quote_version""",
+        quote_rows,
+    )
+
+
+def sync_hotel_rates(conn: sqlite3.Connection, rates: list[tuple[dict, str, str]], now: str) -> None:
+    """Persist mapped rates without repeating room matching, policy writes or per-rate watermarks."""
+    cancellations: dict[str, str] = {}
+    payments: dict[str, str] = {}
+    quote_rows: list[tuple] = []
+    wrote_quotes = False
+    for o, srm_id, tz in rates:
+        oid = o["id"]
+        rm = o.get("room") or {}
+        rp_meta = o.get("rate_plan_meta") if isinstance(o.get("rate_plan_meta"), dict) else {}
+        cpol = rp_meta.get("cancellation_policy") or parse_cancellation_policy(
+            o.get("cancellation"), refundable=o.get("refundable"), timezone=tz
+        )
+        ppol = rp_meta.get("payment_policy") or parse_payment_policy(o.get("payment"))
+        if cpol["policy_hash"] not in cancellations:
+            cancellations[cpol["policy_hash"]] = upsert_cancellation_policy(conn, cpol, now)
+        if ppol["policy_hash"] not in payments:
+            payments[ppol["policy_hash"]] = upsert_payment_policy(conn, ppol, now)
+        cpol_id = cancellations[cpol["policy_hash"]]
+        ppol_id = payments[ppol["policy_hash"]]
+
+        rp_id = f"rp-{oid}"
+        ext_rp_id = rp_meta.get("external_rate_plan_id") or oid
+        min_stay = max(1, int(rp_meta.get("minimum_stay") or 1))
+        max_stay = max(min_stay, int(rp_meta.get("maximum_stay") or 30))
+        conn.execute(
+            """INSERT INTO prism_hotel_rate_plans
+               (rate_plan_id, offer_id, supplier_room_mapping_id, external_rate_plan_id,
+                meal_plan, cancellation_policy_id, payment_policy_id, currency,
+                minimum_stay, maximum_stay, occupancy_conditions_json, refundable_status,
+                booking_conditions_json, active_status, source_version, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?)
+               ON CONFLICT(rate_plan_id) DO UPDATE SET
+                   minimum_stay = CASE WHEN ? THEN excluded.minimum_stay ELSE prism_hotel_rate_plans.minimum_stay END,
+                   maximum_stay = CASE WHEN ? THEN excluded.maximum_stay ELSE prism_hotel_rate_plans.maximum_stay END,
+                   meal_plan = excluded.meal_plan,
+                   cancellation_policy_id = excluded.cancellation_policy_id,
+                   payment_policy_id = excluded.payment_policy_id,
+                   refundable_status = excluded.refundable_status,
+                   source_version = prism_hotel_rate_plans.source_version + 1,
+                   updated_at = excluded.updated_at""",
+            (
+                rp_id,
+                oid,
+                srm_id,
+                ext_rp_id,
+                o.get("meal"),
+                cpol_id,
+                ppol_id,
+                o.get("currency") if isinstance(o.get("currency"), str) and len(o.get("currency")) == 3 else "INR",
+                min_stay,
+                max_stay,
+                canonical_json({"max_adults": rm.get("max_adults") or rm.get("occupancy"), "max_children": rm.get("max_children", 0)}),
+                cpol["refundable_status"],
+                canonical_json({"source_currency": rp_meta.get("source_currency", "INR"), "fx_conversion": rp_meta.get("fx_conversion")}),
+                now,
+                now,
+                "minimum_stay" in rp_meta and "maximum_stay" in rp_meta,
+                "minimum_stay" in rp_meta and "maximum_stay" in rp_meta,
+            ),
+        )
+
+        # Price components
+        comps = o.get("price_components")
+        if comps is None and is_whole(o.get("base_price")):
+            comps = [{"component_type": "base_price", "amount_minor": o["base_price"], "currency": "INR", "payment_timing": "included", "obligation": "mandatory", "description": "Base room rate"}]
+            if is_whole(o.get("taxes")) and o["taxes"] > 0:
+                comps.append({"component_type": "tax", "amount_minor": o["taxes"], "currency": "INR", "payment_timing": "included", "obligation": "mandatory", "description": "Taxes"})
+            if is_whole(o.get("mandatory_fees")) and o["mandatory_fees"] > 0:
+                comps.append({"component_type": "mandatory_resort_fee", "amount_minor": o["mandatory_fees"], "currency": "INR", "payment_timing": "payable_at_property", "obligation": "mandatory", "description": "Mandatory property fees"})
+        if comps:
+            conn.execute("DELETE FROM prism_price_components WHERE offer_kind = 'hotel_rate_plan' AND offer_ref_id = ?", (rp_id,))
+            conn.executemany(
+                """INSERT INTO prism_price_components
+                   (offer_kind, offer_ref_id, component_type, amount_minor, currency, payment_timing, obligation, description)
+                   VALUES ('hotel_rate_plan', ?, ?, ?, ?, ?, ?, ?)""",
+                [
+                    (
+                        rp_id,
+                        c["component_type"],
+                        c["amount_minor"],
+                        c.get("currency", "INR"),
+                        c.get("payment_timing", "included"),
+                        c.get("obligation", "mandatory"),
+                        c.get("description"),
+                    )
+                    for c in comps
+                ],
+            )
+
+        for q in o.get("dated_quotes") or ():
+            stay_date = q.get("stay_date")
+            if not stay_date:
+                continue
+            quote_rows.append((
+                rp_id,
+                stay_date,
+                q.get("checkout_date"),
+                max(1, int(q.get("guest_occupancy") or rm.get("occupancy") or 2)),
+                q.get("pricing_unit", "per_room_night"),
+                q.get("base_amount"),
+                q.get("mandatory_taxes"),
+                q.get("mandatory_fees"),
+                int(q.get("discount_amount") or 0),
+                q.get("total_payable_amount"),
+                q.get("currency", "INR"),
+                max(0, int(q.get("available_inventory") or 0)),
+                q.get("availability_status", "available"),
+                canonical_json(q.get("restrictions") or {}),
+                q.get("quoted_at") or now,
+                q.get("expires_at"),
+                q.get("source_type", "synthetic"),
+                int(q.get("quote_version") or 1),
+            ))
+            if len(quote_rows) == 512:
+                _write_hotel_quotes(conn, quote_rows)
+                quote_rows.clear()
+                wrote_quotes = True
+    if quote_rows:
+        _write_hotel_quotes(conn, quote_rows)
+    if wrote_quotes or quote_rows:
+        max_qid = conn.execute("SELECT COALESCE(MAX(id), 0) FROM prism_hotel_rate_quotes").fetchone()[0]
+        conn.execute(
+            """INSERT INTO prism_catalogue_meta (key, value, updated_at)
+               VALUES ('hot_quotes_synced_max_id', ?, ?)
+               ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at""",
+            (str(max_qid), now),
+        )
+
+
 def sync_hotel_group_relational(
     conn: sqlite3.Connection,
     *,
@@ -436,6 +621,7 @@ def sync_hotel_group_relational(
     dataset_profile: str,
     now: str,
     record_match_evidence: bool = True,
+    changed_offer_ids: set[str] | None = None,
 ) -> None:
     """Populate normalized destination, location, supplier mappings, aliases, amenities, media,
     room mappings, rate plans, dated quotes, price components, and match evidence for one hotel group."""
@@ -583,14 +769,29 @@ def sync_hotel_group_relational(
             (f"media-{canonical_id}-{m_idx}", canonical_id, m_url, sha_hex, m_idx, now),
         )
 
-    # Enrich canonical room types + map suppliers, rooms, rate plans, policies, and dated quotes.
+    # Mapping work stays scoped to this property and transaction.
+    supplier_ids: dict[str, str] = {}
+    rates: list[tuple[dict, str, str]] = []
+    # Existing neighbours were loaded from compact JSON without dated metadata.
+    # Reuse their plans when the underlying supplier room mapping survived.
+    existing_mappings = {}
+    if changed_offer_ids is not None:
+        peers = [o["id"] for o in offers if o["id"] not in changed_offer_ids]
+        if peers:
+            existing_mappings = dict(conn.execute(
+                """SELECT offer_id, supplier_room_mapping_id FROM prism_hotel_rate_plans
+                   WHERE offer_id IN (SELECT value FROM json_each(?))""",
+                (canonical_json(peers),),
+            ))
     for o in offers:
         oid = o["id"]
         rg_id = o.get("room_group_id")
         rm = o.get("room") if isinstance(o.get("room"), dict) else {}
-        supplier_id = ensure_supplier(
-            conn, o["supplier"], data_mode=data_mode, destination=dest_name, now=now
-        )
+        if o["supplier"] not in supplier_ids:
+            supplier_ids[o["supplier"]] = ensure_supplier(
+                conn, o["supplier"], data_mode=data_mode, destination=dest_name, now=now
+            )
+        supplier_id = supplier_ids[o["supplier"]]
         if rg_id:
             conn.execute(
                 """UPDATE prism_room_groups
@@ -708,161 +909,9 @@ def sync_hotel_group_relational(
             else:
                 srm_id = existing_srm["mapping_id"]
 
-            rp_meta = o.get("rate_plan_meta") if isinstance(o.get("rate_plan_meta"), dict) else {}
-            cpol = rp_meta.get("cancellation_policy") or parse_cancellation_policy(
-                o.get("cancellation"), refundable=o.get("refundable"), timezone=tz
-            )
-            ppol = rp_meta.get("payment_policy") or parse_payment_policy(o.get("payment"))
-            cpol_id = upsert_cancellation_policy(conn, cpol, now)
-            ppol_id = upsert_payment_policy(conn, ppol, now)
-
             rp_id = f"rp-{oid}"
-            ext_rp_id = rp_meta.get("external_rate_plan_id") or oid
-            min_stay = max(1, int(rp_meta.get("minimum_stay") or 1))
-            max_stay = max(min_stay, int(rp_meta.get("maximum_stay") or 30))
-            conn.execute(
-                """INSERT INTO prism_hotel_rate_plans
-                   (rate_plan_id, offer_id, supplier_room_mapping_id, external_rate_plan_id,
-                    meal_plan, cancellation_policy_id, payment_policy_id, currency,
-                    minimum_stay, maximum_stay, occupancy_conditions_json, refundable_status,
-                    booking_conditions_json, active_status, source_version, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 1, ?, ?)
-                   ON CONFLICT(rate_plan_id) DO UPDATE SET
-                       meal_plan = excluded.meal_plan,
-                       cancellation_policy_id = excluded.cancellation_policy_id,
-                       payment_policy_id = excluded.payment_policy_id,
-                       refundable_status = excluded.refundable_status,
-                       source_version = prism_hotel_rate_plans.source_version + 1,
-                       updated_at = excluded.updated_at""",
-                (
-                    rp_id,
-                    oid,
-                    srm_id,
-                    ext_rp_id,
-                    o.get("meal"),
-                    cpol_id,
-                    ppol_id,
-                    o.get("currency") if isinstance(o.get("currency"), str) and len(o.get("currency")) == 3 else "INR",
-                    min_stay,
-                    max_stay,
-                    canonical_json({"max_adults": rm.get("max_adults") or rm.get("occupancy"), "max_children": rm.get("max_children", 0)}),
-                    cpol["refundable_status"],
-                    canonical_json({"source_currency": rp_meta.get("source_currency", "INR"), "fx_conversion": rp_meta.get("fx_conversion")}),
-                    now,
-                    now,
-                ),
-            )
-
-            # Price components
-            comps = o.get("price_components")
-            if comps is None and is_whole(o.get("base_price")):
-                comps = [{"component_type": "base_price", "amount_minor": o["base_price"], "currency": "INR", "payment_timing": "included", "obligation": "mandatory", "description": "Base room rate"}]
-                if is_whole(o.get("taxes")) and o["taxes"] > 0:
-                    comps.append({"component_type": "tax", "amount_minor": o["taxes"], "currency": "INR", "payment_timing": "included", "obligation": "mandatory", "description": "Taxes"})
-                if is_whole(o.get("mandatory_fees")) and o["mandatory_fees"] > 0:
-                    comps.append({"component_type": "mandatory_resort_fee", "amount_minor": o["mandatory_fees"], "currency": "INR", "payment_timing": "payable_at_property", "obligation": "mandatory", "description": "Mandatory property fees"})
-            if comps:
-                conn.execute("DELETE FROM prism_price_components WHERE offer_kind = 'hotel_rate_plan' AND offer_ref_id = ?", (rp_id,))
-                conn.executemany(
-                    """INSERT INTO prism_price_components
-                       (offer_kind, offer_ref_id, component_type, amount_minor, currency, payment_timing, obligation, description)
-                       VALUES ('hotel_rate_plan', ?, ?, ?, ?, ?, ?, ?)""",
-                    [
-                        (
-                            rp_id,
-                            c["component_type"],
-                            c["amount_minor"],
-                            c.get("currency", "INR"),
-                            c.get("payment_timing", "included"),
-                            c.get("obligation", "mandatory"),
-                            c.get("description"),
-                        )
-                        for c in comps
-                    ],
-                )
-
-            # Dated nightly/stay rate quotes
-            dated_quotes = o.get("dated_quotes") or []
-            if dated_quotes:
-                quote_rows = []
-                for q in dated_quotes:
-                    stay_date = q.get("stay_date")
-                    if not stay_date:
-                        continue
-                    quote_rows.append((
-                        rp_id,
-                        stay_date,
-                        q.get("checkout_date"),
-                        max(1, int(q.get("guest_occupancy") or rm.get("occupancy") or 2)),
-                        q.get("pricing_unit", "per_room_night"),
-                        q.get("base_amount"),
-                        q.get("mandatory_taxes"),
-                        q.get("mandatory_fees"),
-                        int(q.get("discount_amount") or 0),
-                        q.get("total_payable_amount"),
-                        q.get("currency", "INR"),
-                        max(0, int(q.get("available_inventory") or 0)),
-                        q.get("availability_status", "available"),
-                        canonical_json(q.get("restrictions") or {}),
-                        q.get("quoted_at") or now,
-                        q.get("expires_at"),
-                        q.get("source_type", "synthetic"),
-                        int(q.get("quote_version") or 1),
-                    ))
-                if quote_rows:
-                    conn.executemany(
-                        """INSERT INTO prism_hotel_rate_quotes
-                           (rate_plan_id, stay_date, checkout_date, guest_occupancy, pricing_unit,
-                            base_amount, mandatory_taxes, mandatory_fees, discount_amount, total_payable_amount,
-                            currency, available_inventory, availability_status, restrictions_json,
-                            quoted_at, expires_at, source_type, quote_version)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                           ON CONFLICT(rate_plan_id, stay_date, guest_occupancy, quote_version) DO UPDATE SET
-                               base_amount = excluded.base_amount,
-                               mandatory_taxes = excluded.mandatory_taxes,
-                               mandatory_fees = excluded.mandatory_fees,
-                               discount_amount = excluded.discount_amount,
-                               total_payable_amount = excluded.total_payable_amount,
-                               available_inventory = excluded.available_inventory,
-                               availability_status = excluded.availability_status,
-                               expires_at = excluded.expires_at,
-                               quoted_at = excluded.quoted_at""",
-                        quote_rows,
-                    )
-                    # Wave 3 O7: Maintain hot current-quotes table for zero-temp-sort dated overlays
-                    conn.executemany(
-                        """INSERT INTO prism_hotel_rate_quotes_current
-                           (rate_plan_id, stay_date, checkout_date, guest_occupancy, pricing_unit,
-                            base_amount, mandatory_taxes, mandatory_fees, discount_amount, total_payable_amount,
-                            currency, available_inventory, availability_status, restrictions_json,
-                            quoted_at, expires_at, source_type, quote_version)
-                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                           ON CONFLICT(rate_plan_id, stay_date, guest_occupancy) DO UPDATE SET
-                               checkout_date = excluded.checkout_date,
-                               pricing_unit = excluded.pricing_unit,
-                               base_amount = excluded.base_amount,
-                               mandatory_taxes = excluded.mandatory_taxes,
-                               mandatory_fees = excluded.mandatory_fees,
-                               discount_amount = excluded.discount_amount,
-                               total_payable_amount = excluded.total_payable_amount,
-                               currency = excluded.currency,
-                               available_inventory = excluded.available_inventory,
-                               availability_status = excluded.availability_status,
-                               restrictions_json = excluded.restrictions_json,
-                               quoted_at = excluded.quoted_at,
-                               expires_at = excluded.expires_at,
-                               source_type = excluded.source_type,
-                               quote_version = excluded.quote_version
-                           WHERE excluded.quote_version >= prism_hotel_rate_quotes_current.quote_version""",
-                        quote_rows,
-                    )
-                    max_qid = conn.execute("SELECT COALESCE(MAX(id), 0) FROM prism_hotel_rate_quotes").fetchone()[0]
-                    conn.execute(
-                        """INSERT INTO prism_catalogue_meta (key, value, updated_at)
-                           VALUES ('hot_quotes_synced_max_id', ?, ?)
-                           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at""",
-                        (str(max_qid), now),
-                    )
+            if existing_mappings.get(oid) != srm_id:
+                rates.append((o, srm_id, tz))
 
         conn.execute(
             """UPDATE prism_offers
@@ -870,6 +919,8 @@ def sync_hotel_group_relational(
                WHERE offer_id = ?""",
             (dest_name, dest_id, supplier_id, rp_id, dataset_profile, oid),
         )
+
+    sync_hotel_rates(conn, rates, now)
 
     # Persist pairwise hotel match evidence inside this cluster (anchor vs cross-supplier peers)
     # AND evaluate uncertain room pairs within the same canonical hotel for operator review.
@@ -891,9 +942,10 @@ def sync_hotel_group_relational(
         rg_reps = list(reps_by_rg.values())
         for i in range(len(rg_reps)):
             for j in range(i + 1, len(rg_reps)):
-                rev = evaluate_room_pair(rg_reps[i], rg_reps[j])
+                left, right = sorted((rg_reps[i], rg_reps[j]), key=lambda o: o["id"])
+                rev = evaluate_room_pair(left, right)
                 if rev.get("needs_review"):
-                    _persist_match_pair(conn, "room", rg_reps[i], rg_reps[j], "intra_property_room_check", now)
+                    _persist_match_pair(conn, "room", left, right, "intra_property_room_check", now, evaluated_room=rev)
 
 
 def sync_experience_group_relational(
@@ -1230,6 +1282,7 @@ def _persist_match_pair(
     now: str,
     *,
     force_review_reason: str | None = None,
+    evaluated_room: dict | None = None,
 ) -> None:
     """Persist structured candidate, match evidence, match decision, and (if uncertain/conflicting) review queue entry."""
     lid, rid = sorted((left["id"], right["id"]))
@@ -1263,7 +1316,7 @@ def _persist_match_pair(
     if entity_type == "hotel":
         ev = evaluate_hotel_pair(a, b)
     elif entity_type == "room":
-        ev = evaluate_room_pair(a, b)
+        ev = evaluated_room if evaluated_room is not None else evaluate_room_pair(a, b)
     else:
         ev = evaluate_experience_pair(a, b)
 

@@ -15,6 +15,7 @@ import {
 } from '../state/bookingStore.js';
 import { formatDay, formatDuration, formatINR, formatSignedINR, formatTime, humanize, plural } from './format.js';
 import AttractionPicker from './AttractionPicker.jsx';
+import FlightComparison from './FlightComparison.jsx';
 
 const BATCH_KINDS = new Set(['ADD_ATTRACTIONS', 'REMOVE_ATTRACTIONS']);
 const BATCH_VERB = { ADDED: 'Added', RESCHEDULED: 'Moves', REMOVED: 'Removed' };
@@ -320,6 +321,8 @@ function ErrorBox({ error }) {
 /** @returns {JSX.Element | null} */
 export default function ChangeDrawer() {
   const change = useStore(bookingStore, (s) => s.change);
+  const packageId = useStore(bookingStore, (s) => s.result.packageId);
+  const packageVersion = useStore(bookingStore, (s) => s.result.response?.package?.version);
   const ticked = useStore(bookingStore, (s) => s.attractionSelection?.length ?? 0);
   const ref = useRef(null);
   const open = change.status !== 'closed';
@@ -333,6 +336,9 @@ export default function ChangeDrawer() {
 
   const busy = status === 'applying' || status === 'previewing' || status === 'loading';
   const kind = change.options?.kind;
+  const direction = change.target?.kind === 'arrival_flight' ? 'arrival'
+    : change.target?.kind === 'return_flight' ? 'return'
+      : null;
   const selected = change.selectedKey ? { key: change.selectedKey, slot: change.slot } : null;
   const canApply = status === 'preview' && change.preview?.valid && Boolean(change.preview.preview_token);
   // Ticked attractions with nothing to apply yet: the main button runs the preview, so it is never a dead end.
@@ -398,6 +404,14 @@ export default function ChangeDrawer() {
                 />
               ))}
             </ul>
+          )}
+          {direction && packageId && packageVersion != null && (
+            <FlightComparison
+              key={JSON.stringify([packageId, packageVersion, direction])}
+              packageId={packageId}
+              version={packageVersion}
+              direction={direction}
+            />
           )}
           {status === 'previewing' && <p className="results__muted">Checking this change…</p>}
           {change.preview && status !== 'previewing' && <Preview preview={change.preview} />}

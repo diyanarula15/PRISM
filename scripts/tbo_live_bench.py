@@ -9,7 +9,7 @@ Every write goes to a throwaway copy of backend/app.db (HOLIDAY_DB_PATH), never 
 
 Stages timed:
   Air    ValidateAgency login (raw HTTP; PRISM has no flight integration yet)
-  Hotel  CityList -> TBOHotelCodeList -> Search through `prism_connectivity.sync_connector`
+  Hotel  Cache-first CityList -> cache-first TBOHotelCodeList -> live Search through `prism_connectivity.sync_connector`
          (TBO round trip vs PRISM work: scrub, cache, normalise, match, persist), then the same Search
          again from PRISM's replay cache, then a PRISM discover over the refreshed catalogue.
 """
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import sqlite3
 import statistics
@@ -95,7 +96,7 @@ def cached_payload(result: dict) -> dict:
 
     if result.get("source") != "live_tbo_staging" or result.get("status") != "ok":
         return {}
-    return _load_replay_body(result["cache"]["cache_key"]) or {}
+    return _load_replay_body(result["cache"]["cache_key"], recorded_at=result["cache"]["recorded_at"]) or {}
 
 
 def connector_call(label: str, endpoint: str, params: dict, mode: str = "live_refresh") -> tuple[dict, list[str]]:
@@ -107,6 +108,9 @@ def connector_call(label: str, endpoint: str, params: dict, mode: str = "live_re
     status = res.get("status")
     if status != "ok":
         # Never echo a supplier message, which can contain credentials or raw request material.
+        if status == "outage_timeout":
+            reason = re.match(r"TBO Staging request failed \(([a-zA-Z]+)\)", res.get("message") or "")
+            return res, [f"{label}: {reason[1] if reason else status} after {ms(total)}"]
         return res, [f"{label}: {status} (HTTP {res.get('http_status')}, TBO code {res.get('supplier_status_code')}) "
                      f"after {ms(total)}"]
     http_ms = res.get("http_latency_ms")
@@ -115,11 +119,15 @@ def connector_call(label: str, endpoint: str, params: dict, mode: str = "live_re
     if res.get("cache_hit"):
         return res, [f"{label}: served from PRISM replay cache in {ms(total)} (0 TBO calls)"]
     own = total * 1000 - (http_ms or 0)
-    return res, [
+    lines = [
         f"{label}: total {ms(total)} = TBO round trip {http_ms:,} ms + PRISM {own:,.0f} ms "
         f"(of which normalise/match/persist {ingest_ms:,.0f} ms); "
         f"inserted {ing.get('inserted', 0)}, updated {ing.get('updated', 0)}, quarantined {ing.get('quarantined', 0)}"
     ]
+    if phases := res.get("ingest_timings_ms"):
+        lines.append(f"  -> preparation and fingerprint {phases['prepare']:,.1f} ms, "
+                     f"matching and database transaction {phases['persist']:,.1f} ms")
+    return res, lines
 
 
 def main() -> int:
@@ -181,6 +189,7 @@ def run(args: argparse.Namespace, db_path: Path) -> int:
     from app.db import create_tables
     from app.prism import planning
     from app.repositories import prism_catalogue as repo
+    from app.services.prism_connectivity import cached_tbo_hotel_codes
     from app.services.prism_ingestion import ensure_demo_catalogue_synced
 
     create_tables()
@@ -191,37 +200,38 @@ def run(args: argparse.Namespace, db_path: Path) -> int:
     if not args.search_check:
         report += air_login(args.air_runs)
 
-    res, lines = connector_call("Hotel CityList", "city_list", {"CountryCode": args.country})
+    country_params = {"CountryCode": args.country.strip().upper()}
+    res, lines = connector_call("Hotel CityList", "city_list", country_params, mode="cache_first")
     report += lines
     if res.get("status") != "ok":
         print("\n".join(report))
         return 1
-    cities = cached_payload(res).get("CityList") or []
-    city = next((c for c in cities if str(c.get("Name", "")).strip().casefold() == args.city.casefold()), None)
+    cities = res.get("cities") or []
+    city = next((c for c in cities if c["name"].casefold() == args.city.casefold()), None)
     if city is None:
-        city = next((c for c in cities if str(c.get("Name", "")).lower().startswith(args.city.lower())), None)
+        city = next((c for c in cities if c["name"].lower().startswith(args.city.lower())), None)
     if city is None:
         report.append(f"City '{args.city}' not in CityList for {args.country} ({len(cities)} cities returned)")
         print("\n".join(report))
         return 1
     report.append(f"  -> {len(cities)} cities; {args.city} found")
 
-    res, lines = connector_call("Hotel TBOHotelCodeList", "hotel_static",
-                                {"CityCode": str(city["Code"]), "IsDetailedResponse": "true"})
+    directory_params = {"CityCode": city["code"], "IsDetailedResponse": "true"}
+    res, lines = connector_call("Hotel TBOHotelCodeList", "hotel_static", directory_params, mode="cache_first")
     report += lines
     if res.get("status") != "ok":
         print("\n".join(report))
         return 1
-    static = cached_payload(res)
-    hotels = static.get("Hotels") or static.get("HotelDetails") or []
-    codes = [str(h["HotelCode"]) for h in hotels if isinstance(h, dict) and h.get("HotelCode")][: args.hotels]
-    report.append(f"  -> {len(hotels)} hotels in {args.city}; searching the first {len(codes)}")
+    hotels = cached_tbo_hotel_codes("tbo-staging-api", city["code"], cache_key=res["cache"]["cache_key"])
+    codes = hotels[:args.hotels]
+    report.append(f"  -> {len(hotels)} distinct hotels in {args.city}; searching the first {len(codes)}")
     if not codes:
         print("\n".join(report))
         return 1
 
     check_out = (date.fromisoformat(args.check_in) + timedelta(days=args.nights)).isoformat()
     search = {
+        "CityCode": city["code"],  # Local directory scope. Removed before supplier transport.
         "CheckIn": args.check_in,
         "CheckOut": check_out,
         "HotelCodes": ",".join(codes),
@@ -242,6 +252,28 @@ def run(args: argparse.Namespace, db_path: Path) -> int:
     report.append(f"  -> {len(payload.get('HotelResult') or [])} hotels with availability, {rooms} room rates")
     if args.search_check:
         print("\n".join(report))
+        # Block outbound traffic during the repeat lookup even if a directory expired during Search.
+        from app.services import prism_connectivity as connectivity
+
+        def no_supplier_call(*_args):
+            raise RuntimeError("Unexpected directory cache miss")
+
+        for endpoint, params in (("city_list", country_params), ("hotel_static", directory_params)):
+            started = time.perf_counter()
+            hit = connectivity.sync_connector("tbo-staging-api", mode="cache_first", endpoint=endpoint,
+                                              search_params=params, _http_fetcher=no_supplier_call)
+            if not hit.get("cache_hit") or hit.get("live_api_calls_used") != 0:
+                print(f"{endpoint} reuse check failed")
+                return 1
+            if endpoint == "city_list":
+                same = hit.get("cities") == cities
+            else:
+                same = cached_tbo_hotel_codes("tbo-staging-api", city["code"],
+                                              cache_key=hit["cache"]["cache_key"], limit=args.hotels) == codes
+            if not same:
+                print(f"{endpoint} changed during reuse check")
+                return 1
+            print(f"{endpoint} reuse: {ms(time.perf_counter() - started)} (0 TBO calls)")
         return check_live_search(args, search, res, payload)
     _, lines = connector_call("Hotel Search again (cache_first)", "hotel_search", search, mode="cache_first")
     report += lines
