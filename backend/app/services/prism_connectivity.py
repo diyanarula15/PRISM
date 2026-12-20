@@ -16,16 +16,20 @@ Provides an isolated, resilient, capability-declared multi-supplier connector bo
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from itertools import islice
 import json
 import os
 import threading
 import time
 from typing import Any, Callable
+from urllib.parse import urlsplit
 import zlib
 
-from app.db import connect
+from app.db import _file_identity, connect, db_path
 from app.lib.catalog_identity import canonical_hash
 from app.prism.generator.tbo_stress_fixture import build_tbo_stress_payload
 from app.prism.telemetry import prism_span
@@ -445,6 +449,22 @@ _CONNECTOR_LOCK = threading.RLock()
 _CONNECTORS: dict[str, SupplierConnectorConfig] = _build_default_connectors()
 
 
+def _hotel_base_url() -> str:
+    base = os.getenv("PRISM_TBO_STAGING_BASE_URL", "").strip().rstrip("/")
+    try:
+        url = urlsplit(base)
+        if (url.scheme == "https" and url.hostname and url.username is None
+                and not url.query and not url.fragment and not any(c.isspace() for c in base)):
+            return base
+    except ValueError:
+        pass
+    return ""
+
+
+def tbo_staging_ready() -> bool:
+    return bool(_hotel_base_url()) and _credentials_configured(_CONNECTORS["tbo-staging-api"])
+
+
 def _credentials_configured(cfg: SupplierConnectorConfig) -> bool:
     """Check server-side env var presence ONLY; never returns or logs secret values (AC-26.02)."""
     if cfg.mode == "sandbox_contract":
@@ -528,7 +548,9 @@ def _put_replay_cache_entry(
     raw_bytes = json.dumps(safe_payload, separators=(",", ":"), sort_keys=True, ensure_ascii=False).encode("utf-8")
     compressed = zlib.compress(raw_bytes, level=6)
     now_dt = _now_dt()
-    now_iso = now_dt.isoformat(timespec="seconds")
+    # Two live directory refreshes can have the same byte counts within a second.
+    is_directory = endpoint_name.strip().lower() == "hotel_static"
+    now_iso = now_dt.isoformat(timespec="microseconds" if is_directory else "seconds")
     ttl_sec = _replay_ttl_seconds(endpoint_name)
     expires_iso = (now_dt + timedelta(seconds=ttl_sec)).isoformat(timespec="seconds")
 
@@ -565,6 +587,9 @@ def _put_replay_cache_entry(
                 1 if is_fixture_seed else 0,
             ),
         )
+    if is_directory and isinstance(safe_payload, dict) and len(raw_bytes) <= _MAX_DIRECTORY_BYTES:
+        # safe_payload is a private copy. Prime from it before discarding the just-fetched body.
+        _remember_directory(_directory_key(cache_key, now_iso), safe_payload)
     return {
         "cache_key": cache_key,
         "endpoint_name": str(endpoint_name or "hotel_search").strip().lower(),
@@ -577,11 +602,13 @@ def _put_replay_cache_entry(
     }
 
 
-def _load_replay_body(cache_key: str) -> Any:
-    """Decompress one cached response body (only when it is about to be ingested)."""
+def _load_replay_body(cache_key: str, *, recorded_at: str | None = None) -> Any:
+    """Decompress one response, optionally requiring the version found in an earlier metadata lookup."""
     with connect() as conn:
         row = conn.execute(
-            "SELECT response_body_gzip FROM prism_connector_replay_cache WHERE cache_key = ?", (cache_key,)
+            """SELECT response_body_gzip FROM prism_connector_replay_cache
+               WHERE cache_key = ? AND (? IS NULL OR recorded_at = ?)""",
+            (cache_key, recorded_at, recorded_at),
         ).fetchone()
     if row is None:
         return None
@@ -592,7 +619,7 @@ def _load_replay_body(cache_key: str) -> Any:
 
 
 def _get_replay_cache_entry(
-    cache_key: str, *, ignore_expiry: bool = False, load_body: bool = True
+    cache_key: str, *, ignore_expiry: bool = False, load_body: bool = True, allow_fixture: bool = True
 ) -> dict[str, Any] | None:
     """Load a cached response from `prism_connector_replay_cache` (body optional), updating hit counters."""
     cat_repo.ensure_schema()
@@ -606,10 +633,10 @@ def _get_replay_cache_entry(
                WHERE cache_key = ?""".format(body="response_body_gzip," if load_body else ""),
             (cache_key,),
         ).fetchone()
-        if row is None:
+        if row is None or (row["is_fixture_seed"] and not allow_fixture):
             return None
         expires_at = row["expires_at"]
-        is_expired = bool(expires_at and str(expires_at) < now_iso)
+        is_expired = bool(expires_at and str(expires_at) <= now_iso)
         if is_expired and not ignore_expiry:
             return None
         new_hits = int(row["hit_count"] or 0) + 1
@@ -896,7 +923,7 @@ def list_replay_cache(connector_id: str, *, limit: int = 50) -> dict[str, Any]:
             "latency_ms": int(r["latency_ms"] or 0),
             "recorded_at": r["recorded_at"],
             "expires_at": r["expires_at"],
-            "is_expired": bool(r["expires_at"] and str(r["expires_at"]) < now_iso),
+            "is_expired": bool(r["expires_at"] and str(r["expires_at"]) <= now_iso),
             "hit_count": int(r["hit_count"] or 0),
             "last_replayed_at": r["last_replayed_at"],
             "is_fixture_seed": bool(r["is_fixture_seed"]),
@@ -942,6 +969,9 @@ def clear_replay_cache(
             now_iso,
             actor=actor,
         )
+    if connector_id == "tbo-staging-api":
+        with _DIRECTORY_LOCK:
+            _DIRECTORIES.clear()
     return {
         "connector_id": connector_id,
         "deleted_entries": deleted,
@@ -973,13 +1003,14 @@ def _execute_tbo_http_request(
     *,
     endpoint: str,
     search_params: dict[str, Any],
+    automatic: bool = False,
 ) -> tuple[int, dict[str, Any], dict[str, Any], int]:
     """Execute one bounded, retry-safe live HTTP call to TBO Staging (max 1 retry on 502/503; NEVER retry 429)."""
     import httpx
 
-    base_url = os.environ.get("PRISM_TBO_STAGING_BASE_URL", "").strip().rstrip("/")
+    base_url = _hotel_base_url()
     if not base_url:
-        raise RuntimeError("PRISM_TBO_STAGING_BASE_URL is not configured.")
+        raise RuntimeError("A secure HTTPS staging URL is required.")
     ep_key = str(endpoint or "hotel_search").strip().lower()
     env_path_name, default_path = _TBO_ENDPOINT_PATHS.get(ep_key, ("", f"/{ep_key.lstrip('/')}"))
     rel_path = os.environ.get(env_path_name, default_path).strip() if env_path_name else default_path
@@ -1003,11 +1034,11 @@ def _execute_tbo_http_request(
     timeout_sec = max(1.0, float(cfg.timeout_ms) / 1000.0)
     started = time.perf_counter()
 
-    with httpx.Client(timeout=timeout_sec) as client:
-        for attempt in range(2):
+    with httpx.Client(timeout=min(timeout_sec, 6) if automatic else timeout_sec) as client:
+        for attempt in range(1 if automatic else 2):
             resp = client.post(url, json=safe_body, headers=headers, auth=auth_tuple)
             latency_ms = int(round((time.perf_counter() - started) * 1000.0))
-            if resp.status_code in (502, 503) and attempt == 0:
+            if not automatic and resp.status_code in (502, 503) and attempt == 0:
                 time.sleep(0.35)
                 continue
             resp_headers = _scrub_sensitive(dict(resp.headers))
@@ -1238,10 +1269,83 @@ def _attach_tbo_search_context(
     return {**payload, **missing} if missing else payload
 
 
+# Only the decoded hotel lookup is memoized. SQLite controls row existence, version and TTL.
+_MAX_DIRECTORY_BYTES = 8 * 1024 * 1024  # uncompressed JSON per retained directory
+_DIRECTORIES: OrderedDict[tuple, dict[str, dict]] = OrderedDict()
+_DIRECTORY_LOCK = threading.Lock()
+
+
+def _directory_key(cache_key: str, recorded_at: str) -> tuple:
+    path = db_path()
+    return str(path), _file_identity(path), cache_key, recorded_at
+
+
+def _remember_directory(key: tuple, payload: dict, *, retain: bool = True) -> dict[str, dict]:
+    hotels = payload.get("Hotels") or payload.get("HotelDetails")
+    index = {}
+    for row in hotels if isinstance(hotels, list) else ():
+        if isinstance(row, dict) and (code := str(row.get("HotelCode") or "").strip()):
+            index.setdefault(code, row)
+    if retain:
+        with _DIRECTORY_LOCK:
+            _DIRECTORIES[key] = index
+            _DIRECTORIES.move_to_end(key)
+            while len(_DIRECTORIES) > 4:
+                _DIRECTORIES.popitem(last=False)
+    return index
+
+
+def _hotel_directories(connector_id: str, city_code: str, *, offline: bool, cache_key: str | None = None):
+    """Yield the requested city or, for code-only searches, lazily try the five latest directories."""
+    cat_repo.ensure_schema()
+    where = ["connector_id = ?", "endpoint_name = 'hotel_static'"]
+    args = [connector_id]
+    if cache_key is not None:
+        where.append("cache_key = ?")
+        args.append(cache_key)
+    if city_code:
+        where.append("CAST(json_extract(request_params_json, '$.CityCode') AS TEXT) = ?")
+        args.append(city_code)
+    if not offline:
+        where.append("is_fixture_seed = 0 AND (expires_at IS NULL OR expires_at > ?)")
+        args.append(_now())
+    with connect() as conn:
+        rows = conn.execute(
+            f"""SELECT cache_key, recorded_at, raw_bytes FROM prism_connector_replay_cache
+                WHERE {" AND ".join(where)} ORDER BY recorded_at DESC LIMIT ?""",
+            (*args, 1 if city_code else 5),
+        ).fetchall()
+    for row in rows:
+        key = _directory_key(row["cache_key"], row["recorded_at"])
+        with _DIRECTORY_LOCK:
+            index = _DIRECTORIES.get(key)
+            if index is not None:
+                _DIRECTORIES.move_to_end(key)
+        if index is None:
+            payload = _load_replay_body(row["cache_key"], recorded_at=row["recorded_at"])
+            if not isinstance(payload, dict):
+                continue
+            index = _remember_directory(key, payload, retain=row["raw_bytes"] <= _MAX_DIRECTORY_BYTES)
+        yield index
+
+
+def cached_tbo_hotel_codes(
+    connector_id: str, city_code: str, *, cache_key: str | None = None, offline: bool = False, limit: int | None = None,
+) -> list[str]:
+    """Distinct codes in supplier order, optionally pinned to one exact static-directory request."""
+    city = str(city_code or "").strip()
+    if not city:
+        return []
+    directory = next(_hotel_directories(connector_id, city, offline=offline, cache_key=cache_key), {})
+    return list(islice(directory, limit))
+
+
 def _enrich_tbo_hotel_results_from_static_cache(
     connector_id: str,
     payload: dict[str, Any],
     search_params: dict[str, Any],
+    *,
+    offline: bool = False,
 ) -> dict[str, Any]:
     """Hydrate TBO `/Search` HotelResult rows with cached `/TBOHotelCodeList` static metadata (0 extra API calls)."""
     hotel_results = payload.get("HotelResult")
@@ -1264,31 +1368,12 @@ def _enrich_tbo_hotel_results_from_static_cache(
     if not missing_codes or isinstance(payload.get("static_hotels_by_code"), dict):
         return payload
 
-    cat_repo.ensure_schema()
-    with connect() as conn:
-        static_rows = conn.execute(
-            """SELECT response_body_gzip
-               FROM prism_connector_replay_cache
-               WHERE connector_id = ? AND endpoint_name = 'hotel_static'
-               ORDER BY recorded_at DESC
-               LIMIT 5""",
-            (connector_id,),
-        ).fetchall()
-
+    city = str(search_params.get("CityCode") or "").strip()
     matched_static: dict[str, dict[str, Any]] = {}
-    for row in static_rows:
-        try:
-            static_doc = json.loads(zlib.decompress(row["response_body_gzip"]).decode("utf-8"))
-        except Exception:
-            continue
-        hotels_list = static_doc.get("Hotels") or static_doc.get("HotelDetails") or []
-        if not isinstance(hotels_list, list):
-            continue
-        for item in hotels_list:
-            if isinstance(item, dict) and item.get("HotelCode"):
-                code = str(item["HotelCode"])
-                if code in missing_codes and code not in matched_static:
-                    matched_static[code] = item
+    for directory in _hotel_directories(connector_id, city, offline=offline):
+        for code in missing_codes - matched_static.keys():
+            if code in directory:
+                matched_static[code] = deepcopy(directory[code])
         if len(matched_static) == len(missing_codes):
             break
 
@@ -1306,33 +1391,6 @@ _TBO_SEARCH_DEFAULTS: dict[str, Any] = {
     "IsDetailedResponse": True,
     "Filters": {"Refundable": False, "NoOfRooms": 0, "MealType": "All"},
 }
-
-
-def _cached_city_hotel_codes(connector_id: str, city_code: str) -> list[str]:
-    """Hotel codes from the newest cached `/TBOHotelCodeList` response for `city_code` (0 API calls)."""
-    with connect() as conn:
-        row = conn.execute(
-            """SELECT response_body_gzip FROM prism_connector_replay_cache
-               WHERE connector_id = ? AND endpoint_name = 'hotel_static'
-                 AND CAST(json_extract(request_params_json, '$.CityCode') AS TEXT) = ?
-               ORDER BY recorded_at DESC LIMIT 1""",
-            (connector_id, city_code),
-        ).fetchone()
-    if row is None:
-        return []
-    try:
-        doc = json.loads(zlib.decompress(row["response_body_gzip"]).decode("utf-8"))
-    except Exception:
-        return []
-    hotels = doc.get("Hotels") or doc.get("HotelDetails") or []
-    codes: list[str] = []
-    seen: set[str] = set()
-    for item in hotels if isinstance(hotels, list) else []:
-        code = str(item.get("HotelCode") or "").strip() if isinstance(item, dict) else ""
-        if code and code not in seen:
-            seen.add(code)
-            codes.append(code)
-    return codes
 
 
 def normalize_tbo_hotel_search_params(
@@ -1353,7 +1411,7 @@ def normalize_tbo_hotel_search_params(
     codes = [c.strip() for c in str(codes_raw or "").split(",") if c.strip()]
     city = str(out.get("CityCode") or "").strip()
     if not codes and city:
-        codes = _cached_city_hotel_codes(connector_id, city)[:TBO_SEARCH_MAX_HOTEL_CODES]
+        codes = cached_tbo_hotel_codes(connector_id, city, offline=not outbound, limit=TBO_SEARCH_MAX_HOTEL_CODES)
         if not codes:
             if outbound:
                 raise ValueError(
@@ -1396,7 +1454,9 @@ def _replay_payload(cached: dict[str, Any], endpoint: str) -> Any:
         recorded_at=cached.get("recorded_at"),
         quote_source="sample_fixture" if cached.get("is_fixture_seed") else "live",
     )
-    return _enrich_tbo_hotel_results_from_static_cache(cached["connector_id"], payload, cached.get("request_params") or {})
+    return _enrich_tbo_hotel_results_from_static_cache(
+        cached["connector_id"], payload, cached.get("request_params") or {}, offline=True,
+    )
 
 
 def _sync_tbo_staging(
@@ -1410,6 +1470,7 @@ def _sync_tbo_staging(
     actor: str = "operator",
     http_fetcher: Callable[[str, dict[str, Any]], tuple[int, dict[str, Any], dict[str, Any], int]] | None = None,
     force_reingest: bool = False,
+    automatic: bool = False,
 ) -> dict[str, Any]:
     """Quota-guarded, replay-cached TBO Staging multi-supplier sync (`shadow_fixture`, `replay_only`, `cache_first`, `live_refresh`)."""
     req_mode = str(mode or "replay_only").strip().lower()
@@ -1620,7 +1681,9 @@ def _sync_tbo_staging(
 
         # Mode 3: cache_first — check unexpired replay cache BEFORE spending any quota or network!
         if req_mode == "cache_first":
-            cached = _get_replay_cache_entry(cache_key, ignore_expiry=False, load_body=False)
+            cached = _get_replay_cache_entry(
+                cache_key, load_body=False, allow_fixture=not automatic and ep not in ("hotel_static", "city_list"),
+            )
             if cached is not None:
                 started = time.perf_counter()
                 _record_replay_hit(cfg.connector_id, ep, calls_limit=daily_limit)
@@ -1803,10 +1866,10 @@ def _sync_tbo_staging(
                 http_status, resp_headers, raw_payload, http_latency_ms = http_fetcher(ep, safe_params)
             else:
                 http_status, resp_headers, raw_payload, http_latency_ms = _execute_tbo_http_request(
-                    cfg, endpoint=ep, search_params=safe_params
+                    cfg, endpoint=ep, search_params=safe_params, automatic=automatic
                 )
         except Exception as exc:
-            new_cb = cfg.circuit_breaker.record_failure(str(exc)[:160])
+            new_cb = cfg.circuit_breaker.record_failure(type(exc).__name__)
             cfg.freshness_state = "stale_fallback" if cfg.last_verified_at else "unavailable"
             cfg.last_sync_status = "upstream_error"
             _ensure_supplier_and_log_event(
@@ -1863,7 +1926,12 @@ def _sync_tbo_staging(
         # TBO reports most failures as HTTP 200 + a non-200 in-body `Status.Code`; never cache or ingest those.
         supplier_code, supplier_message = _tbo_body_status(raw_payload)
         supplier_failed = http_status < 400 and supplier_code is not None and supplier_code != 200
-        if http_status >= 400 or supplier_failed:
+        expected_list = {"city_list": "CityList", "hotel_static": "Hotels", "hotel_search": "HotelResult"}.get(ep)
+        invalid_response = automatic and (
+            not 200 <= http_status < 300 or not isinstance(raw_payload, dict)
+            or not isinstance(raw_payload.get(expected_list), list)
+        )
+        if http_status >= 400 or supplier_failed or invalid_response:
             failure_code = supplier_code if supplier_failed else http_status
             new_cb = cfg.circuit_breaker.record_failure(f"HTTP {failure_code}") if failure_code >= 500 else cfg.circuit_breaker.status()["state"]
             cfg.freshness_state = "stale_fallback" if cfg.last_verified_at else "unavailable"
@@ -1905,13 +1973,15 @@ def _sync_tbo_staging(
             }
 
         # 2xx success: scrub, enrich search rows with cached static hotel directory, compress & cache!
-        scrubbed_payload = _scrub_sensitive(raw_payload)
+        # Directory-only payloads are already scrubbed by _put_replay_cache_entry before persistence.
+        should_ingest = ep not in ("city_list", "hotel_static") or bool(safe_params.get("ingest_static"))
+        scrubbed_payload = _scrub_sensitive(raw_payload) if should_ingest else raw_payload
         if ep == "hotel_search":
             scrubbed_payload = _attach_tbo_search_context(
                 scrubbed_payload, safe_params, recorded_at=_now(), quote_source="live"
             )
             scrubbed_payload = _enrich_tbo_hotel_results_from_static_cache(
-                cfg.connector_id, scrubbed_payload, safe_params
+                cfg.connector_id, scrubbed_payload, raw_params
             )
         cache_meta = _put_replay_cache_entry(
             connector_id=cfg.connector_id,
@@ -1923,9 +1993,6 @@ def _sync_tbo_staging(
             latency_ms=http_latency_ms,
             is_fixture_seed=False,
         )
-        # Directory-only endpoints (`city_list`, `hotel_static`) populate the 7-day replay cache without
-        # triggering rate-offer ingestion unless `ingest_static=True` is explicitly requested.
-        should_ingest = ep not in ("city_list", "hotel_static") or bool(safe_params.get("ingest_static"))
         ingest_started = time.perf_counter()
         if should_ingest:
             ingest_res = ingest_batch(
@@ -1964,6 +2031,7 @@ def _sync_tbo_staging(
             "http_status": http_status,
             "http_latency_ms": http_latency_ms,
             "ingest_latency_ms": ingest_ms,
+            "ingest_timings_ms": ingest_res.get("timings_ms"),
             "freshness_state": cfg.freshness_state,
             "last_verified_at": now,
             "live_side_effects": True,
@@ -1994,6 +2062,7 @@ def sync_connector(
     actor: str = "operator",
     _http_fetcher: Callable[[str, dict[str, Any]], tuple[int, dict[str, Any], dict[str, Any], int]] | None = None,
     force_reingest: bool = False,
+    automatic: bool = False,
 ) -> dict[str, Any]:
     """Execute a paginated, idempotent, rate-limited, circuit-breaker-protected connector sync (AC-26.01..03).
 
@@ -2007,7 +2076,7 @@ def sync_connector(
         _hydrate_connector_from_db(cfg)
 
     if cfg.mode == "tbo_staging":
-        return _sync_tbo_staging(
+        result = _sync_tbo_staging(
             cfg,
             mode=mode or "replay_only",
             endpoint=endpoint,
@@ -2017,7 +2086,22 @@ def sync_connector(
             actor=actor,
             http_fetcher=_http_fetcher,
             force_reingest=force_reingest,
+            automatic=automatic,
         )
+        if result.get("endpoint") == "city_list" and result.get("status") == "ok":
+            # The operator can choose a city without receiving the full supplier response.
+            cache = result["cache"]
+            body = _load_replay_body(cache["cache_key"], recorded_at=cache["recorded_at"])
+            rows = body.get("CityList") if isinstance(body, dict) else None
+            cities = {}
+            for row in rows if isinstance(rows, list) else ():
+                if not isinstance(row, dict) or not isinstance(row.get("Name"), str):
+                    continue
+                code = row.get("Code")
+                if type(code) in (int, str) and str(code).strip() and row["Name"].strip():
+                    cities.setdefault(str(code).strip(), row["Name"].strip())
+            result["cities"] = [{"code": code, "name": name} for code, name in cities.items()]
+        return result
 
     if cfg.mode == "authorized_live" and not _credentials_configured(cfg):
         cfg.freshness_state = "unconfigured_live"

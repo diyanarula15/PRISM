@@ -37,13 +37,25 @@ export function getPrismDemo({ signal, compact = true } = {}) {
   }).then(rehydrateRecommended);
 }
 
-export function discoverPrismTrips(preferences, { signal, compact = true } = {}) {
-  return request('/api/prism/discover', {
+export async function discoverPrismTrips(preferences, { signal, compact = true, refreshStays = false } = {}) {
+  let check;
+  const discovery = await request('/api/prism/discover', {
     method: 'POST',
+    ...(refreshStays && {
+      headers: { 'X-PRISM-Search': '1' },
+      onHeaders(headers) {
+        check = {
+          source: headers?.get?.('X-PRISM-Stay-Source') || 'local',
+          checkedAt: headers?.get?.('X-PRISM-Stay-Checked-At'),
+        };
+      },
+    }),
     query: compact ? { compact: 'true' } : undefined,
     body: preferences,
     signal,
-  }).then(rehydrateRecommended);
+  });
+  const data = rehydrateRecommended(discovery);
+  return check ? { ...data, stayCheck: check } : data;
 }
 
 export function getPrismGroupOffers(groupId, { kind = 'hotel', preferences = {}, signal } = {}) {

@@ -77,7 +77,85 @@ def test_hotel_page_keeps_earlier_answers():
         return parse_prism_request(text, reference_date=TODAY, current_form=form)
 
     form = {'destination': 'Dubai', 'days': 4, 'adults': 2, 'budget': '90000', 'interests': ['food']}
-    assert prism('shopping', form)['patch']['interests']  # adds one, never wipes the list
+    chosen = {**form, 'interests_chosen': True}
+    assert prism('shopping', chosen)['patch']['interests'] == ['food', 'shopping']
+    assert 'interests_chosen' not in prism('shopping', chosen)['merged_fields']
+    assert prism('only shopping', chosen)['patch']['interests'] == ['shopping']
+    assert prism('5 days in Kyoto, shopping', chosen)['patch']['interests'] == ['shopping']  # another city starts afresh
+    assert prism('shopping', form)['patch']['interests'] == ['shopping']  # the form's starting set gives way
+    assert prism('relaxed', form)['patch'] == {'pace': 'relaxed'}
+    assert prism('blah blah', form)['patch'] == {}
     assert prism('3 people', form)['patch'] == {'adults': 3}
     unclear = prism('4', form)['concierge_reply']
     assert 'Dubai, 4 days, 2 adults, ₹90,000' in unclear and '"4 days" or "4 adults"' in unclear
+
+
+HOTEL_FORM = {'destination': 'Bali', 'days': 4, 'adults': 2, 'budget': 65000, 'interests': ['nature', 'culture'], 'pace': 'balanced'}
+
+
+def hotel_page(text):
+    return parse_prism_request(text, reference_date=TODAY, current_form=HOTEL_FORM)
+
+
+@pytest.mark.parametrize('text, patch', [
+    # a group size is a headcount, never an interest or a pace
+    ('family of four', {'adults': 4}),
+    ('we are a family of 3', {'adults': 3}),
+    ('group of 4', {'adults': 4}),
+    ('we are 4', {'adults': 4}),
+    ('there are 3 of us', {'adults': 3}),
+    ('4 friends', {'adults': 4}),
+    ('family of 4 with 2 kids', {'adults': 2}),
+    ('family of 4 who love food', {'adults': 4, 'interests': ['food']}),
+    ('family of five', {}),
+    ('group of 4 star hotels', {'min_quality': 4.0}),
+    # the corrected number wins
+    ('5 nights, no wait make it 6', {'days': 7}),
+    ('5 nights in Dubai, no wait make it 6', {'destination': 'Dubai', 'days': 7}),
+    ('4 days, sorry, 5 days', {'days': 5}),
+    ('5 days, actually make that 4', {'days': 4}),
+    ('2 adults, no wait make it 3', {'adults': 3}),
+    ('2 people, sorry 4 people', {'adults': 4}),
+    ('5 nights, no wait make it 7', {}),
+    ('2 adults, actually 4 star hotel', {'adults': 2, 'min_quality': 4.0}),
+    ('5 days and 4 nights', {'days': 5}),
+    # one typo in a place name is still that place
+    ('Dubaai', {'destination': 'Dubai'}),
+    ('dubia 5 days', {'destination': 'Dubai', 'days': 5}),
+    ('trip to Jaypur', {'destination': 'Jaipur'}),
+    ('Dubaai, no wait, Balli', {'destination': 'Bali'}),
+    ('indie music', {}),
+    ('from Dubaai', {}),
+])
+def test_hotel_page_reads_group_sizes_corrections_and_typos(text, patch):
+    assert hotel_page(text)['patch'] == patch
+
+
+@pytest.mark.parametrize('text, reply', [
+    ('family of five', 'heard 5). For a bigger group, try Full packages.'),
+    ('family of four', "I've counted all 4 as adults"),
+    ('family of 4 with kids', 'How many of the 4 are adults?'),
+    ('5 nights, no wait make it 7', '7 nights makes 8 days'),
+    ('Malaysia', 'Malaysia is not available in PRISM yet. Choose one of: Bali'),
+    ('I want to go to Vietnam', 'Vietnam is not available'),
+    ('Lisbon for 5 days', 'Lisbon is not available'),
+])
+def test_hotel_page_says_why_it_cannot_use_an_answer(text, reply):
+    assert reply in hotel_page(text)['concierge_reply']
+
+
+@pytest.mark.parametrize('text', ['not Malaysia', 'from Mumbai', 'Mumbai se'])
+def test_hotel_page_does_not_refuse_places_that_are_not_the_destination(text):
+    assert not any(i['code'] == 'UNSUPPORTED_LOCATION' for i in hotel_page(text)['issues'])
+
+
+@pytest.mark.parametrize('text, field, value', [
+    ('5 nights, no wait make it 7', 'nights', 7),
+    ('5 nights in Bali, no wait make it 7', 'nights', 7),
+    ('2 adults, no wait make it 3', 'adults', 3),
+    ('2 adults, actually 4 star hotel', 'adults', 2),
+    ('2 adults, make it 50,000', 'adults', 2),
+])
+def test_full_package_planner_uses_the_corrected_number(text, field, value):
+    replies, _ = chat(text)
+    assert replies[0]['patch'][field] == value

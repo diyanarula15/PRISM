@@ -531,6 +531,18 @@ def test_search_eligibility_compact_prices_and_empty_interest_xray(isolated):
         ]
 
 
+def test_dated_snapshot_cache_clock_invalidates_http_and_planner(isolated):
+    with TestClient(app) as client:
+        url = "/api/prism/discover?compact=true"
+        first = client.post(url, json={})
+        assert client.post(url, json={}).headers["x-prism-cache"] == "HIT"
+        with connect(immediate=True) as conn:
+            cat_repo._set_meta(conn, "reference_clock", "2027-04-07T12:00:00Z", cat_repo._now())
+        changed = client.post(url, json={})
+        assert changed.headers["x-prism-cache"] == "MISS"
+        assert changed.json()["solver_stats"]["input_fingerprint"] != first.json()["solver_stats"]["input_fingerprint"]
+
+
 def test_indexed_directory_relevance_filters_and_structural_invalidation(isolated, monkeypatch):
     from app.repositories import prism_intelligence as intel
 
@@ -543,12 +555,12 @@ def test_indexed_directory_relevance_filters_and_structural_invalidation(isolate
         hotel = page("téak ubdu")["items"][0]  # accent, out-of-order terms and a transposition
         cid = hotel["canonical_id"]
         assert "teak" in hotel["canonical_name"].lower()
+        assert page("teak", destination="Dubai")["total"] == 0
         with monkeypatch.context() as warm:
             warm.setattr(intel, "_search_fields", lambda *args: pytest.fail("rebuilt warm hotel index"))
             assert page("Orbit Sample", amenity="pool", ids_only=True)["items"].count({"canonical_id": cid}) == 1
             assert page("Pengosekan 24", ids_only=True)["items"][0] == {"canonical_id": cid}
             assert page("teak 124", ids_only=True)["total"] == 0
-            assert page("teak", destination="Dubai")["total"] == 0
             ordered = page("sample", ids_only=True)
             assert ordered["total"] >= 2
             assert page("sample", limit=1, offset=1, ids_only=True)["items"] == ordered["items"][1:2]

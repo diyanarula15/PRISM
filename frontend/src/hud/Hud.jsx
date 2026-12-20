@@ -37,7 +37,7 @@ export default function Hud({ preferences, packageModifier, navActions, mode = '
   if (mode === 'operator') {
     return (
       <div className="hud-operator-shell" data-mode="operator">
-        <NavBar actions={navActions} />
+        <NavBar actions={navActions} mode={mode} />
         <main className="hud-operator-main">
           <Slot name="HACKATHON_PREFERENCES_BUDGET_SLOT" className="slot--operator-header">
             {preferences}
@@ -58,7 +58,7 @@ export default function Hud({ preferences, packageModifier, navActions, mode = '
           Wave 3 B7: `/?demo=prism` opens directly in settled hero stage above the fold without a 200vh cabin scroll wall. */}
       <div className={isPrism ? 'scroll-track scroll-track--prism' : 'scroll-track'} {...(!isPrism ? { 'data-scroll-track': '' } : {})}>
         <main className="hud">
-          <NavBar actions={navActions} />
+          <NavBar actions={navActions} mode={mode} />
           <Hero mode={mode} />
           {!isPrism && <ScrollCue />}
 

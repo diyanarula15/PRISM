@@ -1,9 +1,11 @@
 /**
  * services/packageOptionsApi.js - multi-itinerary search (Phase 8B).
  *
- * POST /api/package-options takes the same body as POST /api/packages. When a holiday is found it
- * answers { status: 'OPTIONS', search_id, options: [...] } and saves nothing; any other outcome
- * (OVER_BUDGET, INFEASIBLE, SEARCH_INCOMPLETE, 422) is exactly what POST /api/packages answers.
+ * POST /api/package-options accepts the trip fields and optional per-search preferences.
+ * OPTIONS includes destination choices and applied filters under personalization. Invalid or
+ * unmatched preferences return 422 without replacing the previous search or saving a package.
+ * Successful searches return { status: 'OPTIONS', search_id, options: [...] } and save nothing.
+ * Ordinary searches retain the non-OPTIONS outcomes of POST /api/packages.
  * Choosing an option saves only that one as a normal PLANNED package.
  */
 

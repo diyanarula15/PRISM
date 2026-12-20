@@ -12,8 +12,10 @@ from itertools import count
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.db import connect
+from app.main import app
 from app.nlp.prism_parser import parse_prism_request
 from app.prism import planning
 from app.prism.generator.pipeline import run_seed_pipeline
@@ -201,6 +203,8 @@ def test_live_tbo_rate_prices_only_its_exact_stay_and_newest_search_wins(tmp_pat
     assert tbo_v1["available"] is True
     assert tbo_v1["quote_source"] == "live" and tbo_v1["price_basis"] == "dated_quote"
     assert tbo_v1["stay_total_per_room"] == stay_total
+    solo = repo.load_persisted_snapshot(destination="Dubai", start_date="2027-04-12", days=3, adults=1)
+    assert next(h for h in solo["hotels"] if h["id"] == tbo_v1["id"])["available"] is False
     # A second search with the same stay must not reload rates or spend another supplier call.
     with monkeypatch.context() as local:
         local.setattr(repo, "_load_hotel_quotes", lambda *a: pytest.fail("dated cache miss"))
@@ -270,7 +274,14 @@ def test_replayed_tbo_search_is_bound_to_its_cached_stay_offline(tmp_path, monke
     assert {r["quoted_at"] for r in rows} == {recorded_at}
     assert {r["source_type"] for r in rows} == {"live"}
     hotels = _snapshot_hotels("2027-04-20", 3)
-    assert next(h for h in hotels.values() if h.get("supplier_property_id") == TBO_HOTEL)["available"] is True
+    hotel = next(h for h in hotels.values() if h.get("supplier_property_id") == TBO_HOTEL)
+    assert hotel["available"] is True
+    with TestClient(app) as client:
+        result = client.get("/api/prism/catalogue/hotels", params={
+            "destination": "Dubai", "q": hotel["name"], "ids_only": True,
+        })
+        assert result.status_code == 200
+        assert {"canonical_id": hotel["canonical_id"]} in result.json()["items"]
 
 
 def test_parser_resolves_year_less_dates_inside_the_planning_window():

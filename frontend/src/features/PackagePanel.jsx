@@ -439,7 +439,12 @@ function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
         <Route pkg={pkg} />
         <div className="pkg__header-actions">
           <BackToOptions />
-          {pkg.status === 'PLANNED' && <button type="button" className="btn" onClick={() => setAtlasOpen(true)}>Explore &amp; Change Cities</button>}
+          {pkg.status === 'PLANNED' && <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setAtlasOpen(true)}>
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+              <path d="M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15" />
+            </svg>
+            Explore &amp; Change Cities
+          </button>}
           <NewSearch />
         </div>
       </header>

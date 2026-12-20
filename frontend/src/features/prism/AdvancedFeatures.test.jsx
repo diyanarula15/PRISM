@@ -369,6 +369,63 @@ describe('PRISM Features #24 (ML Ranking), #25 (Consent Learning), #26 (Connecti
     expect(screen.queryByText('Unmapped Hidden Waterfall')).toBeNull();
   });
 
+  it('requests TBO directories explicitly and carries the selected city into hotel search', async () => {
+    const syncs = [];
+    const connector = {
+      connector_id: 'tbo-staging-api', mode: 'tbo_staging',
+      quota: { calls_limit: 100, calls_used: 0, replay_cache_compressed_bytes: 0 },
+    };
+    request.mockImplementation(async (path, options) => {
+      if (path === '/api/prism/connectors') return { connectors: [connector] };
+      if (path.endsWith('/sync')) {
+        const { mode, endpoint } = options.body;
+        syncs.push(options.body);
+        const live = mode === 'live_refresh';
+        return {
+          connector_id: connector.connector_id, endpoint, status: 'ok',
+          cache_hit: !live, source: live ? 'live_tbo_staging' : 'replay_cache',
+          live_api_calls_used: live ? 1 : 0,
+          cities: endpoint === 'city_list' ? [{ code: '115936', name: 'Dubai' }] : undefined,
+        };
+      }
+      return { items: [] };
+    });
+    const user = userEvent.setup();
+    render(<SupplierConnectivityPanel />);
+    const endpoint = await screen.findByLabelText('TBO Staging endpoint');
+    const mode = screen.getByLabelText('TBO Staging sync mode');
+    const run = () => screen.getByRole('button', { name: /Run TBO/ });
+    await user.selectOptions(endpoint, 'hotel_static');
+    await user.click(run());
+    await user.selectOptions(mode, 'cache_first');
+    expect(run().disabled).toBe(true);
+    await user.selectOptions(endpoint, 'city_list');
+    await user.type(screen.getByLabelText('Country code'), 'ae');
+    await user.click(run());
+    expect(await screen.findByText(/Cache hit/)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText('Choose a city'), '115936');
+    await user.selectOptions(endpoint, 'hotel_static');
+    expect(screen.getByLabelText('City code').value).toBe('115936');
+    await user.click(run());
+    await user.selectOptions(mode, 'live_refresh');
+    await user.click(run());
+    expect(await screen.findByText(/Live response/)).toBeTruthy();
+    await user.selectOptions(endpoint, 'hotel_search');
+    expect(screen.getByLabelText('City code').value).toBe('115936');
+    await user.selectOptions(endpoint, 'city_list');
+    await user.clear(screen.getByLabelText('Country code'));
+    expect(screen.queryByLabelText('Choose a city')).toBeNull();
+    await user.selectOptions(endpoint, 'hotel_static');
+    expect(screen.getByLabelText('City code').value).toBe('');
+    const params = { CityCode: '115936', IsDetailedResponse: 'true' };
+    expect(syncs).toEqual([
+      { mode: 'replay_only', endpoint: 'hotel_static' },
+      { mode: 'cache_first', endpoint: 'city_list', search_params: { CountryCode: 'AE' } },
+      { mode: 'cache_first', endpoint: 'hotel_static', search_params: params },
+      { mode: 'live_refresh', endpoint: 'hotel_static', search_params: params },
+    ]);
+  });
+
   it('renders TBO Staging Quota Meter, SQLite Replay Cache, 70-Supplier Stress Sync & Dead-Letter Quarantine triage', async () => {
     const tboConnectors = {
       connectivity_version: 'prism-connectivity-v2',

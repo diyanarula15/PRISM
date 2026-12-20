@@ -12,6 +12,7 @@ repositories.packages. No planning, pricing or travel-rule logic lives here.
   POST /api/packages/{id}/preview-change  200 (valid or not, never saved) | 404 | 409 | 422
   POST /api/packages/{id}/apply-change    200 saved | 404 | 409 | 422
   POST /api/packages/{id}/delay-scenarios 200 four simulated arrival delays (read-only) | 404 | 409 | 422
+  POST /api/packages/{id}/flight-options 200 optional one-way fare comparison | 404 | 409 | 422
        preview-change / apply-change also take {"kind": "ARRIVAL_DELAY", "delay_minutes": 60|120|180|240,
        "base_version": n}: preview is read-only (also on a BOOKED package); apply saves only the real
        schedule repairs of a REPAIRED scenario, never the hypothetical delay.
@@ -21,11 +22,11 @@ import json
 import logging
 import re
 from dataclasses import asdict
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.catalog.load import load_catalog
 from app.engine.build import FOUND, MINIMUM_COST, OVER_BUDGET, WITHIN_BUDGET, build_package
@@ -36,7 +37,7 @@ from app.models import ARRIVAL_DELAY, TripRequest
 from app.repositories import packages as repo
 from app.rules.common import INITIAL
 from app.rules.request import check_request
-from app.services import delay_rescue
+from app.services import delay_rescue, prism_air, prism_auto_inventory
 from app.services.explanations import explain
 from app.services import modifications as mods
 from app.services.alternatives import OptionsRequestError
@@ -441,6 +442,29 @@ def _delay_preview(package_id: str, body):
     if (error := _catalog_conflict(stored, catalog)) is not None:
         return error
     return delay_rescue.preview(stored, command, catalog)
+
+
+class FlightComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    direction: Literal["arrival", "return"]
+    base_version: int
+
+
+@router.post("/packages/{package_id}/flight-options")
+def flight_options(package_id: str, body: FlightComparisonRequest, request: Request):
+    """Compare only the stored leg. The supplier receives no traveller or package identifiers."""
+    stored, error = _load(package_id)
+    if error is not None:
+        return error
+    if body.base_version != stored.version:
+        return _conflict(PREVIEW_STALE, stored.version)
+    if not prism_auto_inventory.search_allowed(request.client.host if request.client else None, request.headers):
+        return {"source": "offline", "checked_at": None, "options": []}
+    pkg = stored.package
+    leg = pkg.arrival_flight if body.direction == "arrival" else pkg.return_flight
+    return prism_air.search_air(
+        leg.from_airport, leg.to_airport, leg.departure.date(), pkg.adults, pkg.child_ages,
+    )
 
 
 @router.post("/packages/{package_id}/delay-scenarios")

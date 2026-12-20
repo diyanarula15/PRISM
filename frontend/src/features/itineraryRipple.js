@@ -16,19 +16,16 @@ const signature = ({ date, event }) => JSON.stringify([
 ]);
 
 /**
- * @param {object | null} before  the package on screen before the change, or null for a brand-new itinerary
- * @param {object} after          the saved package
+ * @param {object | null | undefined} before  the package on screen before the edit
+ * @param {object | null | undefined} after   the saved version of the same package
  * @param {string | null} [focusItemId]  the item the traveler changed, when known
- * @returns {{ origin: { itemId?: string, date?: string } | null, steps: Record<string, number>,
+ * @returns {{ origin: { itemId?: string, date?: string }, steps: Record<string, number>,
  *             removedDates: string[], totalDelta: number | null } | null}  null when nothing visible changed
  */
 export function itineraryChanges(before, after, focusItemId = null) {
+  if (!before || !after || before.id !== after.id) return null;
   const now = rows(after);
   if (!now.length) return null;
-  if (!before) {
-    const steps = Object.fromEntries(now.map((row, index) => [row.key, Math.min(index, MAX_STEP)]));
-    return { origin: null, steps, removedDates: [], totalDelta: null };
-  }
 
   const old = new Map(rows(before).map((row) => [row.key, row]));
   const changed = now

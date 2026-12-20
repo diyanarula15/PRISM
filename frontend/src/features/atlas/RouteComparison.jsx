@@ -106,7 +106,7 @@ function TextList({ items }) {
 }
 
 /** Displays the server's proposed package and change disclosures without estimating missing data. */
-export default function RouteComparison({ preview, currentPackage }) {
+export default function RouteComparison({ preview, currentPackage, onEdit, children }) {
   if (!preview) return null;
   const proposed = preview.proposed_package;
   const changed = preview.changed_items ?? [];
@@ -120,7 +120,8 @@ export default function RouteComparison({ preview, currentPackage }) {
   const cityChanges = preview.city_changes;
 
   return (
-    <section className="atlas-comparison" aria-label="Route proposal" data-valid={String(Boolean(preview.valid))}>
+    <section className="atlas-comparison" aria-label="Route proposal" tabIndex={-1} data-valid={String(Boolean(preview.valid))}>
+      {onEdit && <button type="button" className="atlas-back-edit" onClick={onEdit}>↑ Back to route editor</button>}
       <header className="atlas-comparison__header">
         <div>
           <p className="eyebrow">Route proposal</p>
@@ -137,6 +138,7 @@ export default function RouteComparison({ preview, currentPackage }) {
         {preview.over_budget_inr != null && preview.over_budget_inr > 0 && <div><dt>Over budget</dt><dd>{money(preview.over_budget_inr)}</dd></div>}
         {!hasTotals && <div className="atlas-comparison__unknown" role="status">A complete price is not available for this proposal.</div>}
       </dl>
+      {children}
 
       <div className="atlas-comparison__routes">
         <p><span>Current route</span><strong>{routeText(currentPackage)}</strong></p>

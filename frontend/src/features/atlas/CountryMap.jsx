@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import countries from './data/countries.json';
 import { cityAnchors } from './data/cityAnchors';
-import { createProjection, geometryPath, permittedRouteSegments, projectIntoView } from './geography';
+import { cityView, createProjection, geometryPath, permittedRouteSegments, placePins, projectIntoView } from './geography';
 import './CountryMap.css';
 
 const VIEW_WIDTH = 1000;
 const VIEW_HEIGHT = 620;
+const OVERVIEW = { zoom: 1, center: [VIEW_WIDTH / 2, VIEW_HEIGHT / 2] };
 const COUNTRY_IDS = { JP: '392', AE: '784', TH: '764', SG: '702', MY: '458', ID: '360', VN: '704' };
 
 function connectorPath(from, to) {
@@ -43,6 +44,9 @@ export default function CountryMap({
     return [city.city_id, anchor && projection ? projection(anchor.coordinates) : null];
   })), [cities, anchorMap, projection]);
   const draftOrder = new Map(draftRoute.map(({ city_id }, index) => [city_id, index + 1]));
+  const cityById = new Map(cities.map((city) => [city.city_id, city]));
+  const orderedCities = [...draftOrder.keys()].map((id) => cityById.get(id)).filter(Boolean)
+    .concat(cities.filter((city) => !draftOrder.has(city.city_id)));
   const draftChanges = new Map(draftRoute.map((stop, index) => {
     const previousIndex = currentRoute.findIndex((currentStop) => currentStop.city_id === stop.city_id);
     if (previousIndex < 0) return [stop.city_id, 'added'];
@@ -50,14 +54,17 @@ export default function CountryMap({
     const nightsChanged = stop.nights != null && previous.nights != null && stop.nights !== previous.nights;
     return [stop.city_id, previousIndex !== index || nightsChanged ? 'changed' : 'persisted'];
   }));
-  const currentSegments = permittedRouteSegments(currentRoute, connections);
   const draftSegments = permittedRouteSegments(draftRoute, connections);
-  const [view, setView] = useState({ zoom: 1, center: [VIEW_WIDTH / 2, VIEW_HEIGHT / 2] });
+  // Draw common legs only once. Dashed lines show just the legs the draft would replace.
+  const currentSegments = permittedRouteSegments(currentRoute, connections).filter((leg) =>
+    !draftSegments.some((draft) => draft.from_city === leg.from_city && draft.to_city === leg.to_city));
+  const [view, setView] = useState(OVERVIEW);
   const { zoom, center } = view;
   const viewRef = useRef(view);
   const dragRef = useRef(null);
   const pointers = useRef(new Map());
   const wheelRef = useRef(null);
+  const animation = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [viewScale, setViewScale] = useState(1);
   const svgRef = useRef(null);
@@ -83,7 +90,46 @@ export default function CountryMap({
   const zoomFocus = cityPoints.get(focusedCity) || routeCenter;
   const mapTransform = `translate(${VIEW_WIDTH / 2} ${VIEW_HEIGHT / 2}) scale(${zoom}) translate(${-center[0]} ${-center[1]})`;
   const mapPoint = (point) => projectIntoView(point, center, zoom, VIEW_WIDTH, VIEW_HEIGHT);
-  const updateView = (next) => { viewRef.current = next; setView(next); };
+  const scale = Math.max(viewScale, 0.1);
+  const plotted = [...cityPoints].filter(([, point]) => point);
+  const projected = new Map(plotted.map(([id, point]) => [id, mapPoint(point)]));
+  const pins = placePins(projected, scale);
+  const overview = zoom === 1 && center[0] === 500 && center[1] === 310;
+  const stopAnimation = () => {
+    if (animation.current != null) cancelAnimationFrame(animation.current);
+    animation.current = null;
+  };
+  useEffect(() => stopAnimation, []);
+  const updateView = (next) => { stopAnimation(); viewRef.current = next; setView(next); };
+  const flyTo = (target) => {
+    stopAnimation();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      updateView(target);
+      return;
+    }
+    const start = viewRef.current;
+    const began = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, now - began) / 480);
+      if (t === 1) { updateView(target); return; }
+      const eased = t * t * (3 - 2 * t);
+      const nextZoom = start.zoom * (target.zoom / start.zoom) ** eased;
+      // Interpolate the visible width so the destination moves monotonically towards the centre.
+      const weight = start.zoom === target.zoom ? eased
+        : (1 / nextZoom - 1 / start.zoom) / (1 / target.zoom - 1 / start.zoom);
+      const next = { zoom: nextZoom, center: start.center.map((v, i) => v + weight * (target.center[i] - v)) };
+      viewRef.current = next;
+      setView(next);
+      animation.current = requestAnimationFrame(tick);
+    };
+    animation.current = requestAnimationFrame(tick);
+  };
+  const frameCities = () => flyTo(cityView(plotted.map(([, point]) => point)));
+  const chooseCity = (id) => {
+    const point = projected.get(id);
+    if (point && (point[0] < 70 || point[0] > 930 || point[1] < 100 || point[1] > 560)) frameCities();
+    onSelectCity?.(id);
+  };
   const zoomAt = (nextZoom, anchor, start = viewRef.current) => {
     const z = Math.max(1, Math.min(24, nextZoom));
     // Keep the geographic point under the cursor stationary while changing magnification.
@@ -107,17 +153,17 @@ export default function CountryMap({
     // receives the click; painted pins and labels still select the city the traveler can see.
     if (event.target.classList?.contains('atlas-marker__target')) {
       const [px, py] = screenPoint(event);
-      const markerScale = 30 / (43 * Math.max(viewScale, 0.1));
+      const markerScale = 30 / (43 * scale);
       let nearest = Infinity;
       for (const city of cities) {
-        const source = cityPoints.get(city.city_id);
-        if (!source) continue;
-        const [x, y] = mapPoint(source);
+        const pin = pins.get(city.city_id);
+        if (!pin) continue;
+        const [x, y] = pin;
         const distance = Math.hypot(px - x, py - (y - 22 * markerScale));
         if (distance < nearest) { nearest = distance; cityId = city.city_id; }
       }
     }
-    onSelectCity?.(cityId);
+    chooseCity(cityId);
   };
   wheelRef.current = (event) => {
     event.preventDefault();
@@ -131,17 +177,18 @@ export default function CountryMap({
     svg.addEventListener('wheel', wheel, { passive: false });
     return () => svg.removeEventListener('wheel', wheel);
   }, [country]);
-  const resetView = () => updateView({ zoom: 1, center: [500, 310] });
+  const resetView = () => updateView(OVERVIEW);
   const pointerDown = (event) => {
     if (event.target.closest?.('.atlas-marker') || (event.pointerType !== 'touch' && event.button !== 0)) return;
     event.preventDefault();
+    stopAnimation();
     svgRef.current?.focus();
     pointers.current.set(event.pointerId, screenPoint(event));
     svgRef.current?.setPointerCapture?.(event.pointerId);
     const positions = [...pointers.current.values()];
     dragRef.current = positions.length === 2
       ? { mode: 'pinch', start: viewRef.current, distance: Math.hypot(positions[0][0] - positions[1][0], positions[0][1] - positions[1][1]), anchor: [(positions[0][0] + positions[1][0]) / 2, (positions[0][1] + positions[1][1]) / 2] }
-      : { mode: event.shiftKey ? 'pan' : 'zoom', start: viewRef.current, anchor: positions[0], clientY: event.clientY };
+      : { mode: event.shiftKey || event.pointerType === 'touch' ? 'pan' : 'zoom', start: viewRef.current, anchor: positions[0], clientY: event.clientY };
     setDragging(true);
   };
   const pointerMove = (event) => {
@@ -150,7 +197,10 @@ export default function CountryMap({
     const drag = dragRef.current;
     if (drag.mode === 'pinch' && pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
-      zoomAt(drag.start.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.max(drag.distance, 1), drag.anchor, drag.start);
+      const nextZoom = Math.min(24, Math.max(1, drag.start.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.max(drag.distance, 1)));
+      const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      updateView({ zoom: nextZoom, center: drag.start.center.map((v, i) =>
+        v + (drag.anchor[i] - OVERVIEW.center[i]) / drag.start.zoom - (middle[i] - OVERVIEW.center[i]) / nextZoom) });
     } else if (drag.mode === 'pan') {
       const point = screenPoint(event);
       updateView({ zoom: drag.start.zoom, center: [drag.start.center[0] - (point[0] - drag.anchor[0]) / drag.start.zoom, drag.start.center[1] - (point[1] - drag.anchor[1]) / drag.start.zoom] });
@@ -159,8 +209,12 @@ export default function CountryMap({
     }
   };
   const pointerEnd = (event) => {
-    pointers.current.delete(event.pointerId);
+    if (!pointers.current.delete(event.pointerId)) return;
     if (svgRef.current?.hasPointerCapture?.(event.pointerId)) svgRef.current.releasePointerCapture(event.pointerId);
+    if (pointers.current.size === 1) {
+      dragRef.current = { mode: 'pan', start: viewRef.current, anchor: [...pointers.current.values()][0] };
+      return;
+    }
     dragRef.current = null; setDragging(false);
   };
   const keyDown = (event) => {
@@ -182,10 +236,12 @@ export default function CountryMap({
     if (!from || !to) return null;
     return (
       <path
-        key={`${type}-${from_city}-${to_city}-${index}`}
+        key={`${type}-${from_city}-${to_city}`}
         className={`atlas-route atlas-route--${type}`}
         d={connectorPath(from, to)}
-        markerEnd={`url(#${markerId})`}
+        pathLength={type === 'draft' ? 1 : undefined}
+        style={type === 'draft' ? { '--leg-delay': `${index * 160}ms`, strokeWidth: 2.4 / (zoom * scale) } : undefined}
+        markerEnd={type === 'draft' ? `url(#${markerId})` : undefined}
         aria-label={`${type === 'draft' ? 'Draft' : 'Current'} route: ${from_city} to ${to_city}`}
       />
     );
@@ -205,7 +261,7 @@ export default function CountryMap({
             onPointerDown={pointerDown} onPointerMove={pointerMove}
             onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}
             onKeyDown={keyDown}
-            onDoubleClick={(event) => { if (!event.target.closest?.('.atlas-marker')) resetView(); }}
+            onDoubleClick={(event) => { if (!event.target.closest?.('.atlas-marker')) flyTo(OVERVIEW); }}
             aria-label={`${countryName || country.properties?.name} outline and city markers`}
           >
             <defs>
@@ -225,22 +281,19 @@ export default function CountryMap({
                 (Number(draftOrder.has(a.city_id)) + Number(a.city_id === focusedCity) * 2)
                 - (Number(draftOrder.has(b.city_id)) + Number(b.city_id === focusedCity) * 2)
               ).map((city) => {
-              const cityIndex = cities.indexOf(city);
-              const sourcePoint = cityPoints.get(city.city_id);
+              const sourcePoint = projected.get(city.city_id);
               if (!sourcePoint) return null;
-              const [x, y] = mapPoint(sourcePoint);
-              const markerScale = 30 / (43 * Math.max(viewScale, 0.1));
+              const [x, y] = pins.get(city.city_id);
+              const markerScale = 30 / (43 * scale);
               const draftNumber = draftOrder.get(city.city_id);
               const selected = draftNumber != null;
               const draftChange = draftChanges.get(city.city_id);
               const isFocused = focusedCity === city.city_id;
               const anchor = anchorMap[city.name];
-              const hasNearbyLabel = cities.some((otherCity) => {
-                if (otherCity.city_id === city.city_id) return false;
-                const otherPoint = cityPoints.get(otherCity.city_id);
-                return otherPoint && Math.hypot(otherPoint[0] - sourcePoint[0], otherPoint[1] - sourcePoint[1]) < 70;
-              });
-              const labelSide = !hasNearbyLabel ? 'default' : cityIndex % 2 === 1 ? 'above' : 'below';
+              // Face labels away from the route, unless the map edge leaves too little room.
+              const labelWidth = (city.name.length * 7 + 24) / scale;
+              const left = x > VIEW_WIDTH - labelWidth || (x >= labelWidth && x < VIEW_WIDTH / 2);
+              const anchorY = (sourcePoint[1] - y) / markerScale;
               return (
                 <g
                   key={city.city_id}
@@ -254,18 +307,21 @@ export default function CountryMap({
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault();
-                      onSelectCity?.(city.city_id);
+                      chooseCity(city.city_id);
                     }
                   }}
                 >
+                  {Math.abs(anchorY) > 1 && <g className="atlas-marker__leader">
+                    <path d={`M0 0 V${anchorY}`} />
+                    <circle cy={anchorY} r="3" />
+                  </g>}
                   <circle className="atlas-marker__target" cx="0" cy="-22" r="1" stroke="transparent" strokeWidth="44" vectorEffect="non-scaling-stroke" pointerEvents="stroke" />
                   <g className="atlas-marker__symbol">
                   <path className="atlas-marker__pin" d={pinPath()} />
                   {!selected && <circle className="atlas-marker__dot" cx="0" cy="-27" r="3.1" />}
                   {selected && <text className="atlas-marker__number" x="0" y="-23">{draftNumber}</text>}
                   </g>
-                  {labelSide !== 'default' && <path className="atlas-marker__leader" d={labelSide === 'above' ? 'M8 -22 L18 -43' : 'M8 -19 L18 12'} />}
-                  <text className="atlas-marker__label" x="21" y={labelSide === 'above' ? '-43' : labelSide === 'below' ? '12' : '-25'}>{city.name}</text>
+                  <text className="atlas-marker__label" x={left ? -23 : 23} textAnchor={left ? 'end' : 'start'} y="-25">{city.name}</text>
                   <title>{anchor?.label || city.name}</title>
                 </g>
               );
@@ -278,9 +334,18 @@ export default function CountryMap({
 
       </div>
 
-      <p className="country-map__gestures" id="atlas-map-gestures">Drag up to zoom in · Down to zoom out · Shift-drag to move<br />Scroll or pinch to zoom · Double-click to reset<span className="atlas-sr-only">. Keyboard: plus and minus zoom, arrow keys move, zero resets.</span></p>
+      <div className="country-map__tools">
+        <p className="country-map__gestures" id="atlas-map-gestures">
+          <span className="atlas-mouse-hint">Scroll or drag vertically to zoom · Shift-drag to pan</span>
+          <span className="atlas-touch-hint">Pinch to zoom · Drag to pan</span>
+          <span className="atlas-sr-only">. Keyboard: plus and minus zoom, arrow keys move, zero resets.</span>
+        </p>
+        {plotted.length > 0 && <button type="button" onClick={overview ? frameCities : () => flyTo(OVERVIEW)}>
+          {overview ? 'Frame cities' : 'Full map'}
+        </button>}
+      </div>
       <div className="country-map__city-list" role="group" aria-label="Choose a city">
-        {cities.map((city) => {
+        {orderedCities.map((city) => {
           const anchor = anchorMap[city.name];
           return (
             <button
@@ -288,8 +353,9 @@ export default function CountryMap({
               type="button"
               className={`country-map__city${focusedCity === city.city_id ? ' is-focused' : ''}`}
               aria-pressed={focusedCity === city.city_id}
-              onClick={() => onSelectCity?.(city.city_id)}
+              onClick={() => chooseCity(city.city_id)}
             >
+              {draftOrder.has(city.city_id) && <span className="atlas-city-number" aria-hidden="true">{draftOrder.get(city.city_id)}</span>}
               {city.name}
               {!anchor && <span className="country-map__no-point">map point unavailable</span>}
               {anchor?.approximate && <span className="country-map__approximate">destination anchor</span>}

@@ -1,0 +1,26 @@
+.flight-comparison {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--ink-hair);
+}
+
+.flight-comparison h4,
+.flight-comparison p {
+  margin: 0;
+}
+
+.flight-comparison__options {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flight-comparison__options li {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--box-border);
+  border-radius: var(--radius-box);
+  font-size: var(--step--1);
+}

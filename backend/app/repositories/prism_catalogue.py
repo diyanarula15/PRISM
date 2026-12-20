@@ -57,6 +57,7 @@ from app.repositories.prism_relational_sync import (
     ensure_exchange_rates,
     sync_experience_group_relational,
     sync_hotel_group_relational,
+    sync_hotel_rates,
     sync_normalized_itinerary_rows,
 )
 
@@ -99,7 +100,7 @@ class PreparedOffer:
     offer_id: str
     supplier: str
     supplier_entity_id: str
-    raw_payload: dict
+    raw_json: str
     raw_hash: str
     normalized: dict
     normalized_index: dict
@@ -465,7 +466,8 @@ def _collect_neighborhood(
             (kind, *id_list),
         ).fetchall()
         for row in rows:
-            neighborhood_offers[row["offer_id"]] = json.loads(row["normalized_json"])
+            oid = row["offer_id"]
+            neighborhood_offers[oid] = changed_active.get(oid) or json.loads(row["normalized_json"])
             cid = row["canonical_id"]
             if cid and not cid.startswith("pending:"):
                 previous_canonical[row["offer_id"]] = cid
@@ -720,6 +722,7 @@ def _recluster_hotels_impl(
     surviving_room_groups: set[str] = set()
 
     changed_or_affected_cids = deactivated_old_canonicals | changed_old_canonicals
+    changed_offer_ids = set(changed_active)
     for cid, group in final_groups:
         surviving_canonicals.add(cid)
         group_touched = (
@@ -867,6 +870,7 @@ def _recluster_hotels_impl(
             data_mode=data_mode,
             dataset_profile=dataset_profile,
             now=now,
+            changed_offer_ids=changed_offer_ids,
         )
 
     # Record ambiguous / conflicting non-merged hotel pairs in this blocking neighborhood for operator review.
@@ -1895,6 +1899,7 @@ def persist_ingestion_batch(
         unchanged_count = 0
 
         changed_hotels: dict[str, dict] = {}
+        refreshed_rates: dict[str, dict] = {}
         changed_experiences: dict[str, dict] = {}
         changed_hotel_old_canonicals: set[str] = set()
         changed_exp_old_canonicals: set[str] = set()
@@ -1928,11 +1933,16 @@ def persist_ingestion_batch(
                         deactivated_exp_canonicals.add(row["canonical_id"])
                     mutated = True
 
+        # prepare_batch has already consolidated IDs. Probe the primary key in one
+        # query without fetching large normalized payloads for unchanged offers.
+        existing_offers = {row["offer_id"]: row for row in conn.execute(
+            """SELECT offer_id, active, kind, payload_hash, identity_hash, commercial_hash,
+                      current_version, canonical_id, destination, currency, total_price
+               FROM prism_offers WHERE offer_id IN (SELECT value FROM json_each(?))""",
+            (canonical_json(sorted(incoming_ids)),),
+        )}
         for item in prepared:
-            existing = conn.execute(
-                "SELECT * FROM prism_offers WHERE offer_id = ?",
-                (item.offer_id,),
-            ).fetchone()
+            existing = existing_offers.get(item.offer_id)
 
             # Check raw record dedupe (only insert new raw record version if raw_hash changed).
             latest_raw = conn.execute(
@@ -1956,10 +1966,16 @@ def persist_ingestion_batch(
                         item.supplier_entity_id,
                         item.raw_hash,
                         next_raw_ver,
-                        canonical_json(item.raw_payload),
+                        item.raw_json,
                         now,
                     ),
                 )
+
+            # Preserve raw provenance above even when normalized fields are identical.
+            if (existing is not None and existing["active"] == 1
+                    and existing["kind"] == item.kind and existing["payload_hash"] == item.payload_hash):
+                unchanged_count += 1
+                continue
 
             compact_offer = _strip_relational_fields(item.normalized)
             norm_json = canonical_json(compact_offer)
@@ -2039,13 +2055,6 @@ def persist_ingestion_batch(
                 touched_destinations.add(dest_name)
                 inserted_count += 1
                 mutated = True
-            elif (
-                existing["active"] == 1
-                and existing["kind"] == item.kind
-                and existing["payload_hash"] == item.payload_hash
-            ):
-                # Tier 0 fast path: exact same normalized offer already active -> zero mutation!
-                unchanged_count += 1
             else:
                 # Tier 1 or Tier 2 update -> increment version and preserve quote history.
                 next_ver = existing["current_version"] + 1
@@ -2136,6 +2145,14 @@ def persist_ingestion_batch(
                     {"version": next_ver, "total_price": offer.get("total_price"), "summary": summary},
                     now,
                 )
+                if adapter_name == "tbo_staging" and item.kind == "hotel" and offer.get("dated_quotes"):
+                    # A supplier can return a revised fare with the same booking code.
+                    # Version the relational quotes without changing the source hash.
+                    offer = {**offer, "dated_quotes": [
+                        {**q, "quote_version": next_ver} for q in offer["dated_quotes"]
+                    ]}
+                    if not identity_changed:
+                        refreshed_rates[item.offer_id] = offer
                 if identity_changed:
                     _refresh_blocking_keys(conn, item.offer_id, item.kind, offer)
                     if item.kind == "hotel":
@@ -2231,10 +2248,23 @@ def persist_ingestion_batch(
                 )
             # Invariant guard: zero active offers may remain unlinked in synchronous mode.
             orphan = conn.execute(
-                "SELECT offer_id FROM prism_offers WHERE active = 1 AND canonical_id LIKE 'pending:%' LIMIT 1"
+                """SELECT offer_id FROM prism_offers
+                   WHERE kind IN ('hotel','experience') AND canonical_id GLOB 'pending:*' AND active = 1 LIMIT 1"""
             ).fetchone()
             if orphan is not None:
                 raise sqlite3.IntegrityError(f"Unlinked offer left in batch: {orphan['offer_id']}")
+
+        if refreshed_rates:
+            # A commercial-only refresh must update nightly prices even though it
+            # correctly bypassed entity matching. Reuse the current supplier link.
+            mapped = conn.execute(
+                """SELECT o.offer_id, rp.supplier_room_mapping_id, d.timezone
+                   FROM prism_offers o JOIN prism_hotel_rate_plans rp ON rp.rate_plan_id = o.rate_plan_id
+                   JOIN prism_destinations d ON d.destination_id = o.destination_id
+                   WHERE o.offer_id IN (SELECT value FROM json_each(?))""",
+                (canonical_json(list(refreshed_rates)),),
+            )
+            sync_hotel_rates(conn, [(refreshed_rates[oid], mapping, tz) for oid, mapping, tz in mapped], now)
 
         if not enqueued_job_ids:
             if fixture_meta is not None:
@@ -2367,6 +2397,20 @@ _QUOTE_CALENDAR_CACHE: dict[str, tuple[tuple, dict]] = {}
 def _today() -> str:
     """Real calendar date (UTC); the lower bound of plannable dates. Separate from the sample `reference_clock`."""
     return datetime.now(timezone.utc).date().isoformat()
+
+
+def _dated_revision(conn, destination_revision: str, reference_time: str | None = None) -> tuple[str, str]:
+    """Share the pricing clock and UTC planning day across HTTP, planner and dated inventory caches."""
+    clock = _get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z"
+    ref_ts = reference_time or clock
+    return canonical_json([destination_revision, clock, ref_ts, _today()]), ref_ts
+
+
+def dated_revision_token(destination: str | None) -> str:
+    ensure_schema()
+    with connect() as conn:
+        conn.execute("BEGIN")
+        return _dated_revision(conn, destination_revision_token(destination, conn))[0]
 
 
 def _quote_watermarks(conn: sqlite3.Connection) -> tuple[int, int]:
@@ -2761,13 +2805,11 @@ def _apply_dated_quotes(
     ) as span:
         # Quote expiry uses the explicit or catalogue reference clock. The UTC day separately
         # controls the plannable window. Neither may cross a freshness boundary on a hit.
-        clock = _get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z"
-        ref_ts = reference_time or clock
+        revision, ref_ts = _dated_revision(conn, base_snapshot["destination_revision"], reference_time)
         key = None
         if snapshot_key is not None and _DATED_SNAPSHOT_CACHE_MAX:
             key = (
-                *snapshot_key, base_snapshot["destination_revision"], start_date, days, adults,
-                ref_ts, clock, _today(), *_quote_watermarks(conn),
+                *snapshot_key, revision, start_date, days, adults, *_quote_watermarks(conn),
             )
             with _CACHE_LOCK:
                 encoded = _DATED_SNAPSHOT_CACHE.get(key)
@@ -2785,6 +2827,7 @@ def _apply_dated_quotes(
             adults=adults,
             reference_time=ref_ts,
         )
+        result["dated_revision"] = revision
         if key is None:
             return result
 
@@ -2804,17 +2847,21 @@ def _apply_dated_quotes(
 
 
 def _load_hotel_quotes(
-    c: sqlite3.Connection, rp_ids: list[str], lookup_dates: list[str]
+    c: sqlite3.Connection, rp_ids: list[str], lookup_dates: list[str], adults: int
 ) -> tuple[dict[str, dict[str, sqlite3.Row]], set[str]]:
-    """Current quotes for `lookup_dates` keyed rate plan -> date, plus every rate plan that has ANY dated quote."""
+    """Live searches price one party. Filter it before grouping by plan and day.
+
+    Keep plans with mismatched parties in dated_rps so they cannot fall back to undated prices.
+    """
     q_rows = c.execute(
         """SELECT rate_plan_id, stay_date, pricing_unit, base_amount, mandatory_taxes,
                   mandatory_fees, discount_amount, total_payable_amount, currency,
                   available_inventory, availability_status, quoted_at, expires_at, source_type
            FROM prism_hotel_rate_quotes_current
            WHERE rate_plan_id IN (SELECT value FROM json_each(?))
-             AND stay_date IN (SELECT value FROM json_each(?))""",
-        (json.dumps(rp_ids), json.dumps(lookup_dates)),
+             AND stay_date IN (SELECT value FROM json_each(?))
+             AND (source_type <> 'live' OR guest_occupancy = ?)""",
+        (json.dumps(rp_ids), json.dumps(lookup_dates), adults),
     ).fetchall()
     quotes_by_rp: dict[str, dict[str, sqlite3.Row]] = defaultdict(dict)
     for q in q_rows:
@@ -2909,9 +2956,9 @@ def _apply_dated_quotes_impl(
             lookup_dates = sorted(set(stay_dates) | set(stay_tpl.values()))
             if _ensure_current_hotel_quotes_synced(conn):
                 with connect() as fresh_conn:
-                    quotes_by_rp, dated_rps = _load_hotel_quotes(fresh_conn, rp_ids, lookup_dates)
+                    quotes_by_rp, dated_rps = _load_hotel_quotes(fresh_conn, rp_ids, lookup_dates, adults)
             else:
-                quotes_by_rp, dated_rps = _load_hotel_quotes(conn, rp_ids, lookup_dates)
+                quotes_by_rp, dated_rps = _load_hotel_quotes(conn, rp_ids, lookup_dates, adults)
 
             offer_by_id = {h["id"]: h for h in base_snapshot["hotels"]}
             for oid, rp in rp_by_offer.items():

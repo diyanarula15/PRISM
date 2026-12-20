@@ -40,6 +40,7 @@ from app.engine.flights import (
 )
 from app.engine.hotels import find_hotel_options, hotel_failure_reason
 from app.engine.model import ARRIVAL_LEG, DEPARTURE_LEG, CityPlan, Package, intercity_leg_id
+from app.engine.personalization import TripPreferences, matches_stay
 from app.engine.schedule import (
     classify_days,
     find_start,
@@ -59,6 +60,7 @@ from app.rules.transfers import BUFFER_TEXT
 from app.rules.request import check_request, resolve_country
 from app.validate.validate_trip import validate_trip
 from app.lib.money import rupees
+from app.lib.time import overlaps
 
 log = logging.getLogger(__name__)
 
@@ -147,8 +149,12 @@ def _product_in_cost_order(slots):
 
 
 class _Search:
-    def __init__(self, request, catalog, constraints: PlanningConstraints):
+    def __init__(self, request, catalog, constraints: PlanningConstraints, *,
+                 preferences: TripPreferences | None = None):
         self.req, self.cat, self.con = request, catalog, constraints
+        self.preferences = preferences
+        self.must_visit = (catalog.indexes.attractions_by_id[preferences.must_visit_id]
+                           if preferences and preferences.must_visit_id else None)
         self.party = Party(request.adults, tuple(request.children_ages))
         self.country = resolve_country(request.destination_country, catalog)
         self.stats = SearchStats()
@@ -175,6 +181,9 @@ class _Search:
                 self.cat,
                 locked=self.con.locked_hotels.get(stay.stay_id),
             )
+            if self.preferences and self.preferences.stay in ("HOSTEL", "COMFORT"):
+                hotels = self.cat.indexes.hotels_by_id
+                opts = [h for h in opts if matches_stay(hotels[h.hotel_id], self.preferences.stay)]
             self.stats.hotel_options += len(opts)
             self._hotels[stay.stay_id] = opts
         return self._hotels[stay.stay_id]
@@ -237,6 +246,39 @@ class _Search:
 
     def _schedule(self, plan, arrival, intercity, departure, second, budget_left):
         pinned = []
+        if self.must_visit:
+            # The traveler chose a place, not a date. Compare feasible pins using the same
+            # distinct-day assignment as the rest of the itinerary, including the pin price.
+            if second == "NONE":
+                blocks = transfer_blocks(plan, arrival, intercity, departure)
+                if blocks:
+                    # The minimum without transfer blocks stays optimal if no visit intersects one.
+                    floor = self.attractions(plan, None, (), None)
+                    if not floor.feasible or not any(
+                        overlaps((v.start, v.end), block) for v in floor.visits for block in blocks
+                    ):
+                        return floor
+                best = None
+                for slot in classify_days(plan):
+                    if slot.city != self.must_visit["city"] or slot.kind == "DEPARTURE":
+                        continue
+                    start = find_start(self.must_visit, slot.day, blocks)
+                    if start is None:
+                        continue
+                    visit = make_visit(self.must_visit, start, self.party)
+                    result = self._fill_days(plan, arrival, intercity, departure, (visit,), second, budget_left)
+                    if result.feasible and (best is None or result.total_price < best.total_price):
+                        best = result
+                return best or SimpleNamespace(
+                    feasible=False, visits=(), total_price=0, failed_day=None,
+                    code="NO_REQUIRED_ATTRACTION",
+                    reason=f"No time fits {self.must_visit['name']} on this route.",
+                )
+            # Keep the same pin when adding optional visits with the remaining budget.
+            base = self.attractions(plan, arrival, intercity, departure)
+            if not base.feasible:
+                return base
+            pinned = [v for v in base.visits if v.attraction_id == self.must_visit["attraction_id"]]
         if self.con.required_attractions:
             A = self.cat.indexes.attractions_by_id
             day_city = {s.day: s for s in classify_days(plan)}
@@ -274,6 +316,9 @@ class _Search:
                         f"visited on {r.day.isoformat()} in this plan.",
                     )
                 pinned.append(make_visit(a, start, self.party))
+        return self._fill_days(plan, arrival, intercity, departure, pinned, second, budget_left)
+
+    def _fill_days(self, plan, arrival, intercity, departure, pinned, second, budget_left):
         res = schedule_attractions(
             plan,
             (arrival, list(intercity), departure),
@@ -477,7 +522,11 @@ class _Search:
     def triples(self, *, same_day_when_available=False):
         """Every compatible (bound, plan, arrival, return, slots, attraction floor)."""
         req, cat, con = self.req, self.cat, self.con
-        plans = generate_city_plans(self.country["code"], req.nights, cat, req.start_date)
+        plans = generate_city_plans(
+            self.country["code"], req.nights, cat, req.start_date,
+            city_count=self.preferences.city_count if self.preferences else None,
+            required_city=self.must_visit["city"] if self.must_visit else None,
+        )
         if con.locked_city_plan is not None:
             want = tuple((c, n) for c, n in con.locked_city_plan)
             plans = [p for p in plans if tuple((s.city, s.nights) for s in p.stays) == want]

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import countries from './data/countries.json';
-import { createProjection, geometryPath, mercator, permittedRouteSegments, projectIntoView } from './geography';
+import { createProjection, geometryPath, mercator, permittedRouteSegments, placePins, projectIntoView } from './geography';
 
 describe('atlas geography', () => {
+  it('separates close callouts at phone scale without moving the geographic inputs', () => {
+    const points = new Map([['Kyoto', [410, 300]], ['Osaka', [404, 305]], ['Tokyo', [492, 291]]]);
+    const pins = placePins(points, 0.35);
+    expect((pins.get('Osaka')[1] - pins.get('Kyoto')[1]) * 0.35).toBeGreaterThanOrEqual(47.99);
+    expect((pins.get('Kyoto')[1] - pins.get('Tokyo')[1]) * 0.35).toBeGreaterThanOrEqual(47.99);
+    expect(points.get('Kyoto')).toEqual([410, 300]);
+  });
   it('keeps only the seven requested Natural Earth country outlines', () => {
     expect(countries.features.map(({ id }) => String(id)).sort()).toEqual(
       ['360', '392', '458', '702', '704', '764', '784'].sort(),

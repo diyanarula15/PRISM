@@ -7,6 +7,8 @@ from typing import Any, Callable, TypeVar
 import re
 import unicodedata
 
+from app.nlp.numbers import SMALL
+
 _DEV_DIGITS = str.maketrans('०१२३४५६७८९', '0123456789')
 
 _DIGIT_WORDS = {
@@ -298,6 +300,37 @@ PROSE_REFINEMENT_RE = re.compile(
     r'\b(?:sorry|actually|probably|maybe|perhaps|around|roughly|make\s+(?:that|it)|i\s+mean|so|well)\b',
     re.I,
 )
+
+
+def bare_correction_re(other_units: str) -> re.Pattern[str]:
+    """Match a corrected number that leaves its unit out, right after the count it replaces.
+
+    Covers "5 nights, no wait make it 7" and "5 nights in Bali, sorry 6". ``other_units`` lists the units that
+    make the number about something else ("2 adults, actually 4 nights").
+    """
+    return re.compile(
+        r'^(?:\s+(?:in|at|to)\s+[a-z]+(?:\s+[a-z]+)?)?(?:\s*[,;.\u2013\u2014-]+\s*|\s+)'
+        r'(?:(?:(?:wait|no|oh|oops|sorry|actually)\s*,?\s*){0,3}'
+        r'(?:make\s+(?:that|it)|change\s+(?:that|it)\s+to|i\s+mean|sorry|actually)'
+        r'|no\s*,?\s*wait|wait\s*,?\s*no)\s*,?\s+(?!an?\b)(' + SMALL + r')'
+        r'(?!,\d|[ -]*(?:' + other_units + r'|kids?|child(?:ren)?|stars?|rooms?|hours?|years?|months?|'
+        r'lakhs?|lacs?|crores?|thousands?|k|l|cr|rupees?|inr|rs|%|' + _MONTH_PAT + r')(?!\w))',
+        re.I,
+    )
+
+
+def bare_corrections(
+    text: str, spans: list[tuple[int, int]], pattern: re.Pattern[str]
+) -> list[tuple[str, tuple[int, int]]]:
+    """Corrected numbers that directly follow the given counts, as ``(number text, span)``."""
+    found: list[tuple[str, tuple[int, int]]] = []
+    for _, end in spans:
+        m = pattern.match(text[end:])
+        if m:
+            span = (end + m.start(1), end + m.end(1))
+            if not any(a <= span[0] < b for a, b in spans):
+                found.append((m[1], span))
+    return found
 
 
 def resolve_self_corrections(

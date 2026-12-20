@@ -269,15 +269,24 @@ describe('itinerary ripple', () => {
     days: [{ date: '2027-04-11', events: names.map((name) => ({ kind: 'ATTRACTION', item_id: name, catalog_id: name, name })) }],
   });
 
-  it('ripples a newly chosen trip, but not one that is only reopened', async () => {
+  it('keeps selection and reopening quiet, even after editing a previous option', async () => {
     fillForm();
     await generatePackage();
     selectPackageOption.mockResolvedValueOnce({ status: 'FOUND', package: pkg('pkg-new', 'a', 'b') });
     await choosePackageOption('opt-1');
-    expect(bookingStore.getState().itineraryRipple.steps).toEqual({ 'ATTRACTION:a': 0, 'ATTRACTION:b': 1 });
+    expect(bookingStore.getState().itineraryRipple).toBeNull();
 
-    getPackage.mockResolvedValueOnce({ status: 'FOUND', package: pkg('pkg-new', 'a', 'b') });
-    await store.openPackage('pkg-new');
+    store.commitClaraPackageResponse({ status: 'FOUND', package: pkg('pkg-new', 'a', 'b', 'c') });
+    expect(bookingStore.getState().itineraryRipple.steps).toEqual({ 'ATTRACTION:c': 0 });
+    backToOptions();
+    const other = { status: 'FOUND', package: pkg('pkg-other', 'd', 'e') };
+    selectPackageOption.mockResolvedValueOnce(other);
+    await choosePackageOption('opt-2');
+    expect(bookingStore.getState().result.packageId).toBe('pkg-other');
+    expect(bookingStore.getState().itineraryRipple).toBeNull();
+
+    getPackage.mockResolvedValueOnce(other);
+    await store.loadPackage('pkg-other');
     expect(bookingStore.getState().itineraryRipple).toBeNull();
   });
 });

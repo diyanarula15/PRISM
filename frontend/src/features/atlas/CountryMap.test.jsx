@@ -11,6 +11,24 @@ const cities = [
 ];
 
 describe('CountryMap', () => {
+  it('draws shared legs once and frames cities immediately for reduced motion', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      const stops = [{ city_id: 'Tokyo', nights: 2 }, { city_id: 'Kyoto', nights: 2 }];
+      const { container } = render(<CountryMap countryCode="JP" cities={cities}
+        currentRoute={stops} draftRoute={stops} connections={[{ from_city: 'Tokyo', to_city: 'Kyoto' }]} />);
+      expect(container.querySelectorAll('.atlas-route')).toHaveLength(1);
+      const world = container.querySelector('.atlas-map-world');
+      const before = world.getAttribute('transform');
+      fireEvent.click(screen.getByRole('button', { name: 'Frame cities' }));
+      expect(world.getAttribute('transform')).not.toBe(before);
+      fireEvent.click(screen.getByRole('button', { name: 'Full map' }));
+      expect(world.getAttribute('transform')).toBe(before);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('shows real outlines, numbered draft pins, and the text selector', () => {
     const { container } = render(
       <CountryMap
@@ -27,6 +45,7 @@ describe('CountryMap', () => {
     expect(screen.getByLabelText('Japan outline and city markers')).toBeTruthy();
     expect(document.querySelector('.atlas-country-shape')?.getAttribute('d')).toMatch(/^M/);
     expect(screen.getByRole('button', { name: 'Kyoto, draft stop 1' })).toBeTruthy();
+    expect(container.querySelector('.country-map__city').textContent).toContain('Kyoto');
     expect(screen.getByRole('button', { name: /Unmapped City map point unavailable/ })).toBeTruthy();
     expect(screen.getByText('map point unavailable')).toBeTruthy();
     expect(document.querySelectorAll('.atlas-route--current')).toHaveLength(1);

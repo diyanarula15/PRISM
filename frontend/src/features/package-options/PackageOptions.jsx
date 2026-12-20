@@ -9,7 +9,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../../state/store.js';
-import { bookingStore, choosePackageOption, previewPackageOption, startNewSearch } from '../../state/bookingStore.js';
+import {
+  bookingStore, choosePackageOption, personalizePackageOptions, previewPackageOption, startNewSearch,
+} from '../../state/bookingStore.js';
+import PersonalizeTrip from './PersonalizeTrip.jsx';
 import DayTimeline from '../DayTimeline.jsx';
 import ItineraryConcierge from '../quick-request/ItineraryConcierge.jsx';
 import { formatDate, formatDay, formatINR, formatTime, formatTravelers, plural } from '../format.js';
@@ -385,10 +388,11 @@ export default function PackageOptions() {
     <section className="package-options" aria-labelledby={titleId}>
       <header className="package-options__head">
         <p className="eyebrow">Pick your trip</p>
-        <h2 id={titleId} className="package-options__title">
+        <h2 id={titleId} className="package-options__title" aria-live="polite">
           {response.headline}
         </h2>
         <p className="package-options__subline">{response.subline}</p>
+        <PersonalizeTrip settings={response.personalization} onApply={personalizePackageOptions} disabled={choosing} />
         {response.note && <p className="package-options__note">{response.note}</p>}
       </header>
 
@@ -405,7 +409,7 @@ export default function PackageOptions() {
 
       <ul className={`package-options__grid package-options__grid--${Math.min(options.length, 3)}`}>
         {options.map((option) => (
-          <li key={option.option_id} className="package-options__item">
+          <li key={`${response.search_id}:${option.option_id}`} className="package-options__item">
             <OptionCard
               option={option}
               choosing={choosing}

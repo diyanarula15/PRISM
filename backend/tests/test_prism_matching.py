@@ -1,6 +1,7 @@
 import json
 
 from app.prism import inventory as inventory_module
+from app.prism import matching
 from app.prism.inventory import load_inventory
 from app.prism.matching import classify_experiences, compare_hotels, experience_groups, hotel_groups, room_compatible
 
@@ -89,6 +90,37 @@ def test_room_compatibility_checks_category_bed_occupancy_and_known_size():
     for field, value in [("category", "Standard"), ("occupancy", 3), ("size_sqm", 41), ("bed", None)]:
         other = {**king, "room": {**king["room"], field: value}}
         assert not room_compatible(king, other)
+
+
+def test_room_grouping_blocks_once_and_preserves_all_member_constraints(monkeypatch):
+    def rate(oid, **attributes):
+        return {"id": oid, "room": {"name": "Deluxe", "bed": "king", "occupancy": 2, **attributes}}
+
+    ordered = [
+        rate("a"), rate("b", view="sea", size_sqm=30), rate("c", view="sea", size_sqm=36),
+        rate("d", view="sea", size_sqm=37),  # fits c, conflicts with b
+        rate("e", view="city"),  # fits a, conflicts with b
+        rate("f"),  # multiple possible groups
+        rate("g", bed=None), rate("h", bed=None),
+        rate("i", occupancy=3, smoking="smoking"), rate("j", occupancy=3, smoking="non-smoking"),
+        {**rate("k", occupancy=4), "canonical_id": "first"},
+        {**rate("l", occupancy=4), "canonical_property_id": "second"},
+    ]
+    expected = matching._group_offers(ordered, room_compatible)
+    original = matching._room_features
+    calls = []
+
+    def counted(offer):
+        calls.append(offer["id"])
+        return original(offer)
+
+    monkeypatch.setattr(matching, "_room_features", counted)
+    actual = matching._group_rooms(ordered)
+    assert calls == [offer["id"] for offer in ordered]
+    assert actual == expected
+    assert ["".join(o["id"] for o in group) for group in actual] == [
+        "abc", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+    ]
 
 
 def test_room_rates_keep_policy_price_and_missing_supplier_data():

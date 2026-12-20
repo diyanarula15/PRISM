@@ -62,7 +62,7 @@ from app.repositories.prism_catalogue import (
     OfferNotFound,
 )
 from app.repositories import prism_intelligence as intel
-from app.services import prism_connectivity as connectivity
+from app.services import prism_auto_inventory, prism_connectivity as connectivity
 from app.services import prism_enrichment as enrichment
 from app.services import prism_eval_lab as eval_lab
 from app.services import prism_knowledge_graph as kg_service
@@ -198,7 +198,7 @@ def _serve_discovery_response(
         {"prism.destination": prefs.get("destination"), "prism.compact": bool(compact), "prism.source": source},
     ) as span:
         ensure_demo_catalogue_synced()
-        dest_rev = repo.destination_revision_token(prefs.get("destination"))
+        dest_rev = repo.dated_revision_token(prefs.get("destination"))
         active_ml_mode, active_ml_model = get_active_ml_ranking()
         active_ml_fp = (
             active_ml_model.artifact_fingerprint
@@ -277,13 +277,22 @@ def discovery(
     compact: bool = Query(default=False),
 ):
     prefs = preferences.model_dump()
-    return _serve_discovery_response(
+    # Keep the per-request supplier check out of the shared, compressed plan cache.
+    source, checked = "local", None
+    if prism_auto_inventory.search_allowed(_client_host(request), request.headers):
+        ensure_demo_catalogue_synced()
+        source, checked = prism_auto_inventory.check_stays(preferences)
+    response = _serve_discovery_response(
         request,
         prefs,
         compact=compact,
         background_tasks=background_tasks,
         source="discover",
     )
+    response.headers["X-PRISM-Stay-Source"] = source
+    if checked:
+        response.headers["X-PRISM-Stay-Checked-At"] = checked
+    return response
 
 
 @router.get('/groups/{group_id}/offers')
@@ -338,7 +347,7 @@ def group_offers(
         raw_prefs['required_amenities'] = required_amenities.split(',')
 
     prefs = Preferences.model_validate(raw_prefs).model_dump()
-    cat_rev = repo.destination_revision_token(prefs.get('destination'))
+    cat_rev = repo.dated_revision_token(prefs.get('destination'))
     active_ml_mode, active_ml_model = get_active_ml_ranking()
     active_ml_fp = (
         active_ml_model.artifact_fingerprint
@@ -430,7 +439,7 @@ def impact(request: RippleRequest):
     )
     cache_key = canonical_json({
         'db': str(db_path()),
-        'rev': repo.destination_revision_token(prefs.get('destination')),
+        'rev': repo.dated_revision_token(prefs.get('destination')),
         'req': request.model_dump(),
         'rv': RANKING_VERSION,
         'rm': active_ml_mode,

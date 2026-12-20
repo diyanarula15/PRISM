@@ -235,6 +235,19 @@ describe('PrismVoiceFill', () => {
       flexible_cancellation: true,
     });
 
+    // the next message says these interests are the traveler's own, so the parser adds to them
+    expect(parsePrismRequest.mock.calls[0][1].currentForm).not.toHaveProperty('interests_chosen');
+    parsePrismRequest.mockResolvedValueOnce({
+      intent: 'PLAN_HOLIDAY', status: 'READY', patch: {}, next_prompt: '',
+      issues: [{ field: 'adults', severity: 'warning', message: 'Counted as adults.' }],
+      concierge_reply: 'Updated 4 adults. Note: Counted as adults.',
+    });
+    rerender(<PrismHarness />);
+    await user.type(input, 'shopping{Enter}');
+    await waitFor(() => expect(parsePrismRequest).toHaveBeenCalledTimes(2));
+    expect(parsePrismRequest.mock.calls[1][1].currentForm).toMatchObject({ interests_chosen: true, destination: 'Kyoto' });
+    expect(await screen.findAllByText(/Counted as adults\./)).toHaveLength(1); // the reply says it, so it is not listed again
+
     rerender(<PrismHarness />);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(prismStore.getState().form.destination).toBe('Bali');

@@ -46,7 +46,8 @@ def _allocations(cities: int, total: int, minimum: int) -> Iterator[tuple[int, .
             yield (first,) + rest
 
 
-def generate_city_plans(country: str, nights: int, catalog, start_date: date) -> list[CityPlan]:
+def generate_city_plans(country: str, nights: int, catalog, start_date: date, *,
+                        city_count: int | None = None, required_city: str | None = None) -> list[CityPlan]:
     destinations = catalog.catalog.destinations
     co = _find_country(destinations, country)
     if co is None:
@@ -56,6 +57,10 @@ def generate_city_plans(country: str, nights: int, catalog, start_date: date) ->
         return []
 
     max_cities = nights // per_city
+    if city_count is not None:
+        if not 1 <= city_count <= max_cities:
+            return []
+        max_cities = city_count
     names = [c["name"] for c in co["cities"]]
     edges = {(ln["from_city"], ln["to_city"]) for ln in co["links"]}
 
@@ -63,6 +68,11 @@ def generate_city_plans(country: str, nights: int, catalog, start_date: date) ->
 
     plans: list[CityPlan] = []
     for seq in sequences:
+        # Exclude incompatible routes before expanding them into dated night allocations.
+        if city_count is not None and len(seq) != city_count:
+            continue
+        if required_city and required_city not in seq:
+            continue
         for alloc in _allocations(len(seq), nights, per_city):
             stays = []
             check_in = start_date

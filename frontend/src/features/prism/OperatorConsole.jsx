@@ -23,16 +23,12 @@ export function OperatorHeader() {
     <section className="planner prism-operator-hero" id="planner" aria-labelledby="operator-console-title">
       <div className="planner__head">
         <div>
-          <p className="eyebrow">TBO Inventory Operations · Feature #16</p>
+          <p className="eyebrow">TBO Inventory Operations</p>
           <h2 className="planner__title" id="operator-console-title">Inventory Operator Console & Match Review</h2>
           <p className="results__muted">
             Inspect uncertain hotel, room, and experience matches, resolve contradictions transactionally with operator locks,
             and audit every mapping revision against the live canonical SQLite catalogue.
           </p>
-        </div>
-        <div className="prism-buttons">
-          <a className="btn btn--small" href="/?demo=prism">Traveler planner</a>
-          <a className="btn btn--small" href="/">Full packages</a>
         </div>
       </div>
     </section>

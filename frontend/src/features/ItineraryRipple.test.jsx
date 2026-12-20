@@ -46,6 +46,21 @@ describe('ItineraryRipple', () => {
     expect(row('b').className).not.toContain('is-rippling');
   });
 
+  it('starts the wave at the changed row even when another scroll leaves it off screen', () => {
+    render(<Page />);
+    let top = -900;
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => ({ left: 0, top, width: 400, height: 100 }));
+    Element.prototype.scrollIntoView = vi.fn(({ behavior }) => { if (behavior === 'instant') top = 200; });
+    act(() => commitClaraPackageResponse({ status: 'FOUND', package: pkg('a', 'b') }, 'Added b'));
+    act(() => vi.advanceTimersByTime(500));
+    expect(document.querySelector('.prism-ripple-wave')).toBeNull(); // still waiting for the row
+
+    act(() => vi.advanceTimersByTime(2500));
+    expect(document.querySelector('.prism-ripple-wave__origin').style.top).toBe('250px');
+    rect.mockRestore();
+    delete Element.prototype.scrollIntoView;
+  });
+
   it('stays still when a trip is only opened', () => {
     render(<Page />);
     act(() => vi.advanceTimersByTime(2000));

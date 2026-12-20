@@ -280,7 +280,7 @@ export default function DelayRescue() {
         onKeyDown={onKeyDown}
       >
         <header className="change-drawer__header">
-          <p className="eyebrow">Delay resilience</p>
+          <p className="eyebrow">Delay simulation</p>
           <h3 id="delay-title" className="change-drawer__title">
             If your flight lands late
           </h3>

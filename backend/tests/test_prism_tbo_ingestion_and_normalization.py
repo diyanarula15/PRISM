@@ -12,6 +12,7 @@ import json
 import zlib
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.db import connect
@@ -726,3 +727,52 @@ def test_tbo_in_body_error_status_is_not_cached_or_ingested(tmp_path: Path, monk
     # Nothing was recorded, so a replay of the same request is still a miss.
     miss = connectivity.sync_connector("tbo-staging-api", mode="replay_only", endpoint="hotel_search", search_params=params)
     assert miss["status"] == "replay_cache_miss"
+
+
+def test_tbo_compact_raw_and_repriced_room_keep_independent_history(tmp_path, monkeypatch):
+    from app.lib.catalog_identity import canonical_hash
+    from app.services.prism_ingestion import ingest_batch, replay_quarantine_record
+
+    _isolate_db(tmp_path, monkeypatch, "tbo_independent.db")
+    rooms = [
+        {"BookingCode": "room-a", "Name": ["Deluxe King"], "TotalFare": 9000, "TotalTax": 900},
+        {"BookingCode": "room-b", "Name": ["Deluxe King"], "TotalFare": 8500, "TotalTax": 850},
+        {"BookingCode": "room-c", "Name": ["Deluxe King"], "TotalFare": -5, "TotalTax": 800},
+    ]
+    payload = {
+        "CheckIn": "2027-04-12", "CheckOut": "2027-04-14", "RecordedAt": "2027-04-01T10:00:00Z",
+        "requested_adults": 2, "requested_rooms": 1, "quote_source": "live",
+        "HotelResult": [{"HotelCode": "1088123", "HotelName": "Harbour Lights Dubai", "Currency": "INR",
+                         "CityName": "Dubai", "Latitude": "25.2048", "Longitude": "55.2708",
+                         "RoomDetails": rooms}],
+    }
+
+    def ingest():
+        return ingest_batch(payload, source_name="independent-tbo-rooms", adapter_name="tbo_staging", data_mode="live")
+
+    first = ingest()
+    assert first["counts"]["inserted"] == 2 and first["counts"]["quarantined"] == 1
+    with connect() as conn:
+        raw = conn.execute("SELECT raw_json, raw_hash FROM prism_raw_records WHERE external_id = 'room-a'").fetchone()
+        qid = conn.execute("SELECT id FROM prism_quarantine WHERE external_id = 'room-c'").fetchone()[0]
+    record = json.loads(raw["raw_json"])
+    assert "RoomDetails" not in record["hotel"] and record["room"] == rooms[0]
+    assert raw["raw_hash"] == canonical_hash(record)
+    assert len(payload["HotelResult"][0]["RoomDetails"]) == 3
+    rooms[1]["TotalFare"] = 8200
+    with monkeypatch.context() as guard:
+        guard.setattr(cat_repo, "_recluster_hotels", lambda *a, **kw: pytest.fail("commercial-only reclustering"))
+        second = ingest()
+    assert second["counts"]["updated"] == second["counts"]["unchanged"] == 1
+    assert replay_quarantine_record(qid, patched_record={"TotalFare": 8000})["replayed"]
+    with connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM prism_raw_records WHERE external_id = 'room-a'").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM prism_hotel_rate_quotes WHERE rate_plan_id = 'rp-room-b'").fetchone()[0] == 4
+        current = conn.execute(
+            """SELECT rate_plan_id, SUM(total_payable_amount), COUNT(*), MAX(checkout_date), MAX(quoted_at)
+               FROM prism_hotel_rate_quotes_current GROUP BY rate_plan_id ORDER BY rate_plan_id"""
+        ).fetchall()
+    assert [tuple(row) for row in current] == [
+        (f"rp-room-{code}", total, 2, payload["CheckOut"], payload["RecordedAt"])
+        for code, total in (("a", 9000), ("b", 8200), ("c", 8000))
+    ]

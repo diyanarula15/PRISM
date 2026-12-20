@@ -92,7 +92,7 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
   const mountedRef = useRef(true);
   const inputRef = useRef(null);
   const launcherRef = useRef(null);
-  const threadEndRef = useRef(null);
+  const threadRef = useRef(null);
   const openRef = useRef(open);
   openRef.current = open;
   // The last thing asked about, so "something cheaper" or "with a pool" continues it instead of starting over.
@@ -116,8 +116,8 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
   }
 
   useEffect(() => { if (open) inputRef.current?.focus({ preventScroll: true }); }, [open]);
-  // Keep the newest message in view.
-  useEffect(() => { threadEndRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [open, said, busy, pendingProposal, quickPicks, voiceSnap.status]);
+  // Keep the newest message in view. Not scrollIntoView: it would also move the page, away from the change being shown.
+  useEffect(() => { if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight; }, [open, said, busy, pendingProposal, quickPicks, voiceSnap.status]);
 
   useEffect(() => { pkgRef.current = pkg; }, [pkg]);
   useEffect(() => { optionsRef.current = options; }, [options]);
@@ -425,7 +425,7 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
             <button type="button" className="clara-chat__close" aria-label="Close chat" onClick={closeChat}>×</button>
           </header>
 
-          <div className="clara-chat__thread">
+          <div className="clara-chat__thread" ref={threadRef}>
             <ol className="clara-chat__messages" role="log" aria-label="Conversation with Clara">
               {messages.map((message, index) => (
                 <li key={index} className={`clara-chat__message is-${message.from}`}>
@@ -517,7 +517,6 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
                 ))}
               </div>
             )}
-            <span ref={threadEndRef} />
           </div>
 
           {error && <p className="talk-fill__error concierge__notice clara-chat__error" role="alert">{error}</p>}
