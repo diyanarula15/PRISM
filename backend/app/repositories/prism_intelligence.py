@@ -260,7 +260,12 @@ def _directory_page(conn, kind, destination, q, filters, values, limit, offset):
     source = f"{table} {alias}"
     order = f"COALESCE({alias}.quality_rating, 0) DESC, {alias}.canonical_name, {key}"
     if q and q.strip():
-        index = _search_index(conn, kind, name, " AND ".join(where), params)
+        scope = " AND ".join(where)
+        # A scope with no active entity has nothing to rank. Answering before the index is built keeps
+        # an empty or mistyped destination from evicting a warm index out of the bounded cache.
+        if conn.execute(f"SELECT 1 FROM {source} WHERE {scope} LIMIT 1", params).fetchone() is None:
+            return 0, []
+        index = _search_index(conn, kind, name, scope, params)
         total, ranked = index.search(q, take=None if filters else offset + limit)
         if not filters or not ranked:
             return total, ranked[offset:offset + limit]

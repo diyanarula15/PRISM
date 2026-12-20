@@ -57,7 +57,9 @@ def test_unknown_transfer_inclusion_keeps_fare_and_total_unknown_but_retains_dri
 
 def test_a_truncated_prism_search_distinguishes_unknown_from_proven_infeasibility(monkeypatch):
     monkeypatch.setattr(planning, "MAX_SEARCH_PLANS", 1)
-    sample = {"hotels": [hotel("a", price=5000), hotel("b", price=500)],
+    # Hotel "a" fits the budget alone but not with the outing, so the one allowed evaluation is spent on an
+    # infeasible package and the cap stops the search before the feasible hotel "b" is reached.
+    sample = {"hotels": [hotel("a", price=800), hotel("b", price=500)],
               "experiences": [activity("museum")]}
     discovery = planning.discover({"budget": 2500}, sample)
     assert discovery["plans"] == []

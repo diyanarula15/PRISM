@@ -242,6 +242,24 @@ class _Outing:
         return 2 * self.leg_minutes
 
 
+def _single_outing_start(window, duration, leg_minutes, day_end, max_minutes, max_daily_travel):
+    """Start minute of a hotel -> outing -> hotel day, or None when it cannot fit.
+
+    The single source for "this outing fits alone on this day": the day layout uses it, and the exact
+    search derives its day-availability masks from it, so the two can never disagree.
+    """
+    start = max(window[0], OUTING_START + leg_minutes)
+    end = start + duration
+    if end > window[1]:
+        return None
+    travel = 2 * leg_minutes
+    if end + leg_minutes > day_end or duration + travel > max_minutes:
+        return None
+    if max_daily_travel is not None and travel > max_daily_travel:
+        return None
+    return start
+
+
 def compute_catalogue_indices(hotels_by_id, experiences_by_id, properties, groups):
     """Precompute canonical hotel map pins, core experience map, and duplicate coverage pairs."""
     hotel_positions = {}
@@ -640,22 +658,16 @@ class _Planner:
             max_daily_travel = self.dna.hard_constraints.max_daily_travel_minutes
             if n_out == 1:
                 outing = outings_t[0]
-                w_start, w_end = windows_tuple[0]
-                start = max(w_start, OUTING_START + outing.leg_minutes)
-                end = start + outing.duration
-                if end <= w_end:
+                start = _single_outing_start(
+                    windows_tuple[0], outing.duration, outing.leg_minutes, day_end, self.max_minutes, max_daily_travel
+                )
+                if start is not None:
+                    end = start + outing.duration
                     ev_travel = 2 * outing.leg_minutes
-                    total_active = outing.duration + ev_travel
-                    clock = end + outing.leg_minutes
-                    if (
-                        clock <= day_end
-                        and total_active <= self.max_minutes
-                        and (max_daily_travel is None or ev_travel <= max_daily_travel)
-                    ):
-                        best = (
-                            (clock, total_active, ((start, outing.id),)),
-                            ((start, end, outing, ev_travel, outing.cost),),
-                        )
+                    best = (
+                        (end + outing.leg_minutes, outing.duration + ev_travel, ((start, outing.id),)),
+                        ((start, end, outing, ev_travel, outing.cost),),
+                    )
             else:
                 day_windows = {o.id: w for o, w in zip(outings_t, windows_tuple)}
                 last_idx = n_out - 1
@@ -2241,7 +2253,8 @@ def _search_top_options_lazy(planner: _Planner, count: int, properties: dict, co
         return result
 
 
-def _search_top_options_lazy_impl(planner: _Planner, count: int, properties: dict, cores: dict, locks=()):
+def _search_top_options_lazy_impl(planner: _Planner, count: int, properties: dict, cores: dict, locks=(),
+                                  *, heuristic_only: bool = False):
     if MAX_SEARCH_PLANS <= 10:
         return _top_options(planner.search(count, locks), properties, cores)
 
@@ -2272,6 +2285,14 @@ def _search_top_options_lazy_impl(planner: _Planner, count: int, properties: dic
     estimated_space = len(hotel_options) * comb(len(choices), choose_k) * (avg_branch ** choose_k) if choose_k <= len(choices) else 0
     use_fast_pruning = (len(hotel_options) > 10 or len(choices) > 8)
     if estimated_space > MAX_SEARCH_PLANS and use_fast_pruning:
+        # Too many combinations to list. The prefiltered slice below is fast but only a heuristic, so its
+        # answer becomes the starting point of an exact search over the whole catalogue.
+        from app.prism import exact_search  # late import: exact_search builds on this module
+
+        if not heuristic_only and exact_search.supported():
+            seeds, _ = _search_top_options_lazy_impl(planner, count, properties, cores, locks, heuristic_only=True)
+            planner.truncated, planner.optimality_scope, planner.prefilter_summary = False, "exact", None
+            return exact_search.search_top_options(planner, count, properties, locks, seeds)
         hotel_options, choices = planner._prefilter_for_large_catalogue(hotel_options, choices, fixed, top_size)
 
     hotel_costs = [(planner._hotel_cost(h), h) for h in hotel_options]
@@ -2459,6 +2480,12 @@ def discover(
             f"Evaluated {planner.enumerated:,} sample supplier combinations up to a cap of {MAX_SEARCH_PLANS:,}. "
             "The cap was reached before the search finished."
         )
+    elif planner.optimality_scope == "timeout_limited":
+        scope_line = (
+            f"Scheduled {planner.enumerated:,} candidate packages from the whole catalogue and ruled out "
+            f"{planner.pruned:,} more by bound. The work limit was reached before the best one could be proven, "
+            "so a better package may exist (optimality_scope: timeout_limited)."
+        )
     elif planner.optimality_scope == "restricted_candidate_set":
         scope_line = (
             f"Evaluated {planner.enumerated:,} combinations from a pre-filtered candidate frontier "
@@ -2509,7 +2536,7 @@ def discover(
         "disclaimer": _disclaimer_for(planner.prefs.destination),
         "preferences": prefs_dump,
         "status": "SEARCH_INCOMPLETE" if planner.truncated else "FOUND" if plans else "INFEASIBLE",
-        "search_complete": not planner.truncated,
+        "search_complete": not planner.truncated and planner.optimality_scope != "timeout_limited",
         "optimality_scope": planner.optimality_scope,
         "pruned_count": planner.pruned,
         "ranking_version": RANKING_VERSION,

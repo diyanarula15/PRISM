@@ -59,6 +59,9 @@ cleanup() {
 trap 'cleanup; exit 0' INT TERM HUP
 trap 'cleanup' EXIT
 
+# --- First run: sample inventory for every PRISM destination ---------------------
+.venv/bin/python scripts/ensure_prism_data.py || die "could not load the PRISM sample inventory (see messages above)."
+
 echo "Starting backend on 127.0.0.1:$BACKEND_PORT ..."
 .venv/bin/python -m uvicorn app.main:app --app-dir backend --port "$BACKEND_PORT" &
 BE_PID=$!

@@ -29,6 +29,8 @@
 ./start.sh
 ```
 
+The first `./start.sh` loads sample PRISM inventory for all six destinations into `backend/app.db` (about 10 seconds). Later starts skip this.
+
 Open the frontend URL displayed in the terminal. The setup script installs dependencies; the start script launches the application. No paid maps API or LLM API key is needed.
 
 ## Try it
@@ -111,7 +113,7 @@ PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Ba
 
 ## Verification
 
-The project includes **1,166** backend pytest checks, **290** frontend Vitest checks (36 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
+The project includes **1,236** backend pytest checks, **328** frontend Vitest checks (42 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
 
 Earlier verification baselines are archived in the [reliability and smoothness review](audit/SMOOTHNESS_REVIEW.md) and [feature completion record](docs/FEATURE_COMPLETION_RECORD.md).
 

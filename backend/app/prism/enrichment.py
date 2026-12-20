@@ -184,7 +184,7 @@ def compute_dhash64_from_bytes(raw_bytes: bytes) -> str:
 
         with Image.open(BytesIO(raw_bytes)) as img:
             gray = img.convert("L").resize((9, 8))
-            pixels = list(gray.getdata())
+            pixels = gray.tobytes()  # mode "L": one byte per pixel, row-major
             bits = 0
             for row in range(8):
                 base = row * 9

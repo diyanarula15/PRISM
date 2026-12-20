@@ -329,7 +329,7 @@ function PriceAndFit({ plan, preferences, optimalityScope, solverStats, supplier
   const scopeLabel = optimalityScope === 'restricted_candidate_set'
     ? 'Pre-filtered frontier'
     : optimalityScope === 'timeout_limited'
-      ? 'Search cap reached'
+      ? 'Best found, not proven'
       : 'Exact optimum';
 
   return (
