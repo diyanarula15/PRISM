@@ -103,7 +103,7 @@ it.each([['sightseeing', 'sightseeing'], ['heritage', 'heritage']])('opens %s on
   render(<App />);
   expect(await screen.findByText('Attraction grid')).toBeTruthy();
   expect(screen.getByTestId('hud').dataset.mode).toBe(mode);
-  expect(screen.queryByTestId('scene-canvas')).toBeNull();
+  expect((await screen.findByTestId('scene-canvas', {}, { timeout: 2000 })).dataset.startAtHero).toBe('true');
 });
 
 it('keeps the original animated holiday builder on its own link', async () => {

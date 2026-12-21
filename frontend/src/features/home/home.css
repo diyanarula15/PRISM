@@ -56,8 +56,8 @@
 .home-cities { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .home-city { display: flex; flex-direction: column; border: 1px solid var(--box-border); border-radius: var(--radius-card); background: var(--color-canvas); box-shadow: var(--box-shadow); }
 .home-city__art { display: block; overflow: hidden; border-radius: var(--radius-card) var(--radius-card) 0 0; }
-.home-city__art :is(svg, img) { display: block; width: 100%; aspect-ratio: 520 / 194; object-fit: cover; transition: transform 900ms var(--ease-out); }
-.home-city:hover .home-city__art :is(svg, img) { transform: scale(1.06); }
+.home-city__art svg { display: block; width: 100%; aspect-ratio: 520 / 194; max-height: none; transition: transform 900ms var(--ease-out); }
+.home-city:hover .home-city__art svg { transform: scale(1.06); }
 .home-city__copy { padding: 16px 18px 18px; }
 .home-city__copy p { font-size: var(--step--2); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
 .home-city h3 { margin-block: 4px 12px; font: var(--weight-display) var(--step-3)/1.05 var(--font-display); letter-spacing: -0.035em; }

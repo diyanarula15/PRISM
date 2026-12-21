@@ -17,7 +17,7 @@ DURATION_STEPS = (60, 120, 180, 240, 360)
 
 # filter -> (phrases that ask for it, phrases that decline it)
 _FLAGS = {
-    'free_cancellation': (r'free cancell?ation|cancel (?:for )?free',
+    'free_cancellation': (r'free cancell?ations?|cancel (?:for )?free|cancel (?:at no cost|without (?:a )?fee)|no cancell?ation fees?',
                           r'(?:no|without) free cancell?ation'),
     'refundable': (r'refundable|cancell?able', r'non[ -]?refundable'),
     'transfer': (r'transfers?|pick[ -]?ups?|hotel pick[ -]?up|drop[ -]?offs?|with (?:a )?(?:car|cab|ride)',
@@ -47,11 +47,11 @@ _CATEGORY_HINTS = {
 }
 
 _FILLER = set(
-    'a an and any are around at available be best book can could do find for from get give go good have i '
+    'a an and any are around at available be best book can could do find for from get give go good has have having i '
     'in is it like looking me my near need of on only options or please see show some something that the '
-    'there things to tour tours ticket tickets attraction attractions sightseeing activity activities trip '
+    'there things to tour tours ticket tickets package packages attraction attractions sightseeing activity activities trip '
     'visit want we what which with would you day days hour hours hr hrs minute minutes under up within than '
-    'less max maximum language speaking guide included include including option experience experiences '
+    'less max maximum language speaking guide included include includes including offers offering comes option experience experiences '
     'hello hi hey thanks thank sites site places place unesco now also then just switch change all'.split()
 )
 
@@ -113,6 +113,10 @@ def parse_sightseeing_request(
 ) -> dict[str, Any]:
     rest = normalize(text).text.strip(' .?!,')
     rest = re.sub(r'^(?:(?:hi|hello|hey|ok|okay)[\s,.!]+)?clara\b[\s,.:!?]*', '', rest)
+    rest = re.sub(
+        r'^(?:can|could|would)\s+you\b[\s,.:!?]*(?:please\b[\s,.:!?]*)?(?=(?:show|clear|reset|remove|start over)\b)',
+        '', rest,
+    )
     patch: dict[str, Any] = {}
     issues: list[dict[str, Any]] = []
     said: list[str] = []
@@ -194,17 +198,13 @@ def parse_sightseeing_request(
         if off:
             patch[key] = None
             continue
-        if key == 'meal' and snapshot_dates and (kind := re.search(r'\b(breakfast|lunch|dinner|brunch)\b', rest)):
+        if key == 'meal' and (kind := re.search(r'\b(breakfast|lunch|dinner|brunch)\b', rest)):
             patch['meal_type'] = kind.group(1)
             labels[key] = f'{kind.group(1)} included'
         rest, on = _mask(rest, wanted)
         if on:
             patch[key] = True
             said.append(labels[key])
-
-    if snapshot_dates and patch.get('free_cancellation'):
-        issues.append({'field': 'free_cancellation', 'code': 'UNLISTED_TERMS', 'severity': 'warning',
-                       'message': 'Suppliers only report refundability. Free cancellation cannot be verified.'})
 
     for category in sorted(categories or [], key=len, reverse=True):
         label = category.replace('_', ' ').casefold()
@@ -234,6 +234,8 @@ def parse_sightseeing_request(
     summary = ', '.join(said) if said else 'everything'
     if issues and issues[0]['code'] == 'NO_SNAPSHOT':
         reply = issues[0]['message']
+    elif snapshot_dates and patch.get('free_cancellation'):
+        reply = 'I’ll check for free cancellation and show the closest options if I can’t confirm it.'
     else:
         reply = f"Showing {summary} in {where}." if where else f"Showing {summary}."
         if issues:

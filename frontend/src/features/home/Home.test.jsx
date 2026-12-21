@@ -89,9 +89,6 @@ it('lists the city catalogues, keeps World Heritage as its own collection and li
   expect(screen.getAllByRole('listitem').map((row) => row.querySelector('strong').textContent)).toEqual(['Sightseeing', 'Hotels & stays', 'Build my holiday', 'World Heritage']);
   expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Dubai', 'Paris', 'Orlando', 'Bali']);
   expect(screen.getByRole('button', { name: /Kennedy Space Center in Orlando/ })).toBeTruthy();
-  const image = container.querySelector('img');
-  expect(image.getAttribute('loading')).toBe('lazy');
-  expect(image.getAttribute('referrerpolicy')).toBe('no-referrer');
-  fireEvent.error(image);
-  expect(container.querySelector('.home-city__art svg')).toBeTruthy();
+  expect(container.querySelector('.home-city__art img')).toBeNull();
+  expect(container.querySelectorAll('.home-city__art svg')).toHaveLength(4);
 });

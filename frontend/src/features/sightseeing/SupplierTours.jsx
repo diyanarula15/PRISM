@@ -7,7 +7,7 @@ import Postcard from './Postcard.jsx';
 const supplierName = name => name.replace('Supplier', 'Supplier ');
 export const originalPrice = offer => `${offer.currency} ${offer.source_price}`;
 
-function Photo({ item, src }) {
+export function Photo({ item, src }) {
   const [broken, setBroken] = useState('');
   return src && broken !== src
     ? <img className="sg-art sg-photo" loading="lazy" referrerPolicy="no-referrer" alt="" src={src} onError={() => setBroken(src)} />
@@ -20,7 +20,7 @@ export function SnapshotDates({ result, selected, choose }) {
       <button aria-pressed={!selected} onClick={() => choose('')}>All dates</button>
       {result.snapshots.map(day => (
         <button key={day.date} aria-pressed={selected === day.date} onClick={() => choose(day.date)}>
-          {formatDate(day.date)} <span>{day.listings ? plural(day.listings, 'listing') : 'Not listed'}</span>
+          {formatDate(day.date)} <span>{day.listings ? plural(day.listings, 'listing') : '0 matches'}</span>
         </button>
       ))}
     </section>
@@ -71,10 +71,10 @@ function Record({ item, offer, dates }) {
 
   const terms = [
     offer.duration_text, humanize(offer.access_tier), humanize(offer.group_mode),
-    offer.refundable == null ? null : offer.refundable ? 'Refundable' : 'Non-refundable',
+    offer.refundable == null ? null : offer.refundable ? 'Refundable (fees may apply)' : 'Non-refundable',
     offer.guided == null ? null : offer.guided ? 'Guided' : 'Guide excluded',
     offer.transfer == null ? null : offer.transfer ? 'Pickup included' : 'Pickup excluded',
-    offer.meal == null ? null : offer.meal ? 'Meal included' : 'Meal excluded',
+    offer.meal == null ? null : offer.meal ? (data?.meals?.length ? data.meals.map(humanize).join(', ') : 'Meal included') : 'Meal excluded',
     ...offer.languages.map(humanize),
   ].filter(Boolean);
   return (

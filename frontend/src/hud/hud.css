@@ -31,6 +31,9 @@
  */
 
 /* ── Viewport grid ─────────────────────────────────────────────────────── */
+/* Keep the header aligned when moving between a short page and a long results grid. */
+html { scrollbar-gutter: stable; }
+
 .scroll-track {
   position: relative;
   z-index: 1;
@@ -485,8 +488,8 @@
   }
 }
 
-/* Very narrow phones: keep the mark, drop the wordmark, and tighten the nav so the mark, the
-   links and the action button fit 375px without overlapping. The `.nav` prefix outranks
+/* Very narrow phones: keep the mark, drop the wordmark, and tighten the nav so the mark and
+   links fit 375px without overlapping. The `.nav` prefix outranks
    features.css (loaded later) for the action cluster. */
 @media (max-width: 479px) {
   .nav {
@@ -520,11 +523,6 @@
   }
 
   .nav .nav-actions__link {
-    font-size: var(--step--2);
-  }
-
-  .nav .btn--small {
-    padding: 0 var(--space-1);
     font-size: var(--step--2);
   }
 }
@@ -594,15 +592,9 @@
   margin: 0;
 }
 
-.hud-sightseeing .nav {
-  position: relative;
-  border-bottom: 1px solid var(--ink-hair);
-}
-
 @media (max-width: 1400px) {
   .nav__right, .nav__links, .nav .nav-actions { gap: var(--space-2); }
   .nav__link { font-size: 0.875rem; }
-  .nav .nav-actions__input { width: 7rem; }
 }
 @media (max-width: 960px) {
   .nav .nav__link { font-size: var(--step--1); }
@@ -614,9 +606,7 @@
   .nav__wordmark { display: none; }
 }
 
-/* ── Hotels & stays: the heading sits above its search panel instead of under it ─────────────
-   The stays form is taller than the bottom third, so on this page the hero and the panel stack
-   in page flow over the same 3D backdrop; the headline is never covered. */
+/* Hotels and sightseeing stack their content below the shared nav over the settled scene. */
 .scroll-track--flow .hud {
   position: relative;
   display: block;

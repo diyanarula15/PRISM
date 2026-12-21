@@ -21,7 +21,7 @@ def test_inclusions_date_and_name_search_are_read_together():
     result = parse_sightseeing_request('Desert safari with dinner and hotel pickup on 12 April', **CONTEXT)
     assert result['status'] == 'UPDATED'
     assert result['destination'] is None
-    assert result['filters'] == {'date': '2027-04-12', 'transfer': True, 'meal': True, 'q': 'desert safari'}
+    assert result['filters'] == {'date': '2027-04-12', 'transfer': True, 'meal': True, 'meal_type': 'dinner', 'q': 'desert safari'}
 
 
 def test_a_named_city_switches_destination_and_keeps_the_filters():
@@ -116,3 +116,10 @@ def test_distinctive_landmark_and_explicit_supplier_with_snapshot_context():
     assert parse_sightseeing_request("Louvre in Dubai", **SNAPSHOTS)["destination"] is None
     assert parse_sightseeing_request("Theme parks in Orlando", **{**SNAPSHOTS, "categories": ["theme_park"]})[
         "filters"] == {"category": "theme_park"}
+
+
+def test_relative_clause_keeps_the_attraction_and_both_requested_terms():
+    result = parse_sightseeing_request(
+        "Show me a desert safari that has dinner and free cancellation", **SNAPSHOTS)
+    assert result["filters"] == {"q": "desert safari", "meal": True, "meal_type": "dinner",
+                                 "free_cancellation": True}

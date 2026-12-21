@@ -174,6 +174,7 @@ function TripCard({ trip, onChanged, onRemoved, onOpen }) {
 /** @param {{ onClose: () => void }} props */
 export default function SavedTrips({ onClose }) {
   const titleId = useId();
+  const [packageId, setPackageId] = useState('');
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [trips, setTrips] = useState([]);
   const [error, setError] = useState(null);
@@ -221,6 +222,29 @@ export default function SavedTrips({ onClose }) {
           <h2 id={titleId} className="saved-trips__title">My saved trips</h2>
           <button type="button" className="btn saved-trip-btn" onClick={onClose}>Close</button>
         </header>
+
+        <form
+          className="saved-trips__open"
+          role="search"
+          aria-label="Open a saved package by ID"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (packageId.trim()) open(packageId.trim());
+          }}
+        >
+          <input
+            className="saved-trip-form__input"
+            value={packageId}
+            onChange={(event) => setPackageId(event.target.value)}
+            placeholder="Package ID"
+            aria-label="Package ID"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <button type="submit" className="btn btn--primary saved-trip-btn" disabled={!packageId.trim()} aria-label="Open package">
+            Open →
+          </button>
+        </form>
 
         {status === 'loading' && <p className="saved-trips__status" role="status">Loading your saved trips…</p>}
 

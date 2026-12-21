@@ -2,7 +2,7 @@
  * hud/ScrollCue.jsx - the only Stage-1 HUD element besides the nav.
  *
  * A subtle, unboxed "Scroll to take off" prompt near the bottom-left, with a
- * "Skip to planner" button: the nav (and its "Plan holiday") is hidden during
+ * "Skip to planner" button: the nav is hidden during
  * the intro, so this is the way straight to the form. It is visible only while
  * `<html data-stage="cabin">` and fades out as soon as the flight begins
  * (see `.cue` in hud.css).

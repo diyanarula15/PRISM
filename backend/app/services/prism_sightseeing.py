@@ -7,6 +7,7 @@ from itertools import groupby
 
 from app.lib.time import date_range
 from app.prism import heritage
+from app.prism.sightseeing_matches import match_preferences
 from app.prism.sightseeing_parser import parse_sightseeing_offer
 from app.repositories.prism_intelligence import experience_filter_facets, sightseeing_calendar_rows, sightseeing_rows
 from app.repositories.supplier_tours import city
@@ -71,16 +72,34 @@ def sightseeing_facets(destination):
     return supplier_tours.facets(snapshot) if snapshot else experience_filter_facets(destination)
 
 
+def _alternative(row, filters):
+    """Explain one ranked offer without borrowing inclusions from its siblings."""
+    requested = {k: v for k, v in filters.items() if k != "destination" and v is not None}
+    item = _attraction([row])
+    variant = item["variants"][0]
+    offer = variant["offers"][0]
+    facts = {**variant, "categories": [item["category"]], "supplier": offer["supplier"]}
+    adjusted, kept, changes = match_preferences(facts, requested)
+    return {"item": item, "kept": kept, "changes": changes, "filters": adjusted}
+
+
 def browse_sightseeing(*, limit, offset, refundable=None, supplier=None, meal_type=None, **filters):
     snapshot = city(filters["destination"])
     if snapshot:
         return supplier_tours.browse(snapshot, limit=limit, offset=offset, refundable=refundable, supplier=supplier, meal_type=meal_type,
                                      **{k: v for k, v in filters.items() if k != "destination"})
+    filters["meal_type"] = meal_type
     span, total, count, rows = sightseeing_rows(limit=limit, offset=offset, **filters)
-    return {
+    result = {
         "date_range": span, "total": total, "matching_offers": count, "limit": limit, "offset": offset,
         "items": [_attraction(list(group)) for _, group in groupby(rows, key=lambda row: row["id"])],
     }
+    preferences = ("category", "free_cancellation", "guided", "transfer", "language", "meal", "meal_type",
+                   "max_duration_minutes")
+    if not total and not offset and any(filters.get(key) is not None for key in preferences):
+        _, _, _, nearby = sightseeing_rows(limit=3, offset=0, closest=True, **filters)
+        result["alternatives"] = [_alternative(row, filters) for row in nearby if row["misses"]]
+    return result
 
 
 def sightseeing_calendar(*, start, days, refundable=None, supplier=None, meal_type=None, **filters):
@@ -89,7 +108,7 @@ def sightseeing_calendar(*, start, days, refundable=None, supplier=None, meal_ty
     if snapshot:
         return supplier_tours.calendar(snapshot, dates, refundable=refundable, supplier=supplier, meal_type=meal_type,
                                        **{k: v for k, v in filters.items() if k != "destination"})
-    rows = sightseeing_calendar_rows(dates=dates, **filters)
+    rows = sightseeing_calendar_rows(dates=dates, meal_type=meal_type, **filters)
     by_date = {row["date"]: row for row in rows}
     calendar = []
     for date in dates:

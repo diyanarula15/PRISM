@@ -4,7 +4,7 @@ import NavActions from './features/NavActions.jsx';
 import { bookingStore, loadMeta, startUrlSync } from './state/bookingStore.js';
 import './features/features.css';
 
-// Load the selected workspace only. Sightseeing and operator tools need no 3D scene.
+// Load only the selected workspace. Traveler views share a lazy 3D backdrop.
 let homeModulePromise;
 const loadHome = () => (homeModulePromise ??= import('./features/home/Home.jsx'));
 const HomeSearch = lazy(() => loadHome().then((m) => ({ default: m.HomeSearch })));
@@ -23,9 +23,8 @@ const loadOperatorConsole = () => (operatorModulePromise ??= import('./features/
 const OperatorHeader = lazy(() => loadOperatorConsole().then((m) => ({ default: m.OperatorHeader })));
 const OperatorWorkspace = lazy(() => loadOperatorConsole().then((m) => ({ default: m.OperatorWorkspace })));
 
-// The PRISM traveler page uses the 3D scene only as a decorative backdrop, so it skips the Three.js download
-// entirely (static stage, as in the operator view) when the visitor asked for less data or less motion, or is
-// on a slow connection. Everyone else gets it once the browser is idle.
+// Skip decorative Three.js downloads on slower connections or when the visitor
+// has requested reduced data or motion.
 function decorativeSceneAllowed() {
   if (typeof window === 'undefined') return false;
   const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -71,10 +70,10 @@ export default function App() {
   const [prismScene] = useState(decorativeSceneAllowed);
   const [settled] = useState(arrivedFromPrism);
   const intro = (home || fullTrips) && !settled;
-  const staticStage = sightseeing || operatorView || ((prismDemo || (home && settled)) && !prismScene);
+  const staticStage = operatorView || ((sightseeing || prismDemo || (home && settled)) && !prismScene);
 
-  // The 3D scene starts false on PRISM (its first paint is the HUD) and mounts once the browser is idle.
-  // Full trips mounts it immediately, exactly as before.
+  // Hotels and sightseeing paint the HUD first and mount the scene when idle.
+  // Home and full trips mount it immediately for the flight-window sequence.
   const [sceneReady, setSceneReady] = useState(fullTrips || home);
 
   useEffect(() => {
@@ -98,7 +97,7 @@ export default function App() {
     }
     const timerId = setTimeout(markReady, 1200);
     return () => clearTimeout(timerId);
-  }, [staticStage, fullTrips, prismScene, sceneReady]);
+  }, [staticStage, fullTrips, home, prismScene, sceneReady]);
 
   useEffect(() => {
     if (staticStage) {
@@ -117,14 +116,6 @@ export default function App() {
     document.title = `PRISM · ${titles[mode]}`;
   }, [mode]);
 
-  if (sightseeing) {
-    return (
-      <Hud mode={mode} navActions={<NavActions compact showPackageId={false} />}>
-        <Suspense fallback={<p role="status">Loading attractions…</p>}><Sightseeing key={mode} /></Suspense>
-      </Hud>
-    );
-  }
-
   return (
     <>
       {!staticStage && sceneReady && (
@@ -142,9 +133,9 @@ export default function App() {
             <Suspense fallback={null}><OperatorHeader /></Suspense>
           ) : prismDemo ? (
             <Suspense fallback={<p className="results__muted" role="status">Loading hotels &amp; stays…</p>}><PrismSearch /></Suspense>
-          ) : (
+          ) : fullTrips ? (
             <Suspense fallback={null}><RequestForm /></Suspense>
-          )
+          ) : null
         }
         packageModifier={
           home ? (
@@ -153,12 +144,16 @@ export default function App() {
             <Suspense fallback={<p className="results__muted" role="status">Loading operator console…</p>}><OperatorWorkspace /></Suspense>
           ) : prismDemo ? (
             <Suspense fallback={null}><PrismResults /></Suspense>
-          ) : (
+          ) : fullTrips ? (
             <Suspense fallback={null}><PackagePanel /></Suspense>
-          )
+          ) : null
         }
-        navActions={<NavActions compact={!fullTrips} showPackageId={!home} />}
-      />
+        navActions={<NavActions />}
+      >
+        {sightseeing && (
+          <Suspense fallback={<p role="status">Loading attractions…</p>}><Sightseeing key={mode} /></Suspense>
+        )}
+      </Hud>
     </>
   );
 }

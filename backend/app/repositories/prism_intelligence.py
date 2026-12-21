@@ -472,7 +472,7 @@ def _quote_params(conn):
 
 
 def _sightseeing_source(conn, name, where, params, *, q, category, group_id, free_cancellation, transfer,
-                        guided, language, meal, max_duration_minutes, country=None):
+                        guided, language, meal, max_duration_minutes, country=None, meal_type=None, closest=False):
     """Use the same candidate listings for a dated page and its calendar."""
     scope = " AND ".join(where)
     source = "prism_experience_groups e"
@@ -494,15 +494,26 @@ def _sightseeing_source(conn, name, where, params, *, q, category, group_id, fre
         ids = heritage.catalogue()[1].get(country, ()) if name == heritage.DESTINATION else ()
         where.append("f.offer_id IN (SELECT value FROM json_each(?))")
         params.append(canonical_json(ids))
-    if category:
-        where.append("e.experience_category = ?")
-        params.append(category)
     if group_id:
         where.append("e.experience_group_id = ?")
         params.append(group_id)
-    clauses, values = _static_fact_clauses(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
-    where.extend(clauses)
-    params.extend(values)
+    # A specific meal already entails a meal. Count this preference only once.
+    clauses, values = _static_fact_clauses(free_cancellation, transfer, guided, language,
+                                           None if meal_type and meal else meal, max_duration_minutes)
+    if meal_type:
+        clauses.append("EXISTS (SELECT 1 FROM json_each(f.meals_json) dish WHERE dish.value = ?)")
+        values.append(meal_type)
+    if category:
+        clauses.append("e.experience_category = ?")
+        values.append(category)
+    score = "0"
+    if closest and clauses:
+        # Only soft constraints move into SELECT. Location, search, identity and availability stay mandatory.
+        score = " + ".join(f"CASE WHEN {clause} THEN 0 ELSE 1 END" for clause in clauses)
+        source_params = values + source_params
+    else:
+        where.extend(clauses)
+        params.extend(values)
     where.extend(["f.content_hash = o.payload_hash", "f.extractor_version = ?", "m.mapping_status != 'rejected'"])
     params.append(STATIC_FACTS_VERSION)
     source += """
@@ -510,7 +521,7 @@ def _sightseeing_source(conn, name, where, params, *, q, category, group_id, fre
         CROSS JOIN prism_offers o ON o.offer_id = f.offer_id AND o.active = 1 AND o.canonical_id = e.experience_group_id
         CROSS JOIN prism_supplier_experience_mappings m ON m.offer_id = o.offer_id
             AND m.experience_group_id = f.experience_group_id AND m.variant_id IS o.variant_id"""
-    return source, source_params, rank
+    return source, source_params, rank, score
 
 
 def sightseeing_calendar_rows(*, destination, dates, **filters):
@@ -519,7 +530,7 @@ def sightseeing_calendar_rows(*, destination, dates, **filters):
     with connect() as conn:
         conn.execute("BEGIN")
         name, where, params = _directory_scope(conn, "e", destination)
-        source, source_params, _ = _sightseeing_source(conn, name, where, params, **filters)
+        source, source_params, _, _ = _sightseeing_source(conn, name, where, params, **filters)
         return conn.execute(
             f"""WITH candidates AS MATERIALIZED (
                     SELECT e.experience_group_id AS id, m.mapping_id, o.valid_from, o.valid_until
@@ -549,7 +560,7 @@ def sightseeing_calendar_rows(*, destination, dates, **filters):
         ).fetchall()
 
 
-def sightseeing_rows(*, destination, date, limit, offset, **filters):
+def sightseeing_rows(*, destination, date, limit, offset, closest=False, **filters):
     """Page attractions and hydrate only matching listings, all in the same read snapshot."""
     _ensure_sightseeing_facts()
     with connect() as conn:
@@ -557,7 +568,7 @@ def sightseeing_rows(*, destination, date, limit, offset, **filters):
         name, where, params = _directory_scope(conn, "e", destination)
         scope = " AND ".join(where)
         # Two indexed boundary seeks per mapping, regardless of calendar length or quote versions.
-        span = conn.execute(
+        span = {} if closest else conn.execute(
             f"""SELECT MIN((SELECT MIN(applicable_date) FROM prism_experience_quotes
                             WHERE supplier_experience_mapping_id = m.mapping_id)) AS start,
                        MAX((SELECT MAX(applicable_date) FROM prism_experience_quotes
@@ -567,7 +578,7 @@ def sightseeing_rows(*, destination, date, limit, offset, **filters):
                 JOIN prism_offers o ON o.offer_id = m.offer_id AND o.active = 1
                 WHERE {scope} AND m.mapping_status != 'rejected'""", params,
         ).fetchone()
-        source, source_params, rank = _sightseeing_source(conn, name, where, params, **filters)
+        source, source_params, rank, score = _sightseeing_source(conn, name, where, params, closest=closest, **filters)
         if date:
             # Pick the newest version before checking eligibility. Never revive an old price after a blackout.
             quote = """CROSS JOIN prism_experience_quotes d ON d.id = (
@@ -585,13 +596,18 @@ def sightseeing_rows(*, destination, date, limit, offset, **filters):
             pricing = """o.total_price AS price_inr, NULL AS pricing_unit, NULL AS available_spots,
                          o.data_mode AS source_type"""
 
+        shortlist = ""
+        if closest:
+            shortlist = "ORDER BY misses, priority, quality DESC, price_inr, e.experience_group_id, o.offer_id LIMIT ?"
+            params.append(limit)
         rows = conn.execute(
             f"""WITH matches AS MATERIALIZED (
                     SELECT e.experience_group_id AS id, e.canonical_name AS name, e.quality_rating AS quality,
-                           o.offer_id, m.mapping_id, {pricing}, {rank} AS priority
+                           o.offer_id, m.mapping_id, {pricing}, {rank} AS priority, {score} AS misses
                     FROM {source}
                     {quote}
                     WHERE {" AND ".join(where)}
+                    {shortlist}
                 ), groups_found AS (
                     SELECT id, name, quality, priority, COUNT(*) AS listings FROM matches GROUP BY id
                 ), page AS (
@@ -614,7 +630,7 @@ def sightseeing_rows(*, destination, date, limit, offset, **filters):
                     JOIN prism_experience_static_facts f ON f.offer_id = h.offer_id
                 )
                 SELECT * FROM totals LEFT JOIN details ON TRUE
-                ORDER BY priority, quality DESC, name, id, price_inr, offer_id""",
+                ORDER BY misses, priority, quality DESC, name, id, price_inr, offer_id""",
             (*source_params, *params, limit, offset),
         ).fetchall()
     return dict(span), rows[0]["total"], rows[0]["matching_offers"], rows if rows[0]["id"] else []

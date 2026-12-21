@@ -170,13 +170,6 @@ export function HomeSearch({ navigate = go }) {
   );
 }
 
-function CityArt({ city, index }) {
-  const [failed, setFailed] = useState(false);
-  return !failed && city.image?.startsWith('https://')
-    ? <img src={city.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-    : <Postcard item={{ name: city.name, category: index % 2 ? 'nature' : 'city' }} />;
-}
-
 export function HomeSections() {
   const { cities, stays, heritage } = useDestinations();
   const supplierCities = cities.filter((d) => d.snapshot_dates?.length);
@@ -197,7 +190,7 @@ export function HomeSections() {
             {cities.map((d, index) => (
               <article key={d.name} className="home-city tilt" style={{ '--i': index }} {...tilt}>
                 <a className="home-city__art tilt__lift" href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`} tabIndex={-1} aria-hidden="true">
-                  <CityArt city={d} index={index} />
+                  <Postcard cityCard item={d} />
                 </a>
                 <div className="home-city__copy">
                   <p>{d.snapshot_dates?.length

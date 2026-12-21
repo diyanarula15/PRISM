@@ -24,6 +24,34 @@ function Landmark({ frame }) {
   );
 }
 
+function EiffelTower() {
+  return (
+    <g>
+      <path fillRule="evenodd" d="M259 9H261V22H265Q266 98 313 151H290C283 113 237 113 230 151H207Q254 98 255 22H259Z
+        M260 59Q257 85 244 109H276Q263 85 260 59Z" />
+      <path d="M253 22H267V27H253ZM241 79H279V84H241ZM226 108H294V115H226Z" />
+      <path d="M241 82H279M226 112H294" stroke="var(--color-canvas)" opacity=".44" strokeWidth="1.6" />
+    </g>
+  );
+}
+
+function ObservationWheel() {
+  return (
+    <g transform="translate(260 77)">
+      <circle r="57" fill="none" stroke="var(--color-ink)" strokeWidth="4" />
+      {Array.from({ length: 16 }, (_, i) => (
+        <g key={i} transform={`rotate(${i * 22.5})`}>
+          <path d="M0 0V-57" stroke="var(--color-ink)" strokeWidth="1.5" />
+          <circle cy="-59" r="5" />
+        </g>
+      ))}
+      <path d="M-33 74L-3 0H3L33 74H22L0 12L-22 74Z" />
+      <circle r="9" />
+      <circle r="4" fill="var(--color-accent)" />
+    </g>
+  );
+}
+
 function Sailboat() {
   return (
     <g transform="translate(240 147)">
@@ -69,15 +97,20 @@ function Hills({ seed }) {
   );
 }
 
-export default function Postcard({ item }) {
+export default function Postcard({ item, cityCard = false }) {
   const { name, category } = item;
   const seed = [...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
   const desert = /desert|bedouin/i.test(name);
-  const tower = /burj khalifa|dubai frame/i.test(name);
+  const tower = /burj khalifa|dubai frame/i.test(name) || (cityCard && name === 'Dubai');
+  const paris = cityCard && name === 'Paris';
+  const orlando = cityCard && name === 'Orlando';
+  const landmark = tower || paris || orlando;
   const sailing = /cruise|yacht|sail|abra |dhow|caldera|lagoon|lake ride|boat/i.test(name);
-  const nature = !desert && !sailing && !tower && /adventure|nature|garden|mountain|forest|wellness|temple|day_trip/i.test(category + name);
+  const nature = cityCard
+    ? ['Bali', 'Jaipur', 'Singapore'].includes(name)
+    : !desert && !sailing && !tower && /adventure|nature|garden|mountain|forest|wellness|temple|day_trip/i.test(category + name);
   const night = sailing || /evening|night/i.test(name);
-  const sun = tower ? 308 : desert ? 166 : 82 + seed % 340;
+  const sun = tower ? 308 : paris ? 196 : desert ? 166 : 82 + seed % 340;
   return (
     <svg viewBox="0 0 520 194" preserveAspectRatio="none" className={`sg-art${night ? ' sg-art--night' : ''}${desert ? ' sg-art--sand' : ''}`} aria-hidden="true">
       <circle cx={sun} cy={night ? 75 : 91} r={night ? 48 : 68} fill={desert ? 'var(--color-canvas)' : 'var(--color-accent)'} />
@@ -85,14 +118,16 @@ export default function Postcard({ item }) {
         width={45 + (i * seed) % 95} height={i % 2 ? 2 : 4} fill="var(--color-canvas)" opacity=".4" />)}
       {desert ? <Desert safari={/safari/i.test(name)} /> : nature ? <Hills seed={seed} /> : (
         <>
-          <g opacity={tower ? .46 : .68}><Skyline seed={seed} /></g>
+          <g opacity={landmark ? .46 : .68}><Skyline seed={seed} /></g>
           {tower && <Landmark frame={/frame/i.test(name)} />}
+          {paris && <EiffelTower />}
+          {orlando && <ObservationWheel />}
           <path d="M0 150H520V194H0Z" />
           <path d="M0 157H520" stroke="var(--color-canvas)" strokeOpacity=".45" />
           {Array.from({ length: 40 }, (_, i) => <rect key={i} x={(seed + i * 49) % 520} y={161 + i * 17 % 33}
             width={14 + i * 7 % 38} height="1.6" fill={i % 4 ? 'var(--color-canvas)' : 'var(--color-accent)'} opacity=".48" />)}
           {sailing && <Sailboat />}
-          {!tower && !sailing && <path d="M110 150H410L387 136H325V94L260 52L195 94V136H133Z
+          {!landmark && !sailing && <path d="M110 150H410L387 136H325V94L260 52L195 94V136H133Z
             M209 136V97H222V136ZM238 136V97H251V136ZM267 136V97H280V136ZM296 136V97H309V136Z" fillRule="evenodd" />}
         </>
       )}

@@ -6,7 +6,7 @@
  * below with live visual pulse feedback and one-click Undo. Zero network calls
  * on mount; never triggers discovery automatically.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { parsePrismRequest } from '../../services/quickRequestApi.js';
 import { createConciergeVoice, unlockConciergeAudio, useConciergeVoiceSettings } from '../../services/speech/conciergeVoice.js';
 import { playEarcon } from '../../services/speech/earcons.js';
@@ -47,6 +47,8 @@ export default function PrismVoiceFill({
 }) {
   const [input, setInput] = useState('');
   const [lastHeard, setLastHeard] = useState('');
+  const optionsId = useId();
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [lang, setLang] = useState('en-IN');
   const [parsing, setParsing] = useState(false);
   const [lastResult, setLastResult] = useState(null);
@@ -93,8 +95,12 @@ export default function PrismVoiceFill({
         supportedDateRange,
       });
       if (!mountedRef.current || abort.signal.aborted) return;
-      setLastResult(parsed);
-      const outcome = onLiveFill?.(parsed);
+      const outcome = sightseeing
+        ? await onLiveFill?.(parsed, { signal: abort.signal })
+        : onLiveFill?.(parsed);
+      if (!mountedRef.current || abort.signal.aborted || outcome?.cancelled) return;
+      const feedback = outcome?.reply ? { ...parsed, concierge_reply: outcome.reply } : parsed;
+      setLastResult(feedback);
       if (outcome?.applied?.length || outcome?.reset) {
         playEarcon('filled');
         setInput('');
@@ -102,14 +108,14 @@ export default function PrismVoiceFill({
       } else if (parsed.status === 'UNSUPPORTED_INTENT') {
         playEarcon('error');
       }
-      const spoken = parsed.concierge_reply || parsed.next_prompt || '';
+      const spoken = feedback.concierge_reply || feedback.next_prompt || '';
       // Only auto-speak out loud when the traveler spoke by voice; typed requests stay silent.
       if (fromVoice && spoken && voiceSettingsRef.current.enabled) {
         setSpokenSubtitle('');
         void speakerRef.current?.speak(spoken, { voice: voiceSettingsRef.current.preset });
       }
     } catch (err) {
-      if (mountedRef.current && err?.name !== 'AbortError') {
+      if (mountedRef.current && !abort.signal.aborted && err?.name !== 'AbortError') {
         setError(err?.message || 'Could not parse that preference. Please try again.');
         playEarcon('error');
       }
@@ -211,8 +217,42 @@ export default function PrismVoiceFill({
   const warningIssues = (lastResult?.issues ?? []).filter((i) => (i.severity === 'warning' || i.severity === 'clarification') && !i.candidates?.length
     && !lastResult.concierge_reply?.includes(i.message));
 
+  const voiceControls = (
+    <>
+      <button
+        type="button"
+        className="talk-fill__chip-btn"
+        aria-label={`PRISM speech language: ${lang === 'en-IN' ? 'Indian English' : 'Hindi and Hinglish'}`}
+        onClick={() => {
+          const next = lang === 'en-IN' ? 'hi-IN' : 'en-IN';
+          setLang(next);
+          if (isListening) {
+            controllerRef.current?.cancel();
+            void controllerRef.current?.start({ lang: next, context: speechContext });
+          }
+        }}
+      >
+        {lang === 'en-IN' ? 'EN-IN' : 'हिं+EN'}
+      </button>
+      <button
+        type="button"
+        className={`talk-fill__chip-btn${voiceSettings.enabled ? ' is-on' : ' is-muted'}`}
+        title={voiceSettings.enabled ? 'Mute Clara UK concierge voice' : 'Enable Clara UK concierge voice'}
+        aria-label={voiceSettings.enabled ? 'Mute British concierge voice' : 'Enable British concierge voice'}
+        aria-pressed={voiceSettings.enabled}
+        onClick={() => {
+          const next = !voiceSettings.enabled;
+          voiceSettings.setEnabled(next);
+          if (!next) speakerRef.current?.stop();
+        }}
+      >
+        {voiceSettings.enabled ? (speakState === 'speaking' ? 'UK ●' : 'UK ♪') : 'UK ✕'}
+      </button>
+    </>
+  );
+
   return (
-    <section className="talk-fill prism-voice-fill" aria-label={label}>
+    <section className={`talk-fill prism-voice-fill${sightseeing ? ' prism-voice-fill--sightseeing' : ''}`} aria-label={label}>
       <div className={`talk-fill__bar${isListening ? ' is-listening' : ''}${isTranscribing ? ' is-transcribing' : ''}`}>
         <ClaraMedallion
           compact
@@ -271,35 +311,23 @@ export default function PrismVoiceFill({
         </div>
 
         <div className="talk-fill__controls">
-          <button
-            type="button"
-            className="talk-fill__chip-btn"
-            aria-label={`PRISM speech language: ${lang === 'en-IN' ? 'Indian English' : 'Hindi and Hinglish'}`}
-            onClick={() => {
-              const next = lang === 'en-IN' ? 'hi-IN' : 'en-IN';
-              setLang(next);
-              if (isListening) {
-                controllerRef.current?.cancel();
-                void controllerRef.current?.start({ lang: next, context: speechContext });
-              }
-            }}
-          >
-            {lang === 'en-IN' ? 'EN-IN' : 'हिं+EN'}
-          </button>
-          <button
-            type="button"
-            className={`talk-fill__chip-btn${voiceSettings.enabled ? ' is-on' : ' is-muted'}`}
-            title={voiceSettings.enabled ? 'Mute Clara UK concierge voice' : 'Enable Clara UK concierge voice'}
-            aria-label={voiceSettings.enabled ? 'Mute British concierge voice' : 'Enable British concierge voice'}
-            aria-pressed={voiceSettings.enabled}
-            onClick={() => {
-              const next = !voiceSettings.enabled;
-              voiceSettings.setEnabled(next);
-              if (!next) speakerRef.current?.stop();
-            }}
-          >
-            {voiceSettings.enabled ? (speakState === 'speaking' ? 'UK ●' : 'UK ♪') : 'UK ✕'}
-          </button>
+          {sightseeing ? (
+            <button
+              type="button"
+              className="talk-fill__options"
+              aria-label="Examples and voice settings"
+              title="Examples and voice settings"
+              aria-controls={optionsId}
+              aria-expanded={optionsOpen}
+              onClick={() => setOptionsOpen(open => !open)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+                <circle cx="8.5" cy="7" r="2.5" />
+                <circle cx="15.5" cy="17" r="2.5" />
+              </svg>
+            </button>
+          ) : voiceControls}
           <button
             type="button"
             className="btn btn--primary btn--small"
@@ -394,7 +422,13 @@ export default function PrismVoiceFill({
         );
       })()}
 
-      <div className="talk-fill__samples" aria-label="PRISM voice fill examples">
+      <div
+        id={optionsId}
+        className="talk-fill__samples"
+        hidden={sightseeing && !optionsOpen}
+        aria-label={sightseeing ? 'Examples and voice settings' : 'PRISM voice fill examples'}
+      >
+        {sightseeing && voiceControls}
         <span className="talk-fill__samples-label">Try:</span>
         {samples.map((s) => (
           <button

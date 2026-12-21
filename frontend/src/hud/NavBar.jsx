@@ -34,8 +34,8 @@ function BrandMark() {
 
 /**
  * Top navigation bar.
- * @param {{ actions?: React.ReactNode, mode: 'sightseeing' | 'legacy' | 'prism' | 'operator' }} props
- *   actions - widgets (saved trips, booking lookup, "Plan holiday" button) mounted in
+ * @param {{ actions?: React.ReactNode, mode: 'home' | 'sightseeing' | 'heritage' | 'legacy' | 'prism' | 'operator' }} props
+ *   actions - widgets (saved trips and booking lookup) mounted in
  *   the [HACKATHON_NAV_ACTIONS_SLOT] to the right of the links.
  * @returns {JSX.Element}
  */
@@ -81,7 +81,7 @@ export default function NavBar({ actions, mode }) {
           </ul>
         </nav>
 
-        {/* [HACKATHON_NAV_ACTIONS_SLOT] - saved trips / find booking / plan */}
+        {/* [HACKATHON_NAV_ACTIONS_SLOT] - saved trips / find booking */}
         <Slot name="HACKATHON_NAV_ACTIONS_SLOT" className="slot--nav-actions">
           {actions}
         </Slot>

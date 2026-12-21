@@ -361,7 +361,7 @@ function SavedAs({ pkg }) {
       setCopied(false);
     }
   };
-  // one quiet line: the ID is what the top bar's "Package ID" box reopens; Copy gives the full value
+  // Saved trips can reopen the package by ID. Copy gives the full value.
   return (
     <p className="results__muted">
       Package ID{' '}

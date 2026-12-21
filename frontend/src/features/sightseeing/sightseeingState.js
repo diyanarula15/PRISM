@@ -95,6 +95,7 @@ export function createSightseeingStore() {
         // A previously offered departure may have just sold out.
         compareDates();
       }
+      return result;
     } catch (error) {
       if (!signal.aborted) setState({ loading: false, error: error.message });
     }
@@ -110,7 +111,7 @@ export function createSightseeingStore() {
       const facets = prepared || await getExperienceFacets(destination, { signal });
       if (signal.aborted) return;
       setState({ facets });
-      await loadPage();
+      return loadPage();
     } catch (error) {
       if (!signal.aborted) setState({ loading: false, error: error.message });
     }
@@ -156,6 +157,7 @@ export function createSightseeingStore() {
         ? { ...closedCalendar, start, open: true, loading: true }
         : calendar,
     });
+    if (!delay) return loadPage();
     timer = setTimeout(loadPage, delay);
   }
 
@@ -168,19 +170,22 @@ export function createSightseeingStore() {
     update(filters, 0, key === 'q' ? 220 : 0, inWeek);
   }
 
-  /** Apply what Clara understood: an optional change of destination, then filters to set or drop. */
+  /** Resolve with Clara's matching page, or undefined if superseded or the catalogue failed. */
   async function applyRequest(destination, patch = {}, prepared = null, replace = false) {
     const merged = base => {
       const next = { ...base };
       if ('meal' in patch) delete next.meal_type;
+      if (patch.refundable === true && !('free_cancellation' in patch)) delete next.free_cancellation;
       for (const [key, value] of Object.entries(patch)) {
         if (value == null || value === false || value === '') delete next[key];
         else next[key] = value;
       }
       return next;
     };
-    if (destination && destination !== getState().destination) await selectDestination(destination, merged({}), prepared);
-    else update(merged(replace ? {} : getState().filters));
+    const switching = destination && destination !== getState().destination;
+    const filters = merged(switching || replace ? {} : getState().filters);
+    const result = await (switching ? selectDestination(destination, filters, prepared) : update(filters));
+    if (getState().filters === filters) return result;
   }
 
   async function checkFacts() {

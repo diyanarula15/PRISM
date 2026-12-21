@@ -174,3 +174,13 @@ def test_calendar_bounds_and_missing_data(isolated):
     calendar = _calendar(destination="unknown", start="2028-02-29", days=31)
     assert len(calendar) == 31 and calendar[-1]["date"] == "2028-03-30"
     assert all(day["status"] == "unknown" for day in calendar)
+
+
+def test_alternative_keeps_the_attraction_and_names_unmet_dinner_filter(isolated):
+    result = _browse(q="monkey", meal=True, meal_type="dinner", free_cancellation=True)
+    assert result["total"] == 0 and result["items"] == []
+    closest = result["alternatives"][0]
+    assert "Free cancellation" in closest["kept"]
+    assert closest["filters"]["q"] == "monkey" and "meal_type" not in closest["filters"]
+    assert closest["item"]["offer_count"] == 1 and closest["changes"]
+    assert _browse(**closest["filters"])["total"] == 1

@@ -1,9 +1,11 @@
 """Read-only tour comparisons. A snapshot observation is neither a seat count nor a booking."""
 from collections import Counter, defaultdict
+from heapq import nsmallest
 from pathlib import Path
 
+from app.lib.time import parse_date
 from app.prism.normalize import fold_text
-
+from app.prism.sightseeing_matches import match_preferences
 from app.prism.supplier_tours import CITIES, DATES, SUPPLIERS
 from app.repositories import supplier_tours as repo
 
@@ -116,6 +118,45 @@ def _group(products, day):
             "category": categories.most_common(1)[0][0] if categories else "sightseeing"}
 
 
+def _alternatives(city, date, filters):
+    requested = {k: v for k, v in filters.items() if v is not None}
+    scope = {k: requested[k] for k in ("q", "group_id", "country") if k in requested}
+    candidates = city.matches(**scope)
+    if date:
+        same_day = [p for p in candidates if date in p["prices"]]
+        candidates = same_day or candidates
+    distance = {day: abs((parse_date(day) - parse_date(date)).days) if date else 0 for day in DATES}
+    ranked = []
+    for rank, product in enumerate(candidates):
+        prices = product["prices"]
+        day = min(prices, key=lambda d: (distance[d], prices[d][0], d))
+        adjusted, kept, changes = match_preferences(product, requested)
+        if date:
+            adjusted["date"] = day
+            if date != day:
+                changes.append(f"Recorded on {day}")
+        # Prefer verified refundability over unknown terms, then a known non-refundable offer.
+        refund_rank = 0
+        if requested.get("free_cancellation") or requested.get("refundable"):
+            refund_rank = {True: 0, None: 1, False: 2}[product["refundable"]]
+        score = (len(changes), refund_rank, distance[day])
+        order = (rank if scope.get("q") else 0, prices[day][0], product["id"])
+        ranked.append((score, order, product, day, adjusted, kept, changes))
+
+    # Give different attractions a turn before repeating a group at the same score.
+    first = {}
+    for score, order, product, *_ in ranked:
+        key = score, product["group_id"]
+        first[key] = min(order, first.get(key, order))
+
+    def priority(row):
+        score, order, product = row[:3]
+        return score, order != first[score, product["group_id"]], order
+
+    return [{"item": _group([p], day), "filters": adjusted, "kept": kept, "changes": changes}
+            for _, _, p, day, adjusted, kept, changes in nsmallest(3, ranked, key=priority)]
+
+
 def browse(city, *, date, offset, limit, **filters):
     matches = city.matches(**filters)
     groups = defaultdict(list)
@@ -131,6 +172,7 @@ def browse(city, *, date, offset, limit, **filters):
         ordered.sort(key=lambda group: (group[0]["priority"], -len({p["supplier"] for p in group}),
                                         -len(group), group[0]["group"].casefold()))
     return {"total": len(groups), "matching_offers": sum(map(len, ordered)), "limit": limit, "offset": offset,
+            "alternatives": _alternatives(city, date, filters) if not groups and not offset else [],
             "date_range": {"start": DATES[0], "end": DATES[-1]},
             "snapshots": [_summary(matches, day) for day in DATES],
             "items": [_group(group, date) for group in ordered[offset:offset + limit]]}

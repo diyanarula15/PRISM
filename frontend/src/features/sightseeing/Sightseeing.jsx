@@ -8,11 +8,19 @@ import { formatDate, formatDuration, formatINR, humanize, plural } from '../form
 import { createSightseeingStore, HERITAGE, PAGE_SIZE } from './sightseeingState.js';
 import AvailabilityWeek from './AvailabilityWeek.jsx';
 import { getExperienceFacets } from '../../services/prismApi.js';
-import { SnapshotDates, SupplierCard, SupplierDetails, originalPrice } from './SupplierTours.jsx';
+import { Photo, SnapshotDates, SupplierCard, SupplierDetails, originalPrice } from './SupplierTours.jsx';
 import Postcard from './Postcard.jsx';
 import './sightseeing.css';
 
-const HeritageMap = lazy(() => import('./HeritageMap.jsx'));
+const HeritagePhoto = lazy(() => import('./HeritagePhoto.jsx'));
+
+function HeritageCover({ item, detail = false }) {
+  return (
+    <Suspense fallback={<span className="sg-heritage-cover" />}>
+      <HeritagePhoto key={item.site.id} item={item} detail={detail} />
+    </Suspense>
+  );
+}
 
 const FILTERS = [
   ['free_cancellation', 'Free cancellation'], ['transfer', 'Transfers included'],
@@ -44,6 +52,7 @@ const CLARA_SAMPLES = [
   { label: 'Free cancellation · family', text: 'Family things to do with free cancellation' },
 ];
 const SUPPLIER_SAMPLES = [
+  { label: 'Dinner + free cancellation', text: 'Show me all tours with dinner and free cancellation' },
   { label: 'Dubai · safari + dinner', text: 'Desert safari in Dubai with dinner and pickup' },
   { label: 'Paris · Louvre', text: 'Louvre in Paris' },
   { label: 'Orlando · Space Center', text: 'Kennedy Space Center in Orlando' },
@@ -53,6 +62,24 @@ const HERITAGE_SAMPLES = [
   { label: 'Natural sites · guided', text: 'Natural sites with a guide' },
   { label: 'Machu Picchu', text: 'Machu Picchu with free cancellation' },
 ];
+
+function searchReply(page, filters) {
+  if (page.total) return null;
+  const options = page.alternatives || [];
+  if (!options.length) {
+    return filters.date
+      ? 'I couldn’t find a match on that date. Try a different date or remove a filter.'
+      : 'I couldn’t find that combination. Try a different attraction or remove a filter.';
+  }
+  const first = options[0];
+  const count = plural(options.length, 'close match', 'close matches');
+  if (page.snapshots && filters.free_cancellation && first.filters.refundable) {
+    const meal = first.filters.meal_type;
+    const included = meal ? `includes ${meal} and is` : 'is';
+    return `I couldn’t confirm free cancellation. I found ${count}. The first option ${included} refundable, but cancellation fees may apply.`;
+  }
+  return `No tour matched every filter. I found ${count}. ${first.changes.join(', ')} for the first option.`;
+}
 
 /** Clara: say or type what you want and the filters below are set for you. */
 function Clara({ state, store, initial }) {
@@ -92,16 +119,19 @@ function Clara({ state, store, initial }) {
       autoRunText={handoff.get('ask') || ''}
       autoRunVoice={handoff.get('voice') === '1'}
       parseRequest={parse}
-      onLiveFill={parsed => {
+      onLiveFill={async (parsed, { signal }) => {
         if (parsed.reset) {
           store.update({});
           setFilled([]);
           return { reset: true, applied: [] };
         }
         if (parsed.status !== 'UPDATED') return { applied: [] };
-        store.applyRequest(parsed.destination, parsed.filters, parsed.target, parsed.replace_filters);
-        setFilled(parsed.applied.map(key => ({ q: 'search', max_duration_minutes: 'duration', meal_type: parsed.filters.meal_type }[key] || key)));
-        return { applied: parsed.applied };
+        const page = await store.applyRequest(parsed.destination, parsed.filters, parsed.target, parsed.replace_filters);
+        if (!page || signal.aborted) return { cancelled: true };
+        const reply = searchReply(page, store.getState().filters);
+        setFilled(reply ? [] : parsed.applied.filter(key => key !== 'meal_type')
+          .map(key => ({ q: 'search', max_duration_minutes: 'duration', meal: parsed.filters.meal_type }[key] || key)));
+        return { applied: parsed.applied, reply };
       }}
     />
   );
@@ -164,7 +194,7 @@ function Filters({ state, store }) {
           Free cancellation unverified ×
         </button>}
         {flags.map(([key, label]) => (
-          <button key={key} aria-pressed={!!filters[key]} disabled={!facets[key]}
+          <button key={key} aria-pressed={!!filters[key]} disabled={!facets[key] && !filters[key]}
             onClick={() => store.filter(key, !filters[key])}>
             <span aria-hidden="true">{filters[key] ? '✓' : '+'}</span> {key === 'meal' && filters.meal_type ? humanize(filters.meal_type) + ' included' : label}
           </button>
@@ -191,9 +221,7 @@ function Card({ item, index, onClick }) {
   const times = durations.length ? [...new Set([Math.min(...durations), Math.max(...durations)])].map(formatDuration).join(' – ') : '';
   return (
     <button className="sg-card tilt" style={{ '--i': index }} onClick={onClick} {...tilt}>
-      {item.site ? <Suspense fallback={<div className="sg-art sg-map" />}>
-        <HeritageMap site={item.site} />
-      </Suspense> : <Postcard item={item} />}
+      {item.site ? <HeritageCover item={item} /> : <Postcard item={item} />}
       <span className="sg-copy">
         <span className="sg-meta">{[item.site?.countries.slice(0, 2).join(' · '), humanize(item.category), times].filter(Boolean).join('  ·  ')}</span>
         <strong>{item.name}</strong>
@@ -236,11 +264,54 @@ function SupplierList({ items, open }) {
   );
 }
 
+function ClosestMatches({ options, open, apply, explainRefunds }) {
+  return (
+    <div className="sg-nearby">
+      <div className="sg-toolbar">
+        <div aria-live="polite">
+          <h2>No exact match · {plural(options.length, 'close option')}</h2>
+          <p>{explainRefunds
+            ? 'Refundable tours may still charge a cancellation fee. These suppliers don’t list fee-free cancellation terms.'
+            : 'These tours come closest to your request. Your original filters are still selected.'}</p>
+        </div>
+      </div>
+      <div className="sg-grid">
+        {options.map(({ item, changes, kept, filters }) => {
+          const supplierTour = Boolean(item.listings);
+          const offer = supplierTour ? item.listings[0] : item.variants[0].offers[0];
+          const date = filters.date || offer.observed;
+          return (
+            <article className="sg-alternative" key={offer.id}>
+              <button className="sg-card" onClick={() => open({ ...item, suggestedDate: date })}>
+                {item.site ? <HeritageCover item={item} /> : <Photo item={item} src={item.image} />}
+                <span className="sg-copy">
+                  <span className="sg-meta">
+                    {offer.supplier.replace('Supplier', 'Supplier ')}{date && ` · ${formatDate(date)}`}
+                  </span>
+                  <strong>{supplierTour ? offer.name : item.name}</strong>
+                  {kept.length > 0 && <span className="sg-kept">{kept.join(' · ')}</span>}
+                  <span className="sg-changes">{changes.join(' · ')}</span>
+                  <span className="sg-cta">
+                    <span>{supplierTour ? `${originalPrice(offer)} · ≈ ${formatINR(offer.price_inr)}` : price(offer.price_inr, offer.fee_basis)}</span>
+                    <b className="sg-btn">Details →</b>
+                  </span>
+                </span>
+              </button>
+              <button className="sg-adjust" onClick={() => apply(filters)}>Search with these changes →</button>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Details({ item, destination, date }) {
   return (
     <>
       <p className="sg-meta">{destination} · {date ? formatDate(date) : 'Catalogue prices'}</p>
       <h2 id="sg-title">{item.name}</h2>
+      {item.site && <HeritageCover item={item} detail />}
       {item.site && <p className="sg-provenance">
         {item.site.countries.join(' · ')} · Inscribed {item.site.year} ·{' '}
         <a target="_blank" rel="noreferrer" href={`https://whc.unesco.org/en/list/${item.site.id}/`}>UNESCO site record ↗</a>
@@ -410,6 +481,13 @@ export default function Sightseeing() {
       <section tabIndex={-1} ref={results} className="sg-results" aria-label="Sightseeing results" aria-busy={loading}>
         {error ? <p role="alert">{error} <button className="btn" onClick={store.retry}>Retry</button></p>
           : loading ? <p role="status">Finding attractions…</p>
+          : result?.alternatives?.length ? <ClosestMatches
+            options={result.alternatives} open={setDetail} explainRefunds={snapshot && filters.free_cancellation}
+            apply={criteria => {
+              setManualChanges(n => n + 1);
+              setRaw(false);
+              store.update(criteria);
+            }} />
           : result && <>
             <div className="sg-toolbar">
               <div>
@@ -447,8 +525,8 @@ export default function Sightseeing() {
       </section>
       {detail && <Dialog close={() => setDetail(null)}>
         {detail === 'about' ? <Explanation state={state} checkFacts={store.checkFacts} /> :
-          detail.listings ? <SupplierDetails item={detail} dates={snapshot} date={filters.date} /> :
-          <Details item={detail} destination={destination} date={filters.date} />}
+          detail.listings ? <SupplierDetails item={detail} dates={snapshot} date={detail.suggestedDate || filters.date} /> :
+          <Details item={detail} destination={destination} date={detail.suggestedDate || filters.date} />}
       </Dialog>}
     </div>
   );

@@ -86,6 +86,23 @@ def test_api_comparison_preserves_source_precision_dates_and_original_destinatio
     assert not get(supplier="SupplierB", meal_type="dinner")["items"]
     assert not get(free_cancellation=True)["items"]
     assert get(refundable=True, meal_type="dinner")["matching_offers"] == 1
+    dinner = get(q="walk", meal=True, meal_type="dinner", free_cancellation=True)
+    assert dinner["total"] == dinner["matching_offers"] == 0 and not dinner["items"]
+    assert all(day["listings"] == 0 for day in dinner["snapshots"])
+    best = dinner["alternatives"][0]
+    assert best["item"]["listings"] == [a]
+    assert set(best["kept"]) == {"Dinner included", "Refundable"}
+    assert best["changes"] == ["Free cancellation unconfirmed"]
+    assert best["filters"] == {"q": "walk", "meal": True, "meal_type": "dinner", "refundable": True}
+    assert get(**best["filters"])["matching_offers"] == 1
+    same_day, = get(q="walk", date=DATES[1], meal_type="dinner")["alternatives"]
+    assert same_day["filters"] == {"q": "walk", "date": DATES[1]}
+    assert same_day["item"]["listings"][0]["supplier"] == "SupplierB"
+    assert "Dinner unconfirmed" in same_day["changes"]
+    assert not get(q="unrelated", meal=True)["alternatives"]
+    assert not get(q="walk", meal_type="dinner", offset=1)["alternatives"]
+    nearby = get(q="walk", date="2026-10-31", meal_type="dinner")["alternatives"][0]
+    assert nearby["filters"]["date"] == DATES[0] and DATES[0] in nearby["changes"][0]
     assert get(date="2026-10-31")["total"] == 0
     days = get("sightseeing/calendar", start=DATES[0], days=2)["days"]
     assert days[0]["listings"] == 3
