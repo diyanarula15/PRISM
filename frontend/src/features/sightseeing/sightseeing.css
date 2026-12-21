@@ -236,3 +236,30 @@ body:has(.sg-dialog[open]) { overflow: hidden; }
   .sg-week-days button { padding: 8px; }
   .sg-week-days strong { margin: 0; font-size: .86rem; }
 }
+
+.sg-world, .sg-dialog a { color: var(--rust); font-weight: 600; }
+.sg-world { display: inline-block; font-size: .9rem; margin-left: 8px; }
+.sg-world:hover, .sg-dialog a:hover { text-decoration: underline; }
+.sg-bar .sg-country { max-width: 155px; }
+.sg-heritage .sg-copy strong, .sg-heritage .sg-list strong { overflow-wrap: anywhere; }
+.sg-heritage .sg-map {
+  aspect-ratio: 520 / 194;
+  background: var(--wash);
+  fill: color-mix(in srgb, var(--color-ink) 27%, var(--color-canvas));
+}
+.sg-map:has(+ .sg-copy) { flex-shrink: 0; }
+.sg-heritage .sg-card:nth-child(3n+2) .sg-map { fill: color-mix(in srgb, var(--color-accent) 36%, var(--color-canvas)); }
+.sg-heritage .sg-card:nth-child(3n) .sg-map { fill: color-mix(in srgb, var(--color-ink) 60%, var(--color-canvas)); }
+@media (max-width: 1220px) {
+  .sg-heritage .sg-bar { flex-wrap: wrap; }
+  .sg-heritage .sg-search { flex-basis: 100%; }
+  .sg-heritage .sg-country { padding-left: 0; border: none; }
+}
+@media (max-width: 980px) {
+  .sg-heritage .sg-heading h1 { font-size: clamp(1.9rem, 5.2vw, 3rem); }
+  .sg-world { display: block; margin: 6px 0 0; }
+}
+@media (max-width: 560px) {
+  .sg-heritage .sg-heading h1 label { display: block; }
+  .sg-heritage .sg-heading h1 { font-size: clamp(1.8rem, 9.4vw, 3rem); }
+}

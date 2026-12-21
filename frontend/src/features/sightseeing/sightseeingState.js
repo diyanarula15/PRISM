@@ -2,6 +2,7 @@ import { createStore } from '../../state/store.js';
 import { getExperienceFacets, getPrismDestinations, getSightseeing, getSightseeingCalendar } from '../../services/prismApi.js';
 import { addDays, isWithin } from '../price-landscape/dateUtils.js';
 
+export const HERITAGE = 'World Heritage';
 export const PAGE_SIZE = 12;
 
 export const WEEK = 7;
@@ -15,7 +16,7 @@ function weekStart(range, date) {
 
 export function createSightseeingStore() {
   const store = createStore({
-    calendar: closedCalendar, destinations: [], destination: '', filters: {}, offset: 0,
+    calendar: closedCalendar, destinations: [], heritageCount: 0, destination: '', filters: {}, offset: 0,
     facets: null, result: null, loading: true, error: null, check: '', checking: false,
   });
   const { getState, setState } = store;
@@ -102,12 +103,15 @@ export function createSightseeingStore() {
       const data = await getPrismDestinations({ signal });
       if (signal.aborted) return;
       const destinations = data.destinations.filter(d => d.counts.canonical_experiences > 0).map(d => d.name);
-      setState({ destinations });
+      const heritageCount = data.destinations.find(d => d.name === HERITAGE)?.counts.canonical_experiences || 0;
+      setState({ destinations, heritageCount });
       if (!destinations.length) {
         setState({ loading: false, error: 'There are no attractions in this catalogue yet.' });
         return;
       }
-      await selectDestination(destinations.includes('Dubai') ? 'Dubai' : destinations[0]);
+      const featured = destinations.includes('Dubai') ? 'Dubai' : destinations[0];
+      const showHeritage = new URLSearchParams(window.location.search).get('view') === 'heritage';
+      await selectDestination(showHeritage && heritageCount ? HERITAGE : featured);
     } catch (error) {
       if (!signal.aborted) setState({ loading: false, error: error.message });
     }

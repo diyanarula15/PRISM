@@ -595,3 +595,22 @@ def dismiss_quarantine_record(quarantine_id: int, *, reason: str, actor: str = "
         actor=actor,
         reason=reason,
     )
+
+
+def ensure_heritage_catalogue() -> int:
+    """Load a versioned offline catalogue once, alongside existing city inventory."""
+    from app.prism import heritage
+    from app.prism.generator.heritage import OFFERS_PER_SITE, offers_for_site
+
+    sites, _, _ = heritage.catalogue()
+    expected = OFFERS_PER_SITE * len(sites)
+    if repo.active_heritage_offers(heritage.PROFILE) == expected:
+        return 0
+    result = ingest_batch(
+        {"experiences": [offer for site in sites for offer in offers_for_site(site)]},
+        source_name="World Heritage tours · offline sample", data_mode="synthetic",
+        dataset_profile=heritage.PROFILE,
+    )
+    if repo.active_heritage_offers(heritage.PROFILE) != expected:
+        raise RuntimeError(f"Heritage import incomplete: {result['counts']}")
+    return expected

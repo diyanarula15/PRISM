@@ -91,7 +91,8 @@ export function formatDuration(minutes) {
 }
 
 /** (2, 'night') → "2 nights" */
-export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const plural = (n, one, many = `${one}s`) =>
+  `${Number.isInteger(n) ? n.toLocaleString('en-US') : n} ${n === 1 ? one : many}`;
 
 /** "AIRPORT_TAXI" → "Airport taxi" */
 export const humanize = (code) =>

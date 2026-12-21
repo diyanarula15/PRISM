@@ -6,6 +6,7 @@ import json
 from itertools import groupby
 
 from app.lib.time import date_range
+from app.prism import heritage
 from app.prism.sightseeing_parser import parse_sightseeing_offer
 from app.repositories.prism_intelligence import sightseeing_calendar_rows, sightseeing_rows
 
@@ -53,9 +54,10 @@ def _attraction(rows):
         flags = {offer["free_cancellation"] for offer in variant["offers"]}
         variant["free_cancellation"] = True if True in flags else False if flags == {False} else None
         variant["languages"] = sorted({lang for offer in variant["offers"] for lang in offer["languages"]})
+    site = heritage.catalogue()[2].get(first["offer_id"]) if first["dataset_profile"] == heritage.PROFILE else None
     cheapest = next(iter(variants.values()))["offers"][0]
     return {
-        "id": first["id"], "name": first["name"], "category": first["category"], "quality": first["quality"],
+        "id": first["id"], "name": first["name"], "site": site, "category": first["category"], "quality": first["quality"],
         "offer_count": len(rows), "supplier_count": len({r["supplier"] for r in rows}),
         "variant_count": len(variants), "min_price_inr": cheapest["price_inr"], "fee_basis": cheapest["fee_basis"],
         "variants": list(variants.values()),

@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../state/store.js';
 import DateField from '../DateField.jsx';
 import { formatDate, formatDuration, formatINR, humanize, plural } from '../format.js';
-import { createSightseeingStore, PAGE_SIZE } from './sightseeingState.js';
+import { createSightseeingStore, HERITAGE, PAGE_SIZE } from './sightseeingState.js';
 import AvailabilityWeek from './AvailabilityWeek.jsx';
 import Postcard from './Postcard.jsx';
 import './sightseeing.css';
+
+const HeritageMap = lazy(() => import('./HeritageMap.jsx'));
 
 const FILTERS = [
   ['free_cancellation', 'Free cancellation'], ['transfer', 'Transfers included'],
@@ -15,7 +17,7 @@ const FILTERS = [
 function Grouping({ facets, onClick }) {
   return (
     <button className="sg-proof" onClick={onClick}>
-      <span><b>{facets.listings}</b> Supplier listings</span>
+      <span><b>{facets.listings.toLocaleString('en-US')}</b> Supplier listings</span>
       <svg viewBox="0 0 110 60" aria-hidden="true">
         {[6, 18, 30, 42, 54].map(y => (
           <g key={y}>
@@ -25,7 +27,7 @@ function Grouping({ facets, onClick }) {
         ))}
         <circle cx="103" cy="30" r="5" />
       </svg>
-      <span><b>{facets.attractions}</b> Attractions</span>
+      <span><b>{facets.attractions.toLocaleString('en-US')}</b> Attractions</span>
       <span className="sg-explain">How PRISM groups tours ↗</span>
     </button>
   );
@@ -42,9 +44,16 @@ function Filters({ state, store }) {
             <circle cx="10" cy="10" r="7" /><path d="m15.5 15.5 6 6" />
           </svg>
           <input type="search" aria-label="Search attractions" maxLength={200}
-            placeholder={state.destination === 'Dubai' ? 'Search Burj Khalifa, desert safari…' : 'Search attractions…'}
+            placeholder={state.destination === 'Dubai' ? 'Search Burj Khalifa, desert safari…' : state.destination === HERITAGE ? 'Search Taj Mahal, Galápagos…' : 'Search attractions…'}
             value={filters.q || ''} onChange={event => store.filter('q', event.target.value)} />
         </label>
+        {facets.countries?.length > 0 && (
+          <select className="sg-country" aria-label="Country or territory" value={filters.country || ''}
+            onChange={event => store.filter('country', event.target.value)}>
+            <option value="">All countries</option>
+            {facets.countries.map(country => <option key={country}>{country}</option>)}
+          </select>
+        )}
         {facets.categories?.length > 0 && (
           <select aria-label="Tour category" value={filters.category || ''}
             onChange={event => store.filter('category', event.target.value)}>
@@ -98,9 +107,11 @@ function Card({ item, onClick }) {
   const times = durations.length ? [...new Set([Math.min(...durations), Math.max(...durations)])].map(formatDuration).join(' – ') : '';
   return (
     <button className="sg-card" onClick={onClick}>
-      <Postcard item={item} />
+      {item.site ? <Suspense fallback={<div className="sg-art sg-map" />}>
+        <HeritageMap site={item.site} />
+      </Suspense> : <Postcard item={item} />}
       <span className="sg-copy">
-        <span className="sg-meta">{[humanize(item.category), times].filter(Boolean).join('  ·  ')}</span>
+        <span className="sg-meta">{[item.site?.countries.slice(0, 2).join(' · '), humanize(item.category), times].filter(Boolean).join('  ·  ')}</span>
         <strong>{item.name}</strong>
         <span className="sg-perks">
           {item.variants.slice(0, 2).map((variant, index) => {
@@ -143,6 +154,10 @@ function Details({ item, destination, date }) {
     <>
       <p className="sg-meta">{destination} · {date ? formatDate(date) : 'Catalogue prices'}</p>
       <h2 id="sg-title">{item.name}</h2>
+      {item.site && <p className="sg-provenance">
+        {item.site.countries.join(' · ')} · Inscribed {item.site.year} ·{' '}
+        <a target="_blank" rel="noreferrer" href={`https://whc.unesco.org/en/list/${item.site.id}/`}>UNESCO site record ↗</a>
+      </p>}
       <p>{plural(item.offer_count, 'listing')} from {plural(item.supplier_count, 'supplier')}. Compare the inclusions first, then check each supplier’s terms.</p>
       {item.variants.map((variant, index) => {
         const guide = { group_guide: 'Group guide', private_guide: 'Private guide', audio_guide: 'Audio guide' }[variant.guide_mode];
@@ -179,7 +194,7 @@ function Details({ item, destination, date }) {
                   <div>
                     <b>{price(offer.price_inr, offer.fee_basis)}</b>
                     {Number.isFinite(offer.available_spots) && <p>{plural(offer.available_spots, 'spot')} left</p>}
-                    <a href={`/?${params}`}>Preview in a trip →</a>
+                    {!item.site && <a href={`/?${params}`}>Preview in a trip →</a>}
                   </div>
                 </article>
               );
@@ -187,7 +202,8 @@ function Details({ item, destination, date }) {
           </section>
         );
       })}
-      <p>Sample inventory. The planner checks dates, availability and trip cost before you apply a change.</p>
+      <p>{item.site ? 'These sample tours exclude admission. Prices and availability are simulated. Trip planning is available in the six city catalogues.' :
+        'Sample inventory. The planner checks dates, availability and trip cost before you apply a change.'}</p>
     </>
   );
 }
@@ -203,7 +219,10 @@ function Explanation({ state, checkFacts }) {
       <p>PRISM compares attraction names and locations across suppliers. In {destination}, {facets.listings} listings map to {facets.attractions} attractions.</p>
       <h3>Keep different tickets separate</h3>
       <p>Admission, transfers, guide service and duration can change what you get. Each option lists supplier prices and cancellation policies together.</p>
-      <p>{destination === 'Dubai' && 'Dubai features Burj Khalifa and Desert Safari first. '}PRISM orders the remaining attractions by quality rating and uses relevance when you search.</p>
+      {destination === HERITAGE ? <p>Names, locations and inscription years come from the{' '}
+        <a href="https://www.kaggle.com/datasets/darkmatternet/unesco-world-heritage-sites-dataset-19782026" target="_blank" rel="noreferrer">Kaggle World Heritage dataset ↗</a>.
+        Each site has three fictional supplier listings. A cross-border site counts once even when it appears under several countries. We feature the Taj Mahal, Great Barrier Reef and Machu Picchu first.</p> :
+      <p>{destination === 'Dubai' && 'Dubai features Burj Khalifa and Desert Safari first. '}PRISM orders the remaining attractions by quality rating and uses relevance when you search.</p>}
       <h3>Filter before opening a listing</h3>
       <p>PRISM stores facts from supplier records locally. One offer must meet every selected filter. Missing information never counts as a match.</p>
       {freshness && <p className="sg-refresh">Last catalogue check across all destinations · {freshness.scanned} records checked · {freshness.unchanged} unchanged · {freshness.extracted} extracted · {freshness.removed} removed</p>}
@@ -242,6 +261,7 @@ export default function Sightseeing() {
   const [raw, setRaw] = useState(false);
   const [detail, setDetail] = useState(null);
   const results = useRef(null);
+  const heritage = destination === HERITAGE;
 
   useEffect(() => {
     store.start();
@@ -255,7 +275,7 @@ export default function Sightseeing() {
   }
 
   return (
-    <div className="sg">
+    <div className={heritage ? 'sg sg-heritage' : 'sg'}>
       <section className="sg-heading">
         <div>
           <p className="sg-kicker">Sightseeing · Sample catalogue</p>
@@ -266,7 +286,12 @@ export default function Sightseeing() {
               {destinations.map(city => <option key={city}>{city}</option>)}
             </select>
           </label>}</h1>
-          <p>Compare tickets and see what’s included.</p>
+          {heritage ? <p>Real sites from Kaggle · Simulated tours, prices and availability.</p> :
+            <p>Compare tickets and see what’s included.{' '}
+              {state.heritageCount > 0 && <a className="sg-world" href="/?view=heritage">
+                Browse {state.heritageCount.toLocaleString('en-US')} World Heritage sites →
+              </a>}
+            </p>}
         </div>
         {facets && <Grouping facets={facets} onClick={() => setDetail('about')} />}
       </section>

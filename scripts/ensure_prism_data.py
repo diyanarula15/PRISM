@@ -2,8 +2,7 @@
 """Give a fresh checkout PRISM inventory for every advertised destination.
 
 `backend/app.db` is not committed, and the app's startup only loads the small Bali sample fixture. This
-seeds the deterministic `full` dataset once, when the database holds nothing beyond that fixture. A database
-that already has another destination is left alone, so re-running never discards existing data.
+seeds the deterministic `full` dataset once, when the database holds nothing beyond that fixture. The World Heritage collection is additive on existing databases.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 
 from app.db import create_tables, db_path  # noqa: E402
 from app.prism.generator import run_seed_pipeline  # noqa: E402
+from app.services.prism_ingestion import ensure_heritage_catalogue  # noqa: E402
 
 FIXTURE_ONLY = {"Bali"}
 
@@ -29,11 +29,14 @@ def destinations() -> set[str]:
 def main() -> int:
     create_tables()
     found = destinations()
-    if not found <= FIXTURE_ONLY:
-        return 0
-    print("First run: loading sample PRISM inventory for 6 destinations (about 10 seconds) ...", flush=True)
-    run_seed_pipeline(profile="full", seed=42, reference_date="2027-04-01", clean_prism_first=True, verbose=False)
-    print(f"PRISM inventory ready: {', '.join(sorted(destinations()))}.", flush=True)
+    if found <= FIXTURE_ONLY:
+        print("Loading sample PRISM inventory for 6 destinations ...", flush=True)
+        run_seed_pipeline(profile="full", seed=42, reference_date="2027-04-01", clean_prism_first=False, verbose=False)
+        print(f"PRISM inventory ready: {', '.join(sorted(destinations()))}.", flush=True)
+    print("Checking offline World Heritage tours (first import can take a minute) ...", flush=True)
+    count = ensure_heritage_catalogue()
+    if count:
+        print(f"Added {count:,} sample supplier listings for World Heritage sites.", flush=True)
     return 0
 
 

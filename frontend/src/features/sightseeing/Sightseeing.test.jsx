@@ -173,3 +173,29 @@ it('keeps the displayed week on filter changes and retries a failed calendar ind
   fireEvent.click(screen.getByText('Hide dates'));
   expect(screen.queryByText('Unverified')).toBeNull();
 });
+
+it('opens the heritage collection, filters by country and distinguishes site facts from demo offers', async () => {
+  window.history.replaceState({}, '', '/?view=heritage');
+  try {
+    getPrismDestinations.mockResolvedValue({ destinations: [
+      { name: 'Dubai', counts: { canonical_experiences: 30 } },
+      { name: 'World Heritage', counts: { canonical_experiences: 1247 } },
+    ] });
+    getExperienceFacets.mockResolvedValue({
+      languages: [], countries: ['India', 'Peru'], listings: 3741, attractions: 1247,
+    });
+    getSightseeing.mockResolvedValue({ ...data, items: [{ ...group, name: 'Taj Mahal',
+      site: { id: '252', countries: ['India'], year: 1983, lat: 27.17, lng: 78.04 } }] });
+    render(<Sightseeing />);
+    await screen.findByText('Taj Mahal');
+    expect(screen.getByLabelText('Destination').value).toBe('World Heritage');
+    fireEvent.change(screen.getByLabelText('Country or territory'), { target: { value: 'India' } });
+    fireEvent.click(await screen.findByText('Taj Mahal'));
+    expect(getSightseeing.mock.lastCall[0]).toMatchObject({ country: 'India', destination: 'World Heritage' });
+    expect(screen.getByText(/UNESCO site record/).href).toBe('https://whc.unesco.org/en/list/252/');
+    expect(screen.queryByText(/Preview in a trip/)).toBeNull();
+    expect(screen.getByText(/exclude admission/)).toBeTruthy();
+  } finally {
+    window.history.replaceState({}, '', '/');
+  }
+});

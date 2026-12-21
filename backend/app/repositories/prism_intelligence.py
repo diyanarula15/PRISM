@@ -17,6 +17,7 @@ import uuid
 from app.db import _file_identity, connect, db_path
 from app.lib.catalog_identity import canonical_json
 from app.lib.money import CURRENCY
+from app.prism import heritage
 from app.prism.normalize import MAX_SAFE_INTEGER
 from app.prism.search import CatalogueSearchIndex
 from app.prism.static_facts import EXTRACTOR_VERSION as STATIC_FACTS_VERSION, extract_static_facts
@@ -471,13 +472,16 @@ def _quote_params(conn):
 
 
 def _sightseeing_source(conn, name, where, params, *, q, category, group_id, free_cancellation, transfer,
-                        guided, language, meal, max_duration_minutes):
+                        guided, language, meal, max_duration_minutes, country=None):
     """Use the same candidate listings for a dated page and its calendar."""
     scope = " AND ".join(where)
     source = "prism_experience_groups e"
     source_params = []
-    # Editorial feature order for the Dubai showcase. Explicit queries always use search relevance.
-    rank = """CASE WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE 'burj khalifa%' THEN 0
+    # Featured examples for the city and heritage collections. Explicit queries always use search relevance.
+    rank = """CASE WHEN e.destination = 'World Heritage' AND e.canonical_name = 'Taj Mahal' THEN -3
+                   WHEN e.destination = 'World Heritage' AND e.canonical_name = 'Great Barrier Reef' THEN -2
+                   WHEN e.destination = 'World Heritage' AND e.canonical_name = 'Historic Sanctuary of Machu Picchu' THEN -1
+                   WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE 'burj khalifa%' THEN 0
                    WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE '%desert safari%' THEN 1
                    ELSE 2 END"""
     if q and q.strip():
@@ -486,6 +490,10 @@ def _sightseeing_source(conn, name, where, params, *, q, category, group_id, fre
         source = "json_each(?) hits CROSS JOIN prism_experience_groups e ON e.experience_group_id = hits.value"
         source_params.append(json.dumps(ranked))
         rank = "hits.key"
+    if country:
+        ids = heritage.catalogue()[1].get(country, ()) if name == heritage.DESTINATION else ()
+        where.append("f.offer_id IN (SELECT value FROM json_each(?))")
+        params.append(canonical_json(ids))
     if category:
         where.append("e.experience_category = ?")
         params.append(category)
@@ -591,7 +599,7 @@ def sightseeing_rows(*, destination, date, limit, offset, **filters):
                 ), totals AS (
                     SELECT COUNT(*) AS total, COALESCE(SUM(listings), 0) AS matching_offers FROM groups_found
                 ), details AS (
-                    SELECT h.*, e.experience_category AS category, o.variant_id, o.supplier, o.normalized_json,
+                    SELECT h.*, e.experience_category AS category, o.dataset_profile, o.variant_id, o.supplier, o.normalized_json,
                            COALESCE(h.pricing_unit, (
                                SELECT CASE WHEN MIN(pricing_unit) = MAX(pricing_unit) THEN MIN(pricing_unit) END
                                FROM prism_experience_quotes
@@ -640,7 +648,8 @@ def experience_filter_facets(destination: str | None = None) -> dict:
                 ORDER BY e.experience_category""",
             params,
         ).fetchall()
-    return {"destination": destination, **dict(row), "languages": [dict(r) for r in languages],
+    countries = sorted(heritage.catalogue()[1]) if destination == heritage.DESTINATION else []
+    return {"destination": destination, "countries": countries, **dict(row), "languages": [dict(r) for r in languages],
             "categories": [r[0] for r in categories], "freshness": freshness}
 
 

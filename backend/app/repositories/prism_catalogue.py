@@ -4342,3 +4342,12 @@ def mark_quarantine_resolved(
         "resolved_at": now,
         "resolved_by": actor,
     }
+
+
+def active_heritage_offers(profile: str) -> int:
+    """Count the local import without decoding the calendar payloads."""
+    with connect() as conn:
+        return conn.execute(
+            """SELECT count(*) FROM prism_offers
+               WHERE offer_id GLOB 'wh-*' AND active = 1 AND dataset_profile = ?""", (profile,)
+        ).fetchone()[0]

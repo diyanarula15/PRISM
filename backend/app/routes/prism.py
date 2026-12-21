@@ -157,7 +157,7 @@ router = APIRouter(prefix='/prism', tags=['PRISM multi-supplier travel intellige
 
 
 def _attach_available_destinations(result: dict) -> dict:
-    dests = [d['name'] for d in intel.list_destinations() if d['counts']['active_offers'] > 0]
+    dests = [d['name'] for d in intel.list_destinations() if d['counts']['canonical_hotels'] > 0]
     if dests:
         result['available_destinations'] = dests
     result['supported_date_range'] = repo.get_supported_date_range()
@@ -606,6 +606,7 @@ def operator_resolve_content(
 def _sightseeing_filters(
     destination: str = Query(default="Dubai", min_length=1, max_length=100, pattern=r".*\S.*"),
     q: str | None = Query(default=None, max_length=200),
+    country: str | None = Query(default=None, max_length=100),
     category: str | None = Query(default=None, max_length=100),
     group_id: str | None = Query(default=None, max_length=256),
     free_cancellation: bool | None = Query(default=None),
@@ -616,7 +617,7 @@ def _sightseeing_filters(
     max_duration_minutes: int | None = Query(default=None, ge=1, le=1440),
 ):
     return dict(
-        destination=destination, q=q, category=category, group_id=group_id,
+        destination=destination, q=q, country=country, category=category, group_id=group_id,
         free_cancellation=free_cancellation, transfer=transfer, guided=guided, language=language, meal=meal,
         max_duration_minutes=max_duration_minutes,
     )

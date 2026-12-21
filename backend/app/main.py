@@ -49,7 +49,7 @@ def _cors_origins() -> list[str]:
 def _warm_remaining_destinations() -> None:
     """Background warm-up of every PRISM destination except the synchronously warmed ones."""
     try:
-        names = [d.get("name") for d in prism_intel.list_destinations() if d.get("name")]
+        names = [d.get("name") for d in prism_intel.list_destinations() if d.get("name") and d.get("counts", {}).get("canonical_hotels", 1)]
     except Exception:
         log.warning("PRISM destination warm-up could not list destinations.", exc_info=True)
         return
