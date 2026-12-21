@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 from itertools import groupby
 
+from app.lib.time import date_range
 from app.prism.sightseeing_parser import parse_sightseeing_offer
-from app.repositories.prism_intelligence import sightseeing_rows
+from app.repositories.prism_intelligence import sightseeing_calendar_rows, sightseeing_rows
 
 
 def _flag(value):
@@ -67,3 +68,26 @@ def browse_sightseeing(*, limit, offset, **filters):
         "date_range": span, "total": total, "matching_offers": count, "limit": limit, "offset": offset,
         "items": [_attraction(list(group)) for _, group in groupby(rows, key=lambda row: row["id"])],
     }
+
+
+def sightseeing_calendar(*, start, days, **filters):
+    dates = [day.isoformat() for day in date_range(start, days)]
+    rows = sightseeing_calendar_rows(dates=dates, **filters)
+    by_date = {row["date"]: row for row in rows}
+    calendar = []
+    for date in dates:
+        row = by_date.get(date)
+        status = "unknown"
+        if row and row["listings"]:
+            status = "available"
+        elif row and row["blocked"] == row["candidates"]:
+            status = "unavailable"
+        comparable = row and row["min_unit"] == row["max_unit"]
+        calendar.append({
+            "date": date, "status": status,
+            "attractions": row["attractions"] if row else 0,
+            "listings": row["listings"] if row else 0,
+            "min_price_inr": row["min_price_inr"] if comparable else None,
+            "fee_basis": row["min_unit"] if comparable else None,
+        })
+    return {"days": calendar}

@@ -3,6 +3,7 @@ import { useStore } from '../../state/store.js';
 import DateField from '../DateField.jsx';
 import { formatDate, formatDuration, formatINR, humanize, plural } from '../format.js';
 import { createSightseeingStore, PAGE_SIZE } from './sightseeingState.js';
+import AvailabilityWeek from './AvailabilityWeek.jsx';
 import Postcard from './Postcard.jsx';
 import './sightseeing.css';
 
@@ -75,6 +76,12 @@ function Filters({ state, store }) {
             <span aria-hidden="true">{filters[key] ? '✓' : '+'}</span> {label}
           </button>
         ))}
+        {range?.start && range?.end && (
+          <button className="sg-compare-dates" aria-expanded={state.calendar.open} aria-controls="sg-week"
+            onClick={() => state.calendar.open ? store.closeCalendar() : store.compareDates()}>
+            {state.calendar.open ? 'Hide dates' : 'Compare dates'} <span aria-hidden="true">{state.calendar.open ? '−' : '＋'}</span>
+          </button>
+        )}
         {Object.keys(filters).length > 0 && <button className="sg-reset" onClick={() => store.update({})}>Clear all</button>}
       </div>
     </section>
@@ -242,7 +249,7 @@ export default function Sightseeing() {
   }, [store]);
 
   function page(next) {
-    store.update(filters, next);
+    store.update(filters, next, 0, true);
     results.current.focus({ preventScroll: true });
     results.current.scrollIntoView({ block: 'start' });
   }
@@ -264,6 +271,7 @@ export default function Sightseeing() {
         {facets && <Grouping facets={facets} onClick={() => setDetail('about')} />}
       </section>
       {facets && <Filters state={state} store={store} />}
+      {state.calendar.open && !error && <AvailabilityWeek state={state} store={store} />}
       <section tabIndex={-1} ref={results} className="sg-results" aria-label="Sightseeing results" aria-busy={loading}>
         {error ? <p role="alert">{error} <button className="btn" onClick={store.retry}>Retry</button></p>
           : loading ? <p role="status">Finding attractions…</p>
@@ -282,7 +290,8 @@ export default function Sightseeing() {
             </div>
             {result.total === 0 ? (
               <div className="sg-empty">
-                <h3>No listing matches every filter.</h3>
+                <h3>{filters.date ? 'No confirmed match on this date.' : 'No listing matches every filter.'}</h3>
+                {filters.date && <button className="btn" onClick={() => store.filter('date', '')}>Keep filters, clear date</button>}
                 <button className="btn" onClick={() => store.update({})}>Show all attractions</button>
               </div>
             ) : raw ? <SupplierList items={result.items} open={setDetail} /> : (

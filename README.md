@@ -2,7 +2,7 @@
 
 ### Compare sightseeing tickets by what they include
 
-**PRISM** groups supplier listings into attractions, then separates options such as basic admission and a guided tour with transfers. Filter by guide language, meals, duration, free cancellation and visit date before opening a ticket. Preview a specific offer in an itinerary and review any changes to the schedule and price.
+**PRISM** groups supplier listings into attractions, then separates options such as basic admission and a guided tour with transfers. Filter by guide language, meals, duration, free cancellation and visit date before opening a ticket. Use **Compare dates** to see the next available options for the same filters. Preview a specific offer in an itinerary and review any changes to the schedule and price.
 
 ![React](https://img.shields.io/badge/Frontend-React-20232A?logo=react&logoColor=61DAFB) ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white) ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white) ![NLP](https://img.shields.io/badge/NLP-Rule--based-343A40) ![Planner](https://img.shields.io/badge/Planning-Constraint--aware-343A40)
 
@@ -133,6 +133,8 @@ On the project's synthetic labelled pairs (773 train, 285 test, 264 from a city 
 
 `GET /api/prism/sightseeing` returns a page of attractions with matching ticket options and supplier listings. Try `?destination=Dubai&q=safari&language=spanish&meal=true`. Add `date=2027-04-10` for exact stored availability. Dubai features Burj Khalifa and Desert Safari first, then uses quality ratings. Text searches use relevance. The portal uses the rule-based matcher at runtime.
 
+`GET /api/prism/sightseeing/calendar?destination=Dubai&q=safari&language=arabic&start=2027-04-04&days=7` returns daily totals for the same filters. The calendar uses stored quotes and accepts 1–31 days. Prices appear only for comparable units. See the [sold-out safari example](DEMO_WALKTHROUGH.md#when-the-requested-date-sells-out).
+
 ### Static data for listing filters
 
 Free cancellation, transfer, guide, guide language, meals and duration are normally only known after a per-tour detail call to the supplier. `backend/app/prism/static_facts.py` extracts them once from each supplier's static record into `prism_experience_static_facts`. A record is re-extracted only when its content hash changes, so re-sending an unchanged dump costs one indexed lookup. `GET /api/prism/catalogue/experiences` accepts `free_cancellation`, `transfer`, `guided`, `language`, `meal` and `max_duration_minutes`, and `GET /api/prism/catalogue/experiences/facets` returns the counts behind each filter.
@@ -149,7 +151,7 @@ References:
 
 ## Verification
 
-The project includes **1,317** backend pytest checks, **348** frontend Vitest checks (44 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
+The project includes backend pytest and frontend Vitest suites, **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
 
 Earlier verification baselines are archived in the [reliability and smoothness review](audit/SMOOTHNESS_REVIEW.md) and [feature completion record](docs/FEATURE_COMPLETION_RECORD.md).
 

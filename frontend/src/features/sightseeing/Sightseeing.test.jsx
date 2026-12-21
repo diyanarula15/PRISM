@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { getExperienceFacets, getPrismDestinations, getSightseeing } from '../../services/prismApi.js';
+import { getExperienceFacets, getPrismDestinations, getSightseeing, getSightseeingCalendar } from '../../services/prismApi.js';
 import Sightseeing from './Sightseeing.jsx';
 import { createSightseeingStore } from './sightseeingState.js';
 
 vi.mock('../../services/prismApi.js', () => ({
-  getExperienceFacets: vi.fn(), getPrismDestinations: vi.fn(), getSightseeing: vi.fn(),
+  getExperienceFacets: vi.fn(), getPrismDestinations: vi.fn(), getSightseeing: vi.fn(), getSightseeingCalendar: vi.fn(),
 }));
 
 const offer = {
@@ -92,4 +92,84 @@ it('ignores late responses when switching cities', async () => {
   expect(signal.aborted).toBe(true);
   expect(store.getState().result.total).toBe(1);
   store.cancel();
+});
+
+const week = {
+  days: [
+    { date: '2027-04-06', status: 'available', attractions: 1, listings: 1, min_price_inr: 4500, fee_basis: 'per_person' },
+    { date: '2027-04-07', status: 'unavailable', attractions: 0, listings: 0 },
+    { date: '2027-04-08', status: 'available', attractions: 1, listings: 2, min_price_inr: null, fee_basis: null },
+    { date: '2027-04-09', status: 'unknown', attractions: 0, listings: 0 },
+  ],
+};
+
+async function openBlockedDate() {
+  getSightseeingCalendar.mockResolvedValue(week);
+  render(<Sightseeing />);
+  await screen.findByText('Burj Khalifa');
+  fireEvent.change(screen.getByLabelText('Guide language'), { target: { value: 'spanish' } });
+  await screen.findByText('Burj Khalifa');
+  getSightseeing.mockResolvedValueOnce({ ...data, items: [], total: 0, matching_offers: 0 });
+  fireEvent.click(screen.getByLabelText('Select visit date'));
+  fireEvent.click(within(screen.getByRole('dialog')).getByText('7'));
+  await screen.findByText('Sold out or closed');
+}
+
+it('finds nearby dates without relaxing filters and rechecks the exact day on selection', async () => {
+  await openBlockedDate();
+  expect(getSightseeingCalendar.mock.lastCall[0]).toEqual({
+    destination: 'Dubai', language: 'spanish', start: '2027-04-04', days: 7,
+  });
+  const dates = within(screen.getByRole('region', { name: 'Compare visit dates' }));
+  expect(dates.getByText('Unverified').closest('button').disabled).toBe(true);
+  expect(dates.getByText('Sold out or closed').closest('button').disabled).toBe(true);
+  expect(dates.getAllByText(/From ₹/)).toHaveLength(1);
+  fireEvent.click(dates.getByText(/Try Thu 8 Apr/));
+  await screen.findByText('Burj Khalifa');
+  expect(getSightseeing.mock.lastCall[0]).toMatchObject({ date: '2027-04-08', language: 'spanish' });
+  expect(getSightseeingCalendar).toHaveBeenCalledTimes(1);
+});
+
+it('changes only the language requirement when explicitly asked for another guided option', async () => {
+  await openBlockedDate();
+  fireEvent.click(screen.getByText(/check other guide languages/));
+  await screen.findByText('Burj Khalifa');
+  expect(getSightseeing.mock.lastCall[0]).toMatchObject({ date: '2027-04-07', guided: true });
+  expect(getSightseeing.mock.lastCall[0].language).toBeUndefined();
+  expect(screen.getByLabelText('Guide language').value).toBe('');
+});
+
+it('loads dates on demand, limits the last week and discards obsolete calendar responses', async () => {
+  const store = createSightseeingStore();
+  await store.start();
+  expect(getSightseeingCalendar).not.toHaveBeenCalled();
+  let resolve;
+  getSightseeingCalendar.mockReturnValueOnce(new Promise(done => { resolve = done; }));
+  const pending = store.compareDates('2027-04-29');
+  expect(getSightseeingCalendar.mock.lastCall[0].days).toBe(2);
+  const signal = getSightseeingCalendar.mock.lastCall[1].signal;
+  await store.selectDestination('Bali');
+  resolve(week);
+  await pending;
+  expect(signal.aborted).toBe(true);
+  expect(store.getState().calendar.open).toBe(false);
+  store.cancel();
+});
+
+it('keeps the displayed week on filter changes and retries a failed calendar independently', async () => {
+  getSightseeingCalendar.mockRejectedValueOnce(new Error('Calendar unavailable')).mockResolvedValue(week);
+  render(<Sightseeing />);
+  await screen.findByText('Burj Khalifa');
+  fireEvent.click(screen.getByText('Compare dates'));
+  await screen.findByText(/Calendar unavailable/);
+  expect(screen.getByText('Burj Khalifa')).toBeTruthy();
+  fireEvent.click(screen.getByText('Retry dates'));
+  await screen.findByText('Unverified');
+  fireEvent.click(screen.getByLabelText('Later dates'));
+  await screen.findByText('Unverified');
+  fireEvent.change(screen.getByLabelText('Guide language'), { target: { value: 'spanish' } });
+  await screen.findByText('Unverified');
+  expect(getSightseeingCalendar.mock.lastCall[0]).toMatchObject({ start: '2027-04-08', language: 'spanish' });
+  fireEvent.click(screen.getByText('Hide dates'));
+  expect(screen.queryByText('Unverified')).toBeNull();
 });

@@ -56,6 +56,7 @@ from app.repositories.prism_relational_sync import (
     ensure_destination,
     ensure_exchange_rates,
     sync_experience_group_relational,
+    sync_experience_quotes,
     sync_hotel_group_relational,
     sync_hotel_rates,
     sync_normalized_itinerary_rows,
@@ -1900,6 +1901,7 @@ def persist_ingestion_batch(
 
         changed_hotels: dict[str, dict] = {}
         refreshed_rates: dict[str, dict] = {}
+        refreshed_experiences: dict[str, dict] = {}
         changed_experiences: dict[str, dict] = {}
         changed_hotel_old_canonicals: set[str] = set()
         changed_exp_old_canonicals: set[str] = set()
@@ -2153,6 +2155,8 @@ def persist_ingestion_batch(
                     ]}
                     if not identity_changed:
                         refreshed_rates[item.offer_id] = offer
+                if not identity_changed and item.kind == "experience" and offer.get("dated_quotes"):
+                    refreshed_experiences[item.offer_id] = offer
                 if identity_changed:
                     _refresh_blocking_keys(conn, item.offer_id, item.kind, offer)
                     if item.kind == "hotel":
@@ -2265,6 +2269,22 @@ def persist_ingestion_batch(
                 (canonical_json(list(refreshed_rates)),),
             )
             sync_hotel_rates(conn, [(refreshed_rates[oid], mapping, tz) for oid, mapping, tz in mapped], now)
+
+        if refreshed_experiences:
+            # A departure can sell out without changing the product fingerprint.
+            # Reuse the current mapping, including operator corrections.
+            mapped = conn.execute(
+                """SELECT m.offer_id, m.mapping_id, m.variant_id, g.location_id, d.timezone
+                   FROM prism_supplier_experience_mappings m
+                   JOIN prism_experience_groups g ON g.experience_group_id = m.experience_group_id
+                   JOIN prism_destinations d ON d.destination_id = g.destination_id
+                   WHERE m.offer_id IN (SELECT value FROM json_each(?)) AND m.variant_id IS NOT NULL""",
+                (canonical_json(list(refreshed_experiences)),),
+            )
+            for oid, mapping, variant, location, tz in mapped:
+                sync_experience_quotes(
+                    conn, refreshed_experiences[oid], mapping, variant, location, tz, now, refresh=True
+                )
 
         if not enqueued_job_ids:
             if fixture_meta is not None:

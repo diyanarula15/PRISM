@@ -459,8 +459,89 @@ def _ensure_sightseeing_facts(*, report=False):
             return freshness
 
 
-def sightseeing_rows(*, destination, q, category, group_id, date, free_cancellation, transfer, guided,
-                     language, meal, max_duration_minutes, limit, offset):
+_QUOTE_CURRENT = """(d.expires_at IS NULL OR julianday(d.expires_at) >= julianday(?))
+    AND (o.valid_from IS NULL OR o.valid_from <= d.applicable_date)
+    AND (o.valid_until IS NULL OR o.valid_until >= d.applicable_date)"""
+_QUOTE_AVAILABLE = """d.currency = ? AND d.total_payable_amount BETWEEN 0 AND ?
+    AND d.availability_status IN ('available', 'limited') AND d.available_spots > 0"""
+
+
+def _quote_params(conn):
+    return (_get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z", CURRENCY, MAX_SAFE_INTEGER)
+
+
+def _sightseeing_source(conn, name, where, params, *, q, category, group_id, free_cancellation, transfer,
+                        guided, language, meal, max_duration_minutes):
+    """Use the same candidate listings for a dated page and its calendar."""
+    scope = " AND ".join(where)
+    source = "prism_experience_groups e"
+    source_params = []
+    # Editorial feature order for the Dubai showcase. Explicit queries always use search relevance.
+    rank = """CASE WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE 'burj khalifa%' THEN 0
+                   WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE '%desert safari%' THEN 1
+                   ELSE 2 END"""
+    if q and q.strip():
+        index = _search_index(conn, "experience", name, scope, params)
+        _, ranked = index.search(q)
+        source = "json_each(?) hits CROSS JOIN prism_experience_groups e ON e.experience_group_id = hits.value"
+        source_params.append(json.dumps(ranked))
+        rank = "hits.key"
+    if category:
+        where.append("e.experience_category = ?")
+        params.append(category)
+    if group_id:
+        where.append("e.experience_group_id = ?")
+        params.append(group_id)
+    clauses, values = _static_fact_clauses(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
+    where.extend(clauses)
+    params.extend(values)
+    where.extend(["f.content_hash = o.payload_hash", "f.extractor_version = ?", "m.mapping_status != 'rejected'"])
+    params.append(STATIC_FACTS_VERSION)
+    source += """
+        CROSS JOIN prism_experience_static_facts f ON f.experience_group_id = e.experience_group_id
+        CROSS JOIN prism_offers o ON o.offer_id = f.offer_id AND o.active = 1 AND o.canonical_id = e.experience_group_id
+        CROSS JOIN prism_supplier_experience_mappings m ON m.offer_id = o.offer_id
+            AND m.experience_group_id = f.experience_group_id AND m.variant_id IS o.variant_id"""
+    return source, source_params, rank
+
+
+def sightseeing_calendar_rows(*, destination, dates, **filters):
+    """Seek the newest quote per listing and day without scanning its version history."""
+    _ensure_sightseeing_facts()
+    with connect() as conn:
+        conn.execute("BEGIN")
+        name, where, params = _directory_scope(conn, "e", destination)
+        source, source_params, _ = _sightseeing_source(conn, name, where, params, **filters)
+        return conn.execute(
+            f"""WITH candidates AS MATERIALIZED (
+                    SELECT e.experience_group_id AS id, m.mapping_id, o.valid_from, o.valid_until
+                    FROM {source} WHERE {" AND ".join(where)}
+                ), latest AS MATERIALIZED (
+                    SELECT d.applicable_date AS date, o.id, d.pricing_unit, d.total_payable_amount,
+                           CASE WHEN {_QUOTE_CURRENT} THEN
+                               CASE WHEN {_QUOTE_AVAILABLE} THEN 'open'
+                                    WHEN d.availability_status IN ('closed', 'sold_out') THEN 'blocked' END
+                           END AS state
+                    FROM candidates o CROSS JOIN json_each(?) days
+                    CROSS JOIN prism_experience_quotes d ON d.id = (
+                        SELECT id FROM prism_experience_quotes
+                        WHERE supplier_experience_mapping_id = o.mapping_id AND applicable_date = days.value
+                        ORDER BY quote_version DESC LIMIT 1
+                    )
+                )
+                SELECT date, (SELECT COUNT(*) FROM candidates) AS candidates,
+                       COUNT(*) FILTER (WHERE state = 'blocked') AS blocked,
+                       COUNT(*) FILTER (WHERE state = 'open') AS listings,
+                       COUNT(DISTINCT id) FILTER (WHERE state = 'open') AS attractions,
+                       MIN(total_payable_amount) FILTER (WHERE state = 'open') AS min_price_inr,
+                       MIN(pricing_unit) FILTER (WHERE state = 'open') AS min_unit,
+                       MAX(pricing_unit) FILTER (WHERE state = 'open') AS max_unit
+                FROM latest GROUP BY date""",
+            (*source_params, *params, *_quote_params(conn), json.dumps(dates)),
+        ).fetchall()
+
+
+def sightseeing_rows(*, destination, date, limit, offset, **filters):
     """Page attractions and hydrate only matching listings, all in the same read snapshot."""
     _ensure_sightseeing_facts()
     with connect() as conn:
@@ -478,29 +559,7 @@ def sightseeing_rows(*, destination, q, category, group_id, date, free_cancellat
                 JOIN prism_offers o ON o.offer_id = m.offer_id AND o.active = 1
                 WHERE {scope} AND m.mapping_status != 'rejected'""", params,
         ).fetchone()
-        source = "prism_experience_groups e"
-        source_params = []
-        # Editorial feature order for the Dubai showcase. Explicit queries always use search relevance.
-        rank = """CASE WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE 'burj khalifa%' THEN 0
-                       WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE '%desert safari%' THEN 1
-                       ELSE 2 END"""
-        if q and q.strip():
-            index = _search_index(conn, "experience", name, scope, params)
-            _, ranked = index.search(q)
-            source = "json_each(?) hits CROSS JOIN prism_experience_groups e ON e.experience_group_id = hits.value"
-            source_params.append(json.dumps(ranked))
-            rank = "hits.key"
-        if category:
-            where.append("e.experience_category = ?")
-            params.append(category)
-        if group_id:
-            where.append("e.experience_group_id = ?")
-            params.append(group_id)
-        clauses, values = _static_fact_clauses(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
-        where.extend(clauses)
-        params.extend(values)
-        where.extend(["f.content_hash = o.payload_hash", "f.extractor_version = ?", "m.mapping_status != 'rejected'"])
-        params.append(STATIC_FACTS_VERSION)
+        source, source_params, rank = _sightseeing_source(conn, name, where, params, **filters)
         if date:
             # Pick the newest version before checking eligibility. Never revive an old price after a blackout.
             quote = """CROSS JOIN prism_experience_quotes d ON d.id = (
@@ -508,12 +567,8 @@ def sightseeing_rows(*, destination, q, category, group_id, date, free_cancellat
                           WHERE supplier_experience_mapping_id = m.mapping_id AND applicable_date = ?
                           ORDER BY quote_version DESC LIMIT 1)"""
             source_params.append(date)
-            clock = _get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z"
-            where.extend(["d.currency = ?", "d.total_payable_amount BETWEEN 0 AND ?",
-                          "d.availability_status IN ('available', 'limited')", "d.available_spots > 0",
-                          "(d.expires_at IS NULL OR julianday(d.expires_at) >= julianday(?))",
-                          "(o.valid_from IS NULL OR o.valid_from <= ?)", "(o.valid_until IS NULL OR o.valid_until >= ?)"])
-            params.extend([CURRENCY, MAX_SAFE_INTEGER, clock, date, date])
+            where.extend([_QUOTE_CURRENT, _QUOTE_AVAILABLE])
+            params.extend(_quote_params(conn))
             pricing = "d.total_payable_amount AS price_inr, d.pricing_unit, d.available_spots, d.source_type"
         else:
             quote = ""
@@ -527,10 +582,6 @@ def sightseeing_rows(*, destination, q, category, group_id, date, free_cancellat
                     SELECT e.experience_group_id AS id, e.canonical_name AS name, e.quality_rating AS quality,
                            o.offer_id, m.mapping_id, {pricing}, {rank} AS priority
                     FROM {source}
-                    CROSS JOIN prism_experience_static_facts f ON f.experience_group_id = e.experience_group_id
-                    CROSS JOIN prism_offers o ON o.offer_id = f.offer_id AND o.active = 1 AND o.canonical_id = e.experience_group_id
-                    CROSS JOIN prism_supplier_experience_mappings m ON m.offer_id = o.offer_id
-                        AND m.experience_group_id = f.experience_group_id AND m.variant_id IS o.variant_id
                     {quote}
                     WHERE {" AND ".join(where)}
                 ), groups_found AS (

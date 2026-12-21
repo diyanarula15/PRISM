@@ -20,6 +20,7 @@ from hashlib import sha256
 
 from app.db import db_path
 from app.lib.catalog_identity import canonical_json
+from app.lib.time import parse_date
 from app.prism.explanations import RANKING_VERSION
 from app.prism import fx
 from app.prism.inventory import InventoryUnavailable
@@ -77,7 +78,7 @@ from app.services.prism_operator import (
     OperatorValidationError,
 )
 from app.services.prism_what_if import WhatIfApplyBlocked
-from app.services.prism_sightseeing import browse_sightseeing
+from app.services.prism_sightseeing import browse_sightseeing, sightseeing_calendar
 from app.services.prism_ingestion import (
     dismiss_quarantine_record,
     ensure_demo_catalogue_synced,
@@ -602,29 +603,52 @@ def operator_resolve_content(
     return enrichment.resolve_operator_content(request, actor=auth['actor'])
 
 
-@router.get('/sightseeing')
-def sightseeing(
+def _sightseeing_filters(
     destination: str = Query(default="Dubai", min_length=1, max_length=100, pattern=r".*\S.*"),
     q: str | None = Query(default=None, max_length=200),
     category: str | None = Query(default=None, max_length=100),
     group_id: str | None = Query(default=None, max_length=256),
-    date: calendar_date | None = Query(default=None),
     free_cancellation: bool | None = Query(default=None),
     transfer: bool | None = Query(default=None),
     guided: bool | None = Query(default=None),
     language: str | None = Query(default=None, max_length=32),
     meal: bool | None = Query(default=None),
     max_duration_minutes: int | None = Query(default=None, ge=1, le=1440),
+):
+    return dict(
+        destination=destination, q=q, category=category, group_id=group_id,
+        free_cancellation=free_cancellation, transfer=transfer, guided=guided, language=language, meal=meal,
+        max_duration_minutes=max_duration_minutes,
+    )
+
+
+@router.get('/sightseeing')
+def sightseeing(
+    filters: dict = Depends(_sightseeing_filters),
+    date: calendar_date | None = Query(default=None),
     limit: int = Query(default=12, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
     """Compare supplier variants, optionally restricted to exact stored quotes on a single date."""
     ensure_demo_catalogue_synced()
-    return browse_sightseeing(
-        destination=destination, q=q, category=category, group_id=group_id, date=date.isoformat() if date else None,
-        free_cancellation=free_cancellation, transfer=transfer, guided=guided, language=language, meal=meal,
-        max_duration_minutes=max_duration_minutes, limit=limit, offset=offset,
-    )
+    return browse_sightseeing(date=date.isoformat() if date else None, limit=limit, offset=offset, **filters)
+
+
+@router.get('/sightseeing/calendar')
+def calendar_for_sightseeing(
+    start: str = Query(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+    days: int = Query(default=7, ge=1, le=31),
+    filters: dict = Depends(_sightseeing_filters),
+):
+    """Summarize exact stored quotes for every date in the requested interval."""
+    try:
+        first_day = parse_date(start)
+    except ValueError:
+        return _invalid("Enter a valid calendar start date in YYYY-MM-DD format")
+    if (calendar_date.max - first_day).days < days - 1:
+        return _invalid("Calendar exceeds the supported date range")
+    ensure_demo_catalogue_synced()
+    return sightseeing_calendar(start=first_day, days=days, **filters)
 
 
 @router.get('/catalogue/experiences')

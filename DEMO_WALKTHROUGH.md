@@ -17,6 +17,18 @@ Start with `./start.sh` and open the displayed URL at `/`. The full sample catal
 
 The numbers above come from the deterministic full sample. Read the current counts from the screen if the catalogue has changed. Return to **Sightseeing** for a fresh run. No database reset is needed.
 
+## When the requested date sells out
+
+Allow 45 seconds for this example. Start in **Sightseeing** with Dubai selected and clear any previous filters.
+
+1. Search **safari**, choose **Arabic** and set **7 April 2027**. The matching supplier is sold out. The week opens automatically. You can also open **Compare dates** before choosing a day.
+2. Choose **Try Thu 8 Apr**. Open the safari and point to Kaleido’s Arabic guide, 16 remaining spots and ₹7,425 per person. The original filters still apply.
+3. Close the details and select **7 April** again. Choose **Keep Wed 7 Apr, check other guide languages**. Open the safari to see Nomad’s English or Spanish guide, 11 spots and ₹7,865 per person. The customer chooses which constraint to change.
+
+![Two ways to handle the sold-out Dubai safari](assets/sightseeing-dates.png)
+
+These are stored sample quotes. An **Unverified** day lacks a confirmed match. A supplier can change one departure without changing the attraction’s identity. The importer records a new quote version for the changed date and keeps the other dates intact.
+
 ## Optional booking check
 
 For a longer walkthrough, continue from the filtered Nomad safari. Choose **Preview in a trip**, review the schedule, then **Apply change**. In the demo database choose **Book & confirm stay** and **Confirm & book stay**. Copy the reference. Go back to **Sightseeing**, open **Find booking**, and retrieve the reservation. The confirmation locks that simulated itinerary, so use a separate draft if you plan to show more edits.

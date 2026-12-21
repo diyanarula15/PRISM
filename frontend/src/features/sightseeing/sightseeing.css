@@ -205,3 +205,34 @@ body:has(.sg-dialog[open]) { overflow: hidden; }
   .sg-search input { font-size: .94rem; }
   .sg-bar select { max-width: 48%; }
 }
+
+.sg-chips .sg-compare-dates { margin-left: auto; color: var(--rust); border-color: currentColor; }
+.sg-week { padding: 16px; margin-top: 14px; background: var(--wash); border-radius: var(--radius-card); }
+.sg-week-head, .sg-nearest { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.sg-week-head h3 { font: 700 1rem var(--font-display); }
+.sg-week-head > div { display: flex; gap: 6px; }
+.sg-week button { background: var(--color-canvas); border: 1px solid var(--ink-hair); border-radius: var(--radius-box); }
+.sg-week-head button { width: 36px; height: 34px; }
+.sg-week button:hover:enabled { border-color: var(--color-accent); }
+.sg-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.sg-week-days button { display: flex; flex-direction: column; gap: 2px; padding: 12px; text-align: left; font-size: var(--step--1); }
+.sg-week-days strong { font-size: .95rem; margin-top: 4px; }
+.sg-week-days button:disabled { background: transparent; color: var(--ink-muted); border-style: dashed; opacity: 1; }
+.sg-week-days button[aria-pressed=true] { background: var(--color-ink); color: var(--color-canvas); }
+.sg-week-days small { font-size: .74rem; margin-top: 3px; }
+.sg-week-note { font-size: var(--step--1); color: var(--ink-muted); }
+.sg .sg-nearest { justify-content: start; flex-wrap: wrap; font-size: .9rem; margin-bottom: 8px; }
+.sg-nearest button { font-weight: 600; color: var(--rust); padding: 7px 12px; }
+.sg-empty .btn { margin: 4px; max-width: calc(100% - 8px); white-space: normal; }
+@media (max-width: 1050px) {
+  .sg-week-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .sg-chips .sg-compare-dates { margin-left: 0; }
+  .sg-week { padding: 10px; }
+  .sg-week-head h3 { font-size: .9rem; }
+  .sg-nearest button { min-height: 42px; }
+  .sg-week-days { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .sg-week-days button { padding: 8px; }
+  .sg-week-days strong { margin: 0; font-size: .86rem; }
+}

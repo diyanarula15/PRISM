@@ -1,20 +1,58 @@
 import { createStore } from '../../state/store.js';
-import { getExperienceFacets, getPrismDestinations, getSightseeing } from '../../services/prismApi.js';
+import { getExperienceFacets, getPrismDestinations, getSightseeing, getSightseeingCalendar } from '../../services/prismApi.js';
+import { addDays, isWithin } from '../price-landscape/dateUtils.js';
 
 export const PAGE_SIZE = 12;
 
+export const WEEK = 7;
+const closedCalendar = { open: false, start: null, days: [], loading: false, error: null };
+
+function weekStart(range, date) {
+  const start = date ? addDays(date, -Math.floor(WEEK / 2)) : range.start;
+  const latest = addDays(range.end, 1 - WEEK);
+  return start < range.start || latest < range.start ? range.start : start > latest ? latest : start;
+}
+
 export function createSightseeingStore() {
   const store = createStore({
-    destinations: [], destination: '', filters: {}, offset: 0,
+    calendar: closedCalendar, destinations: [], destination: '', filters: {}, offset: 0,
     facets: null, result: null, loading: true, error: null, check: '', checking: false,
   });
   const { getState, setState } = store;
-  let catalogue, search, timer;
+  let catalogue, search, calendarRead, timer;
 
   function cancel() {
     catalogue?.abort();
     search?.abort();
+    calendarRead?.abort();
     clearTimeout(timer);
+  }
+
+  function closeCalendar() {
+    calendarRead?.abort();
+    setState({ calendar: closedCalendar });
+  }
+
+  async function compareDates(start) {
+    const { filters, destination, result } = getState();
+    const range = result?.date_range;
+    if (!range?.start || !range?.end) return;
+    const { date, ...criteria } = filters;
+    const first = start || weekStart(range, date);
+    // Bound the last page to stored inventory, including short fixture calendars.
+    let days = WEEK;
+    while (days > 1 && addDays(first, days - 1) > range.end) days--;
+    calendarRead?.abort();
+    calendarRead = new AbortController();
+    const { signal } = calendarRead;
+    const calendar = { ...closedCalendar, open: true, start: first };
+    setState({ calendar: { ...calendar, loading: true } });
+    try {
+      const data = await getSightseeingCalendar({ ...criteria, destination, start: first, days }, { signal });
+      if (!signal.aborted) setState({ calendar: { ...calendar, days: data.days } });
+    } catch (error) {
+      if (!signal.aborted) setState({ calendar: { ...calendar, error: error.message } });
+    }
   }
 
   async function loadPage() {
@@ -23,7 +61,17 @@ export function createSightseeingStore() {
     const { signal } = search;
     try {
       const result = await getSightseeing({ destination, ...filters, limit: PAGE_SIZE, offset }, { signal });
-      if (!signal.aborted) setState({ result, loading: false });
+      if (signal.aborted) return;
+      setState({ result, loading: false });
+      const { calendar } = getState();
+      if (!result.date_range?.start || !result.date_range?.end) closeCalendar();
+      else if (calendar.open && !calendar.days.length) {
+        compareDates(isWithin(calendar.start, result.date_range.start, result.date_range.end) ? calendar.start : null);
+      } else if (filters.date && !result.total && (!calendar.open ||
+          calendar.days.some(day => day.date === filters.date && day.status === 'available'))) {
+        // A previously offered departure may have just sold out.
+        compareDates();
+      }
     } catch (error) {
       if (!signal.aborted) setState({ loading: false, error: error.message });
     }
@@ -33,7 +81,7 @@ export function createSightseeingStore() {
     cancel();
     catalogue = new AbortController();
     const { signal } = catalogue;
-    setState({ destination, check: '', checking: false, filters: {}, offset: 0, result: null, facets: null, loading: true, error: null });
+    setState({ destination, calendar: closedCalendar, check: '', checking: false, filters: {}, offset: 0, result: null, facets: null, loading: true, error: null });
     try {
       // Refresh the static facts once before requesting the first page of matching offers.
       const facets = await getExperienceFacets(destination, { signal });
@@ -65,10 +113,19 @@ export function createSightseeingStore() {
     }
   }
 
-  function update(filters, offset = 0, delay = 0) {
+  function update(filters, offset = 0, delay = 0, reuseWeek = false) {
     search?.abort();
+    calendarRead?.abort();
     clearTimeout(timer);
-    setState({ filters, offset, loading: true, error: null });
+    const { calendar, filters: previous } = getState();
+    const start = previous.date === filters.date ? calendar.start : null;
+    const keep = reuseWeek && calendar.days.length;
+    setState({
+      filters, offset, loading: true, error: null,
+      calendar: calendar.open && !keep
+        ? { ...closedCalendar, start, open: true, loading: true }
+        : calendar,
+    });
     timer = setTimeout(loadPage, delay);
   }
 
@@ -76,7 +133,8 @@ export function createSightseeingStore() {
     const filters = { ...getState().filters };
     if (value) filters[key] = value;
     else delete filters[key];
-    update(filters, 0, key === 'q' ? 220 : 0);
+    const inWeek = key === 'date' && getState().calendar.days.some(day => day.date === value);
+    update(filters, 0, key === 'q' ? 220 : 0, inWeek);
   }
 
   async function checkFacts() {
@@ -101,5 +159,5 @@ export function createSightseeingStore() {
     else start();
   }
 
-  return { ...store, start, cancel, selectDestination, update, filter, retry, checkFacts };
+  return { ...store, start, cancel, selectDestination, update, filter, retry, checkFacts, compareDates, closeCalendar };
 }

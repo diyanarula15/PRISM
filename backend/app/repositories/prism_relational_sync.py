@@ -19,6 +19,7 @@ from app.prism.matching import (
     evaluate_room_pair,
 )
 from app.prism.normalize import (
+    compute_total_price,
     coordinates,
     fold_text,
     is_text_list,
@@ -1182,85 +1183,7 @@ def sync_experience_group_relational(
                 (experience_group_id, variant_id, oid, eq_cls, group["confidence"], canonical_json(rel["evidence"]), now, sem_id),
             )
 
-        cpol = vmeta.get("cancellation_policy") or parse_cancellation_policy(
-            o.get("cancellation"), refundable=o.get("refundable"), timezone=tz
-        )
-        ppol = vmeta.get("payment_policy") or parse_payment_policy(o.get("payment"))
-        cpol_id = upsert_cancellation_policy(conn, cpol, now)
-        ppol_id = upsert_payment_policy(conn, ppol, now)
-
-        # Dated departures & experience quotes
-        dated_quotes = o.get("dated_quotes") or []
-        if dated_quotes:
-            dep_rows = []
-            quote_rows = []
-            for q in dated_quotes:
-                app_date = q.get("applicable_date")
-                if not app_date:
-                    continue
-                dep_id = q.get("departure_id") or f"dep-{variant_id}-{app_date}"
-                st_min = int(q.get("local_start_minute") or o.get("start_minute") or 540)
-                en_min = int(q.get("local_end_minute") or o.get("end_minute") or max(st_min + 60, 960))
-                if en_min <= st_min:
-                    en_min = min(1440, st_min + max(60, int(o.get("duration_minutes") or 90)))
-                cap = max(0, int(q.get("capacity") or 20))
-                rem = min(cap, max(0, int(q.get("available_spots") or 0)))
-                st = q.get("availability_status", "available")
-                op_st = "sold_out" if rem == 0 or st == "sold_out" else "closed" if st == "closed" else "limited" if st == "limited" or rem <= 3 else "open"
-                dep_rows.append((
-                    dep_id, variant_id, app_date, st_min, en_min, loc_id,
-                    cap, rem, int(q.get("booking_cutoff_minutes") or 120), op_st, q.get("timezone") or tz
-                ))
-                quote_rows.append((
-                    sem_id,
-                    dep_id,
-                    app_date,
-                    q.get("pricing_unit", vmeta.get("pricing_unit", "per_person")),
-                    q.get("base_amount"),
-                    q.get("child_amount"),
-                    q.get("mandatory_taxes"),
-                    q.get("mandatory_fees"),
-                    int(q.get("discount_amount") or 0),
-                    q.get("total_payable_amount"),
-                    canonical_json(q.get("group_pricing") or vmeta.get("group_pricing") or {}),
-                    q.get("currency", "INR"),
-                    cpol_id,
-                    ppol_id,
-                    rem,
-                    st,
-                    q.get("quoted_at") or now,
-                    q.get("expires_at"),
-                    "synthetic",
-                    int(q.get("quote_version") or 1),
-                ))
-            if dep_rows:
-                conn.executemany(
-                    """INSERT INTO prism_experience_departures
-                       (departure_id, variant_id, departure_date, local_start_minute, local_end_minute,
-                        meeting_location_id, capacity, remaining_capacity, booking_cutoff_minutes, operating_status, timezone)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT(departure_id) DO UPDATE SET
-                           remaining_capacity = excluded.remaining_capacity,
-                           operating_status = excluded.operating_status""",
-                    dep_rows,
-                )
-            if quote_rows:
-                conn.executemany(
-                    """INSERT INTO prism_experience_quotes
-                       (supplier_experience_mapping_id, departure_id, applicable_date, pricing_unit,
-                        base_amount, child_amount, mandatory_taxes, mandatory_fees, discount_amount,
-                        total_payable_amount, group_pricing_json, currency, cancellation_policy_id,
-                        payment_policy_id, available_spots, availability_status, quoted_at, expires_at,
-                        source_type, quote_version)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT(supplier_experience_mapping_id, applicable_date, quote_version) DO UPDATE SET
-                           base_amount = excluded.base_amount,
-                           total_payable_amount = excluded.total_payable_amount,
-                           available_spots = excluded.available_spots,
-                           availability_status = excluded.availability_status,
-                           expires_at = excluded.expires_at""",
-                    quote_rows,
-                )
+        sync_experience_quotes(conn, o, sem_id, variant_id, loc_id, tz, now, refresh=existing_sem is not None)
 
         conn.execute(
             """UPDATE prism_offers
@@ -1273,6 +1196,159 @@ def sync_experience_group_relational(
         anchor_offer = offers[0]
         for peer in offers[1:]:
             _persist_match_pair(conn, "experience", anchor_offer, peer, "blocking_key_cluster", now)
+
+
+def sync_experience_quotes(
+    conn: sqlite3.Connection,
+    offer: dict,
+    mapping_id: str,
+    variant_id: str,
+    location_id: str | None,
+    tz: str,
+    now: str,
+    *,
+    refresh: bool,
+) -> None:
+    """Append changed dates only. A supplier may send just one day of a larger calendar."""
+    vmeta = offer.get("variant_meta") if isinstance(offer.get("variant_meta"), dict) else {}
+    cpol = vmeta.get("cancellation_policy") or parse_cancellation_policy(
+        offer.get("cancellation"), refundable=offer.get("refundable"), timezone=tz
+    )
+    ppol = vmeta.get("payment_policy") or parse_payment_policy(offer.get("payment"))
+    cpol_id = upsert_cancellation_policy(conn, cpol, now)
+    ppol_id = upsert_payment_policy(conn, ppol, now)
+    # A single delivery can include older versions after a newer blackout.
+    dates = {}
+    for incoming in offer.get("dated_quotes") or ():
+        day = incoming.get("applicable_date")
+        if day and int(incoming.get("quote_version") or 1) >= int(dates.get(day, {}).get("quote_version") or 1):
+            dates[day] = incoming
+    if not dates:
+        return
+
+    previous = {}
+    if refresh:
+        # One indexed probe per incoming date, regardless of the length of quote history.
+        rows = conn.execute(
+            """SELECT q.*, d.capacity, d.local_start_minute, d.local_end_minute,
+                      d.booking_cutoff_minutes, d.timezone
+               FROM json_each(?) days
+               JOIN prism_experience_quotes q ON q.id = (
+                   SELECT id FROM prism_experience_quotes
+                   WHERE supplier_experience_mapping_id = ? AND applicable_date = days.value
+                   ORDER BY quote_version DESC LIMIT 1)
+               LEFT JOIN prism_experience_departures d ON d.departure_id = q.departure_id""",
+            (canonical_json(list(dates)), mapping_id),
+        )
+        previous = {row["applicable_date"]: dict(row) for row in rows}
+
+    departures = []
+    quotes = []
+    for day, q in dates.items():
+        old = previous.get(day, {})
+        terms = {**old, **q}
+
+        def departure_int(field: str, fallback: int | None, default: int) -> int:
+            value = terms.get(field)
+            if value is None:
+                value = fallback
+            return int(value) if value is not None else default
+
+        # Some feeds omit a departure ID. Scope that fallback to the supplier,
+        # since two equivalent offers may share a variant but never inventory.
+        dep_id = q.get("departure_id") or old.get("departure_id") or f"dep-{mapping_id}-{day}"
+        start = departure_int("local_start_minute", offer.get("start_minute"), 540)
+        end = departure_int("local_end_minute", offer.get("end_minute"), max(start + 60, 960))
+        if end <= start:
+            end = min(1440, start + max(60, int(offer.get("duration_minutes") or 90)))
+        cap = max(0, departure_int("capacity", None, 20))
+        status = terms.get("availability_status", "available") or "unknown"
+        if status in ("closed", "sold_out"):
+            spots = 0
+        elif terms.get("available_spots") is None:
+            # The schema requires an integer count. Unknown inventory cannot
+            # establish a sellout or a bookable departure.
+            status, spots = "unknown", 0
+        else:
+            spots = min(cap, max(0, int(terms["available_spots"])))
+        if status == "closed":
+            operating = "closed"
+        elif not spots:
+            operating = "sold_out"
+        else:
+            operating = "limited" if status == "limited" or spots <= 3 else "open"
+        departure = {
+            "local_start_minute": start, "local_end_minute": end, "capacity": cap,
+            "booking_cutoff_minutes": departure_int("booking_cutoff_minutes", None, 120),
+            "timezone": q.get("timezone") or old.get("timezone") or tz,
+        }
+        # Missing fields in a date patch retain their last terms. Explicit nulls
+        # still mean unknown. Never reuse an old total when its components change.
+        total = terms.get("total_payable_amount")
+        if old and "total_payable_amount" not in q and q.keys() & {
+            "base_amount", "mandatory_taxes", "mandatory_fees", "discount_amount", "currency"
+        }:
+            subtotal = compute_total_price(
+                terms.get("currency"), terms.get("base_amount"), terms.get("mandatory_taxes"), terms.get("mandatory_fees")
+            )
+            discount = terms.get("discount_amount", 0)
+            total = subtotal - discount if subtotal is not None and is_whole(discount) and discount <= subtotal else None
+        quote = {
+            "supplier_experience_mapping_id": mapping_id, "departure_id": dep_id, "applicable_date": day,
+            "pricing_unit": terms.get("pricing_unit", vmeta.get("pricing_unit", "per_person")),
+            "base_amount": terms.get("base_amount"), "child_amount": terms.get("child_amount"),
+            "mandatory_taxes": terms.get("mandatory_taxes"), "mandatory_fees": terms.get("mandatory_fees"),
+            "discount_amount": int(terms.get("discount_amount") or 0), "total_payable_amount": total,
+            "group_pricing_json": canonical_json(q.get("group_pricing") or vmeta.get("group_pricing") or {})
+                if "group_pricing" in q or "group_pricing" in vmeta else old.get("group_pricing_json", "{}"),
+            "currency": terms.get("currency", "INR"), "cancellation_policy_id": cpol_id,
+            "payment_policy_id": ppol_id, "available_spots": spots, "availability_status": status,
+            "expires_at": terms.get("expires_at"), "source_type": old.get("source_type", "synthetic"),
+        }
+        # A feed-wide capture timestamp alone does not change a date's terms.
+        if old and all(old[k] == v for k, v in quote.items()) and all(old[k] == v for k, v in departure.items()):
+            continue
+        if dep_id == f"dep-{variant_id}-{day}":
+            # Older seeds used shared fallback IDs. Leave those rows intact.
+            quote["departure_id"] = f"dep-{mapping_id}-{day}"
+        quote["quoted_at"] = q.get("quoted_at") or now
+        quote["quote_version"] = old["quote_version"] + 1 if old else int(q.get("quote_version") or 1)
+        departures.append({
+            **departure, "departure_id": quote["departure_id"], "variant_id": variant_id,
+            "departure_date": day, "meeting_location_id": location_id, "remaining_capacity": spots,
+            "operating_status": operating,
+        })
+        quotes.append(quote)
+
+    if not quotes:
+        return
+    conn.executemany(
+        """INSERT INTO prism_experience_departures
+           (departure_id, variant_id, departure_date, local_start_minute, local_end_minute,
+            meeting_location_id, capacity, remaining_capacity, booking_cutoff_minutes, operating_status, timezone)
+           VALUES (:departure_id, :variant_id, :departure_date, :local_start_minute, :local_end_minute,
+                   :meeting_location_id, :capacity, :remaining_capacity, :booking_cutoff_minutes, :operating_status, :timezone)
+           ON CONFLICT(departure_id) DO UPDATE SET
+               local_start_minute = excluded.local_start_minute, local_end_minute = excluded.local_end_minute,
+               capacity = excluded.capacity, remaining_capacity = excluded.remaining_capacity,
+               booking_cutoff_minutes = excluded.booking_cutoff_minutes, timezone = excluded.timezone,
+               operating_status = excluded.operating_status""",
+        departures,
+    )
+    conn.executemany(
+        """INSERT INTO prism_experience_quotes
+           (supplier_experience_mapping_id, departure_id, applicable_date, pricing_unit,
+            base_amount, child_amount, mandatory_taxes, mandatory_fees, discount_amount,
+            total_payable_amount, group_pricing_json, currency, cancellation_policy_id,
+            payment_policy_id, available_spots, availability_status, quoted_at, expires_at,
+            source_type, quote_version)
+           VALUES (:supplier_experience_mapping_id, :departure_id, :applicable_date, :pricing_unit,
+                   :base_amount, :child_amount, :mandatory_taxes, :mandatory_fees, :discount_amount,
+                   :total_payable_amount, :group_pricing_json, :currency, :cancellation_policy_id,
+                   :payment_policy_id, :available_spots, :availability_status, :quoted_at, :expires_at,
+                   :source_type, :quote_version)""",
+        quotes,
+    )
 
 
 def _persist_match_pair(

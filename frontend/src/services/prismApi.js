@@ -182,6 +182,10 @@ export function getSightseeing(filters, { signal } = {}) {
   return request('/api/prism/sightseeing', { query: filters, signal });
 }
 
+export function getSightseeingCalendar(filters, { signal } = {}) {
+  return request('/api/prism/sightseeing/calendar', { query: filters, signal });
+}
+
 export function getExperienceFacets(destination, { signal } = {}) {
   return request('/api/prism/catalogue/experiences/facets', { query: { destination }, signal });
 }
