@@ -1,26 +1,15 @@
 /**
- * hud/NavBar.jsx - frameless top navigation.
+ * hud/NavBar.jsx - the one site header, shared by every screen.
  *
- * PRISM brand mark + wordmark (left); on the right the feature links
- * and the actions slot, which holds
- * features/NavActions.jsx. No background, border or shadow: it floats directly
- * over the 3D scene. A tiny accent dot glides beneath whichever link is hovered
- * or focused; keyboard focus also shows the standard 2px accent outline.
+ * Brand in the top-left corner, the product tabs beside it, and the traveller's own links (saved
+ * trips, booking lookup) on the right. The operator console is a partner tool, so it sits apart
+ * from the products as a quiet link.
  */
-
-import { useState } from 'react';
 import Slot from './Slot.jsx';
-
-const NAV_LINKS = [
-  { mode: 'sightseeing', href: '/', label: 'Sightseeing' },
-  { mode: 'legacy', href: '/?view=trips', label: 'Build my holiday' },
-  { mode: 'prism', href: '/?demo=prism', label: 'Hotels & stays' },
-  { mode: 'operator', href: '/?demo=prism&view=operator', label: 'Operator console' },
-];
+import { BRAND, PRODUCTS } from './products.jsx';
 
 /**
- * PRISM logo mark: ink orbit + accent dot (also the favicon in index.html).
- * Colours come from the theme tokens, so it re-skins automatically.
+ * Brand mark: ink orbit + accent dot (also the favicon in index.html).
  * @returns {JSX.Element}
  */
 function BrandMark() {
@@ -33,58 +22,37 @@ function BrandMark() {
 }
 
 /**
- * Top navigation bar.
- * @param {{ actions?: React.ReactNode, mode: 'sightseeing' | 'legacy' | 'prism' | 'operator' }} props
- *   actions - widgets (saved trips, booking lookup, "Plan holiday" button) mounted in
- *   the [HACKATHON_NAV_ACTIONS_SLOT] to the right of the links.
+ * @param {{ actions?: React.ReactNode, mode: 'home' | 'sightseeing' | 'heritage' | 'legacy' | 'prism' | 'operator' }} props
+ *   actions - widgets (saved trips, booking lookup) mounted in the [HACKATHON_NAV_ACTIONS_SLOT].
  * @returns {JSX.Element}
  */
 export default function NavBar({ actions, mode }) {
-  // x = centre of the active link (px from the list's left edge); `glide` is
-  // false on first entry so the dot fades in under the link instead of sliding in.
-  const [dot, setDot] = useState({ x: 0, on: false, glide: false });
-  const moveDot = (event) => {
-    const link = event.currentTarget;
-    setDot((prev) => ({ x: link.offsetLeft + link.offsetWidth / 2, on: true, glide: prev.on }));
-  };
-  const hideDot = () => setDot((prev) => ({ ...prev, on: false }));
-
   return (
     <header className="nav">
-      {/* Brand */}
-      <a className="nav__brand" href="/" aria-label="PRISM - home">
+      <a className="nav__brand" href="/" aria-label={`${BRAND} - home`}>
         <BrandMark />
-        <span className="nav__wordmark">PRISM</span>
+        <span className="nav__wordmark">Build<span>My</span>Holiday</span>
       </a>
-
+      <nav className="nav__features" aria-label="Primary">
+        <ul className="nav__links">
+          {PRODUCTS.map((product) => (
+            <li key={product.mode}>
+              <a className="nav__link" href={product.href} aria-current={mode === product.mode ? 'page' : undefined}>
+                {product.icon}
+                <span>{product.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <div className="nav__right">
-        <nav className="nav__features" aria-label="Primary">
-          <ul className="nav__links" onPointerLeave={hideDot} onBlur={hideDot}>
-            {NAV_LINKS.map((link) => (
-              <li key={link.label}>
-                <a
-                  className="nav__link"
-                  href={link.href}
-                  aria-current={mode === link.mode ? 'page' : undefined}
-                  onPointerEnter={moveDot}
-                  onFocus={moveDot}
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-            <li
-              className={`nav__dot${dot.on ? ' nav__dot--on' : ''}${dot.glide ? ' nav__dot--glide' : ''}`}
-              style={{ '--dot-x': `${dot.x}px` }}
-              aria-hidden="true"
-            />
-          </ul>
-        </nav>
-
-        {/* [HACKATHON_NAV_ACTIONS_SLOT] - saved trips / find booking / plan */}
+        {/* [HACKATHON_NAV_ACTIONS_SLOT] - saved trips / find booking */}
         <Slot name="HACKATHON_NAV_ACTIONS_SLOT" className="slot--nav-actions">
           {actions}
         </Slot>
+        <a className="nav__partner" href="/?demo=prism&view=operator" aria-current={mode === 'operator' ? 'page' : undefined}>
+          Partner console
+        </a>
       </div>
     </header>
   );

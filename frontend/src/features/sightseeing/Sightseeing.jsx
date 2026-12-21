@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../state/store.js';
+import { parseSightseeingRequest } from '../../services/quickRequestApi.js';
+import PrismVoiceFill from '../prism/PrismVoiceFill.jsx';
 import DateField from '../DateField.jsx';
 import { formatDate, formatDuration, formatINR, humanize, plural } from '../format.js';
 import { createSightseeingStore, HERITAGE, PAGE_SIZE } from './sightseeingState.js';
@@ -30,6 +32,55 @@ function Grouping({ facets, onClick }) {
       <span><b>{facets.attractions.toLocaleString('en-US')}</b> Attractions</span>
       <span className="sg-explain">How PRISM groups tours ↗</span>
     </button>
+  );
+}
+
+const CLARA_SAMPLES = [
+  { label: 'Desert safari · dinner · pickup', text: 'Desert safari in Dubai with dinner and hotel pickup' },
+  { label: 'Kyoto museums · under 2 hours', text: 'Museums in Kyoto under 2 hours' },
+  { label: 'Free cancellation · family', text: 'Family things to do with free cancellation' },
+];
+const HERITAGE_SAMPLES = [
+  { label: 'India · cultural', text: 'Cultural sites in India' },
+  { label: 'Natural sites · guided', text: 'Natural sites with a guide' },
+  { label: 'Machu Picchu', text: 'Machu Picchu with free cancellation' },
+];
+
+/** Clara: say or type what you want and the filters below are set for you. */
+function Clara({ state, store }) {
+  const { destination, destinations, facets, result } = state;
+  const [filled, setFilled] = useState([]);
+  const [ask] = useState(() => new URLSearchParams(window.location.search).get('ask') || '');
+  const heritage = destination === HERITAGE;
+  return (
+    <PrismVoiceFill
+      form={state.filters}
+      recentlyFilled={filled}
+      label="Ask Clara to filter sightseeing"
+      inputLabel="Tell Clara what you want to see"
+      placeholder={heritage ? 'Ask Clara: “cultural sites in Italy with a guide”' : 'Ask Clara: “desert safari with dinner and pickup on 12 April”'}
+      listeningHint="Listening… say a place, a kind of tour, a date or what should be included"
+      samples={heritage ? HERITAGE_SAMPLES : CLARA_SAMPLES}
+      autoRunText={ask}
+      parseRequest={(text, { signal }) => parseSightseeingRequest(text, {
+        signal, destination, destinations,
+        categories: facets.categories || [],
+        languages: facets.languages.map(entry => entry.language),
+        countries: facets.countries || [],
+        ...(result?.date_range?.start && result.date_range.end ? { date_range: result.date_range } : {}),
+      })}
+      onLiveFill={parsed => {
+        if (parsed.reset) {
+          store.update({});
+          setFilled([]);
+          return { reset: true, applied: [] };
+        }
+        if (parsed.status !== 'UPDATED') return { applied: [] };
+        store.applyRequest(parsed.destination, parsed.filters);
+        setFilled(parsed.applied.map(key => ({ q: 'search', max_duration_minutes: 'duration' }[key] || key)));
+        return { applied: parsed.applied };
+      }}
+    />
   );
 }
 
@@ -122,9 +173,12 @@ function Card({ item, onClick }) {
             </span>;
           })}
         </span>
+        <span className="sg-count">{plural(item.offer_count, 'listing')} · {plural(item.supplier_count, 'supplier')} · {plural(item.variant_count, 'option')}</span>
         <span className="sg-cta">
-          <span>{plural(item.offer_count, 'listing')} · {plural(item.supplier_count, 'supplier')} · {plural(item.variant_count, 'option')}</span>
-          <b>{item.offer_count > 1 ? 'Compare' : 'Details'} →</b>
+          <span className="sg-from">
+            {Number.isFinite(item.min_price_inr) ? <><small>From</small> <b>{formatINR(item.min_price_inr)}</b> <small>{humanize(item.fee_basis).toLowerCase()}</small></> : <small>Price unlisted</small>}
+          </span>
+          <b className="sg-btn">{item.offer_count > 1 ? 'Compare' : 'Details'} →</b>
         </span>
       </span>
     </button>
@@ -276,6 +330,11 @@ export default function Sightseeing() {
 
   return (
     <div className={heritage ? 'sg sg-heritage' : 'sg'}>
+      <nav className="sg-crumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <a href="/?view=sightseeing">Sightseeing</a>
+        {destination && <span aria-current="page">{destination}</span>}
+      </nav>
       <section className="sg-heading">
         <div>
           <p className="sg-kicker">Sightseeing · Sample catalogue</p>
@@ -295,7 +354,10 @@ export default function Sightseeing() {
         </div>
         {facets && <Grouping facets={facets} onClick={() => setDetail('about')} />}
       </section>
-      {facets && <Filters state={state} store={store} />}
+      {facets && <div className="sg-panel">
+        <Clara state={state} store={store} />
+        <Filters state={state} store={store} />
+      </div>}
       {state.calendar.open && !error && <AvailabilityWeek state={state} store={store} />}
       <section tabIndex={-1} ref={results} className="sg-results" aria-label="Sightseeing results" aria-busy={loading}>
         {error ? <p role="alert">{error} <button className="btn" onClick={store.retry}>Retry</button></p>

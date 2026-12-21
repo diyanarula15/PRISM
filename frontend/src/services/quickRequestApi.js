@@ -15,6 +15,11 @@ export function parseQuickRequest(text, { signal, currentForm, mode } = {}) {
   return request('/api/parse-trip-request', { method: 'POST', body, signal });
 }
 
+/** Parse a spoken or typed sightseeing request into listing filter changes. Never searches. */
+export function parseSightseeingRequest(text, { signal, ...context } = {}) {
+  return request('/api/prism/sightseeing/parse-request', { method: 'POST', body: { text, timezone: clientTimezone(), ...context }, signal });
+}
+
 /** Parse a spoken or typed PRISM preference description into live PRISM form updates. Never triggers discovery. */
 export function parsePrismRequest(text, { signal, currentForm, availableDestinations, supportedDateRange } = {}) {
   const cleanDateRange = supportedDateRange && typeof supportedDateRange === 'object'

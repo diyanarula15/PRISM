@@ -11,6 +11,7 @@ vi.mock('./hud/Hud.jsx', () => ({
     <div data-testid="hud" data-mode={mode}>{navActions}{children}{preferences}{packageModifier}</div>
   ),
 }));
+vi.mock('./features/home/Home.jsx', () => ({ default: () => <div>Home search</div> }));
 vi.mock('./features/sightseeing/Sightseeing.jsx', () => ({ default: () => <div>Attraction grid</div> }));
 vi.mock('./features/RequestForm.jsx', () => ({ default: () => <div>Original request</div> }));
 vi.mock('./features/PackagePanel.jsx', () => ({ default: () => <div>Original package</div> }));
@@ -87,17 +88,27 @@ it('skips the decorative 3D scene on PRISM for reduced-motion visitors and uses 
   }
 });
 
-it('opens on sightseeing without waiting for the holiday scene', async () => {
+it('opens on the home page without loading a product or the holiday scene', async () => {
   render(<App />);
-  expect(await screen.findByText('Attraction grid')).toBeTruthy();
+  expect(await screen.findByText('Home search')).toBeTruthy();
+  expect(screen.getByTestId('hud').dataset.mode).toBe('home');
+  expect(screen.queryByText('Attraction grid')).toBeNull();
   expect(screen.queryByTestId('scene-canvas')).toBeNull();
-  expect(screen.queryByText('Original request')).toBeNull();
   expect(document.documentElement.dataset.stage).toBe('static');
+  expect(document.title).toContain('BuildMyHoliday');
 });
 
-it('keeps the original animated holiday builder on its own link', async () => {
+it.each([['sightseeing', 'sightseeing'], ['heritage', 'heritage']])('opens %s on its own link', async (view, mode) => {
+  window.history.replaceState(null, '', `/?view=${view}`);
+  render(<App />);
+  expect(await screen.findByText('Attraction grid')).toBeTruthy();
+  expect(screen.getByTestId('hud').dataset.mode).toBe(mode);
+  expect(screen.queryByTestId('scene-canvas')).toBeNull();
+});
+
+it('opens the holiday builder on its own link, settled on the search panel like every other product', async () => {
   window.history.replaceState(null, '', '/?view=trips');
   render(<App />);
   expect(await screen.findByText('Original request')).toBeTruthy();
-  expect((await screen.findByTestId('scene-canvas')).dataset.startAtHero).toBe('false');
+  expect((await screen.findByTestId('scene-canvas')).dataset.startAtHero).toBe('true');
 });

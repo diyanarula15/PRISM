@@ -78,11 +78,11 @@ export function createSightseeingStore() {
     }
   }
 
-  async function selectDestination(destination) {
+  async function selectDestination(destination, filters = {}) {
     cancel();
     catalogue = new AbortController();
     const { signal } = catalogue;
-    setState({ destination, calendar: closedCalendar, check: '', checking: false, filters: {}, offset: 0, result: null, facets: null, loading: true, error: null });
+    setState({ destination, calendar: closedCalendar, check: '', checking: false, filters, offset: 0, result: null, facets: null, loading: true, error: null });
     try {
       // Refresh the static facts once before requesting the first page of matching offers.
       const facets = await getExperienceFacets(destination, { signal });
@@ -110,8 +110,12 @@ export function createSightseeingStore() {
         return;
       }
       const featured = destinations.includes('Dubai') ? 'Dubai' : destinations[0];
-      const showHeritage = new URLSearchParams(window.location.search).get('view') === 'heritage';
-      await selectDestination(showHeritage && heritageCount ? HERITAGE : featured);
+      // The home page and the header hand over a destination and a search through the address.
+      const params = new URLSearchParams(window.location.search);
+      const showHeritage = params.get('view') === 'heritage';
+      const asked = destinations.find(name => name.toLowerCase() === (params.get('destination') || '').toLowerCase());
+      const q = (params.get('q') || '').slice(0, 200);
+      await selectDestination(showHeritage && heritageCount ? HERITAGE : asked && asked !== HERITAGE ? asked : featured, q ? { q } : {});
     } catch (error) {
       if (!signal.aborted) setState({ loading: false, error: error.message });
     }
@@ -141,6 +145,20 @@ export function createSightseeingStore() {
     update(filters, 0, key === 'q' ? 220 : 0, inWeek);
   }
 
+  /** Apply what Clara understood: an optional change of destination, then filters to set or drop. */
+  async function applyRequest(destination, patch = {}) {
+    const merged = base => {
+      const next = { ...base };
+      for (const [key, value] of Object.entries(patch)) {
+        if (value == null || value === false || value === '') delete next[key];
+        else next[key] = value;
+      }
+      return next;
+    };
+    if (destination && destination !== getState().destination) await selectDestination(destination, merged({}));
+    else update(merged(getState().filters));
+  }
+
   async function checkFacts() {
     const { destination } = getState();
     const { signal } = catalogue;
@@ -163,5 +181,5 @@ export function createSightseeingStore() {
     else start();
   }
 
-  return { ...store, start, cancel, selectDestination, update, filter, retry, checkFacts, compareDates, closeCalendar };
+  return { ...store, start, cancel, selectDestination, update, filter, retry, checkFacts, applyRequest, compareDates, closeCalendar };
 }

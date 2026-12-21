@@ -13,13 +13,13 @@
 
 const HERO_COPY = {
   legacy: {
-    eyebrow: 'Full trips',
-    titleLines: ['Complete journeys,', 'effortlessly', 'choreographed'],
+    eyebrow: 'Holiday packages',
+    titleLines: ['Build my holiday,', 'door to door'],
     tagline: 'Flights, stays, transfers, and local landmarks, tailored to your budget and pace in one seamless plan.',
   },
   prism: {
     eyebrow: 'Hotels & stays',
-    titleLines: ['Compare stays,', 'plan your', 'days'],
+    titleLines: ['Compare stays,', 'plan your days'],
     tagline: 'Compare hotel offers and see how a stay fits your budget, activities, and time on the ground.',
   },
   operator: {

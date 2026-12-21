@@ -124,3 +124,14 @@ a {
   background: var(--color-accent);
   color: var(--color-canvas);
 }
+
+/* ═══ Site-wide surfaces (shared by every product page) ═════════════════ */
+:root {
+  --surface: #FFFFFF;                 /* cards and panels sit on the canvas   */
+  --page-max: 1320px;                 /* one content width for every screen   */
+  --radius-panel: 16px;               /* search panels and cards              */
+  --panel-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 6%, transparent), 0 12px 32px color-mix(in srgb, var(--color-ink) 9%, transparent);
+  --wash: color-mix(in srgb, var(--color-ink) 4%, var(--color-canvas));
+  --rust: color-mix(in srgb, var(--color-accent) 69%, var(--color-ink));
+  --cta: var(--rust);                 /* the one call-to-action fill; white text passes AA on it */
+}

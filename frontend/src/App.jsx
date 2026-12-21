@@ -5,6 +5,7 @@ import { bookingStore, loadMeta, startUrlSync } from './state/bookingStore.js';
 import './features/features.css';
 
 // Load the selected workspace only. Sightseeing and operator tools need no 3D scene.
+const Home = lazy(() => import('./features/home/Home.jsx'));
 const Sightseeing = lazy(() => import('./features/sightseeing/Sightseeing.jsx'));
 const SceneCanvas = lazy(() => import('./scene/SceneCanvas.jsx'));
 const RequestForm = lazy(() => import('./features/RequestForm.jsx'));
@@ -47,10 +48,12 @@ export default function App() {
   const params = new URLSearchParams(search);
   const prismDemo = (params.get('demo') === 'prism' || !!params.get('prism_itinerary')) && !params.get('package');
   const fullTrips = !prismDemo && (!!params.get('package') || params.get('view') === 'trips' || params.has('progress'));
-  const sightseeing = !fullTrips && !prismDemo;
+  const view = params.get('view');
+  const sightseeing = !fullTrips && !prismDemo && (view === 'sightseeing' || view === 'heritage');
+  const home = !fullTrips && !prismDemo && !sightseeing;
   const operatorView = prismDemo && params.get('view') === 'operator';
   const [prismScene] = useState(decorativeSceneAllowed);
-  const staticStage = sightseeing || operatorView || (prismDemo && !prismScene);
+  const staticStage = home || sightseeing || operatorView || (prismDemo && !prismScene);
 
   // The 3D scene starts false on PRISM (its first paint is the HUD) and mounts once the browser is idle.
   // Full trips mounts it immediately, exactly as before.
@@ -82,21 +85,26 @@ export default function App() {
   useEffect(() => {
     if (staticStage) {
       document.documentElement.dataset.stage = 'static';
-    } else if (prismDemo) {
+    } else {
       document.documentElement.dataset.stage = 'hero';
     }
   }, [staticStage, prismDemo]);
 
-  const mode = sightseeing ? 'sightseeing' : operatorView ? 'operator' : prismDemo ? 'prism' : 'legacy';
+  const mode = home ? 'home' : sightseeing ? (view === 'heritage' ? 'heritage' : 'sightseeing') : operatorView ? 'operator' : prismDemo ? 'prism' : 'legacy';
   useEffect(() => {
-    const titles = { sightseeing: 'Sightseeing', operator: 'Operator console', prism: 'Hotels & stays', legacy: 'Build my holiday' };
-    document.title = `PRISM · ${titles[mode]}`;
+    const titles = {
+      home: 'Sightseeing, stays and holiday packages', sightseeing: 'Sightseeing', heritage: 'World Heritage',
+      operator: 'Partner console', prism: 'Hotels & stays', legacy: 'Holiday packages',
+    };
+    document.title = `BuildMyHoliday · ${titles[mode]}`;
   }, [mode]);
 
-  if (sightseeing) {
+  if (home || sightseeing) {
     return (
       <Hud mode={mode} navActions={<NavActions compact showPackageId={false} />}>
-        <Suspense fallback={<p role="status">Loading attractions…</p>}><Sightseeing /></Suspense>
+        <Suspense fallback={<p className="site__loading" role="status">Loading…</p>}>
+          {home ? <Home /> : <Sightseeing key={mode} />}
+        </Suspense>
       </Hud>
     );
   }
@@ -105,7 +113,7 @@ export default function App() {
     <>
       {!staticStage && sceneReady && (
         <Suspense fallback={null}>
-          <SceneCanvas startAtHero={prismDemo} />
+          <SceneCanvas startAtHero />
         </Suspense>
       )}
       <Hud
@@ -128,7 +136,7 @@ export default function App() {
             <Suspense fallback={null}><PackagePanel /></Suspense>
           )
         }
-        navActions={<NavActions compact={!fullTrips} />}
+        navActions={<NavActions compact showPackageId={fullTrips} />}
       />
     </>
   );

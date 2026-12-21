@@ -34,6 +34,14 @@ export default function PrismVoiceFill({
   onUndo,
   onPickCandidate,
   speechCtor,
+  // The same bar serves other pages (sightseeing): they pass their own parser, examples and wording.
+  parseRequest,
+  samples = PRISM_SAMPLES,
+  placeholder = 'Talk or type to fill: "5 days in Kyoto, relaxed pace, food & culture, ₹80,000"',
+  listeningHint = 'Listening… say destination, days, budget, pace & interests',
+  label = 'Talk or type to fill PRISM preferences',
+  inputLabel = 'Talk or type to fill PRISM form',
+  autoRunText = '',
 }) {
   const [input, setInput] = useState('');
   const [lastHeard, setLastHeard] = useState('');
@@ -73,7 +81,7 @@ export default function PrismVoiceFill({
     setError('');
     if (fromVoice) setLastHeard(clean);
     try {
-      const parsed = await parsePrismRequest(clean, {
+      const parsed = parseRequest ? await parseRequest(clean, { signal: abort.signal }) : await parsePrismRequest(clean, {
         signal: abort.signal,
         currentForm: {
           ...formRef.current,
@@ -157,6 +165,17 @@ export default function PrismVoiceFill({
     };
   }, [speechCtor]);
 
+  // A request handed over from another page (the home page's Ask Clara box) runs once.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRunText || autoRan.current || disabled) return;
+    autoRan.current = true;
+    setInput(autoRunText);
+    void runPrismFillRef.current?.(autoRunText);
+    // A development remount aborts the first request, so let the second mount send it again.
+    return () => { autoRan.current = false; };
+  }, [autoRunText, disabled]);
+
   const isListening = voiceSnap.status === 'listening' || voiceSnap.status === 'connecting';
   const isTranscribing = voiceSnap.status === 'transcribing';
   const micAvailable = Boolean(speechCtor || isSpeechSupported());
@@ -186,7 +205,7 @@ export default function PrismVoiceFill({
     && !lastResult.concierge_reply?.includes(i.message));
 
   return (
-    <section className="talk-fill prism-voice-fill" aria-label="Talk or type to fill PRISM preferences">
+    <section className="talk-fill prism-voice-fill" aria-label={label}>
       <div className={`talk-fill__bar${isListening ? ' is-listening' : ''}${isTranscribing ? ' is-transcribing' : ''}`}>
         <ClaraMedallion
           compact
@@ -214,7 +233,7 @@ export default function PrismVoiceFill({
                 {voiceSnap.finalText && <span>{voiceSnap.finalText} </span>}
                 {voiceSnap.interimText && <em className="talk-fill__interim">{voiceSnap.interimText}</em>}
                 {!voiceSnap.finalText && !voiceSnap.interimText && (
-                  <span className="talk-fill__placeholder">Listening… say destination, days, budget, pace &amp; interests</span>
+                  <span className="talk-fill__placeholder">{listeningHint}</span>
                 )}
               </span>
             </div>
@@ -223,14 +242,14 @@ export default function PrismVoiceFill({
               ref={inputRef}
               type="text"
               className="talk-fill__input"
-              aria-label="Talk or type to fill PRISM form"
+              aria-label={inputLabel}
               value={input}
               maxLength={2000}
               disabled={disabled || isTranscribing}
               placeholder={
                 isTranscribing
                   ? 'Transcribing speech…'
-                  : 'Talk or type to fill: "5 days in Kyoto, relaxed pace, food & culture, ₹80,000"'
+                  : placeholder
               }
               onChange={(e) => { setInput(e.target.value); setError(''); setLastHeard(''); }}
               onKeyDown={(e) => {
@@ -365,7 +384,7 @@ export default function PrismVoiceFill({
 
       <div className="talk-fill__samples" aria-label="PRISM voice fill examples">
         <span className="talk-fill__samples-label">Try:</span>
-        {PRISM_SAMPLES.map((s) => (
+        {samples.map((s) => (
           <button
             key={s.label}
             type="button"

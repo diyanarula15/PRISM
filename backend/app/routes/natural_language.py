@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictStr, ValidationError, f
 from app.catalog.load import load_catalog
 from app.nlp.parser import parse_trip_request
 from app.nlp.prism_parser import parse_prism_request
+from app.nlp.sightseeing_request import parse_sightseeing_request
 
 router = APIRouter()
 
@@ -98,3 +99,51 @@ def parse_prism(body=Body(None)):
         supported_date_range=request.supported_date_range,
     )
     return {**result, 'timezone': request.timezone}
+
+
+class SightseeingParseRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    text: StrictStr = Field(min_length=1, max_length=2000)
+    reference_date: date | None = None
+    timezone: StrictStr = Field(default='Asia/Kolkata', max_length=100)
+    destination: StrictStr | None = Field(default=None, max_length=100)
+    destinations: list[StrictStr] = Field(default_factory=list, max_length=50)
+    categories: list[StrictStr] = Field(default_factory=list, max_length=100)
+    languages: list[StrictStr] = Field(default_factory=list, max_length=100)
+    countries: list[StrictStr] = Field(default_factory=list, max_length=400)
+    date_range: dict[str, StrictStr] | None = None
+
+    @field_validator('reference_date', mode='before')
+    @classmethod
+    def iso_reference(cls, value):
+        if value is not None and (not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', value)):
+            raise ValueError('reference_date must be an ISO calendar date')
+        return value
+
+
+@router.post('/prism/sightseeing/parse-request')
+def parse_sightseeing(body=Body(None)):
+    """Clara for the sightseeing listing: text in, filter changes out. Reads nothing and searches nothing."""
+    try:
+        request = SightseeingParseRequest.model_validate(body)
+        if not request.text.strip():
+            raise ValueError('empty text')
+        zone = ZoneInfo(request.timezone)
+    except (ValidationError, ValueError, ZoneInfoNotFoundError):
+        return JSONResponse(
+            status_code=422,
+            content={
+                'error': 'INVALID_SIGHTSEEING_NL_REQUEST',
+                'message': 'Send 1 to 2000 characters of text, an optional ISO reference_date, and a valid timezone.',
+            },
+        )
+    return parse_sightseeing_request(
+        request.text,
+        reference_date=request.reference_date or datetime.now(zone).date(),
+        destination=request.destination,
+        destinations=request.destinations,
+        categories=request.categories,
+        languages=request.languages,
+        countries=request.countries,
+        date_range=request.date_range,
+    )
