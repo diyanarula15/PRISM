@@ -4,6 +4,7 @@ import {
   discoverPrismTrips,
   getPrismCatalogueStatus,
   getPrismDemo,
+  getPrismDestinations,
   getPrismExperienceContent,
   getPrismGroupOffers,
   getPrismHotelContent,
@@ -21,6 +22,7 @@ import {
   updatePrismItinerary,
 } from '../../services/prismApi.js';
 import { createStore } from '../../state/store.js';
+import { addDays, parseIso } from '../price-landscape/dateUtils.js';
 import { buildRippleChangeSet } from './rippleChanges.js';
 
 export const TRAVEL_DNA_SOFT_FIELDS = [
@@ -266,7 +268,8 @@ function syncItineraryUrl(itineraryId) {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
   const params = new URLSearchParams(window.location.search);
   // A new search, explicit reset or saved itinerary supersedes the legacy handoff.
-  for (const key of ['destination', 'start_date', 'days', 'adults', 'budget', 'amenity']) params.delete(key);
+  for (const key of ['destination', 'start_date', 'days', 'adults', 'budget', 'amenity',
+    'experience_group', 'experience_offer', 'experience_date']) params.delete(key);
   if (itineraryId) {
     params.set('prism_itinerary', itineraryId);
   } else {
@@ -302,9 +305,15 @@ function urlHandoffPreferences() {
   const budget = Number.isFinite(budgetNum) && budgetNum >= 1000
     ? Math.round(budgetNum)
     : (DESTINATION_DEFAULT_BUDGETS[validDest] ?? DEFAULT_PREFERENCES.budget);
-  const start_date = startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? startDate : DEFAULT_PREFERENCES.start_date;
+  const groupId = params.get('experience_group');
+  const date = params.get('experience_date');
+  const sightseeing = groupId && dest === validDest && !params.has('prism_itinerary')
+    ? { groupId, offerId: params.get('experience_offer'), date: parseIso(date)?.year >= 100 ? date : null }
+    : null;
+  const start_date = sightseeing?.date || (parseIso(startDate) ? startDate : DEFAULT_PREFERENCES.start_date);
 
   return {
+    sightseeing,
     preferences: {
       ...DEFAULT_PREFERENCES,
       destination: validDest,
@@ -797,7 +806,8 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
   const handoff = !preferences && restoreFromUrl ? urlHandoffPreferences() : null;
   const effectivePrefs = preferences ?? handoff?.preferences ?? null;
   const destination = effectivePrefs?.destination ?? DEFAULT_PREFERENCES.destination;
-  const retry = () => loadDiscovery(effectivePrefs, true);
+  const sightseeing = handoff?.sightseeing;
+  const retry = () => sightseeing ? loadDiscovery(null, true, { restoreFromUrl: true }) : loadDiscovery(effectivePrefs, true);
   if (!restoreFromUrl) syncItineraryUrl(null);
   prismStore.setState({
     form: effectivePrefs ?? DEFAULT_PREFERENCES,
@@ -824,8 +834,20 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
         syncItineraryUrl(null);
       }
     }
-    const discovery = effectivePrefs
-      ? await discoverPrismTrips(effectivePrefs, { signal: controller.signal, refreshStays: !restoreFromUrl })
+    // Near the end of a quote calendar, move the start back to fit the whole stay.
+    // The planner still decides the actual sightseeing date and checks the new quote.
+    let trip = effectivePrefs;
+    if (sightseeing?.date) {
+      const { supported_date_range: range } = await getPrismDestinations({ signal: controller.signal });
+      if (controller.signal.aborted) return;
+      const latestStart = addDays(range?.max_date, 1 - trip.days);
+      if (range?.min_date && latestStart) {
+        const start = sightseeing.date > latestStart ? latestStart : sightseeing.date;
+        trip = { ...trip, start_date: start < range.min_date ? range.min_date : start };
+      }
+    }
+    const discovery = trip
+      ? await discoverPrismTrips(trip, { signal: controller.signal, refreshStays: !restoreFromUrl })
       : await getPrismDemo({ signal: controller.signal });
     if (controller.signal.aborted) return;
     const plan = discovery.recommended?.feasible
@@ -837,7 +859,7 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
         ? { availableDestinations: discovery.available_destinations }
         : {}),
       ...(discovery.supported_date_range ? { supportedDateRange: discovery.supported_date_range } : {}),
-      search: { status: 'ready', retry: !plan && discovery.status === 'SEARCH_INCOMPLETE' ? retry : null, error: '' },
+      search: { status: 'ready', retry: !plan && discovery.status === 'SEARCH_INCOMPLETE' ? retry : null, error: '', sightseeing },
       discovery,
       plan,
     });
@@ -846,7 +868,7 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
     prismStore.setState({ search: { status: 'error', destination, retry, error: error.message } });
   }
 
-  if (moveToResults) prismStore.setState(({ focus }) => ({ focus: focus + 1 }));
+  if (moveToResults || sightseeing) prismStore.setState(({ focus }) => ({ focus: focus + 1 }));
 }
 
 export function resetPrism(moveToResults = false) {

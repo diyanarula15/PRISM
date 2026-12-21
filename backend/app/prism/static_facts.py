@@ -14,19 +14,27 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.prism.demo_languages import legacy_dubai_languages
 from app.prism.normalize import fold_text
 from app.prism.sightseeing_parser import parse_sightseeing_offer
 
-EXTRACTOR_VERSION = "static-facts-v1"
+EXTRACTOR_VERSION = "static-facts-v2"
 
 _FREE_WINDOW = re.compile(r"free cancellation\D{0,24}?(\d+)\s*(h|hr|hrs|hour|hours|day|days)\b")
-_NON_REFUNDABLE = re.compile(r"non[ -]?refundable|no refunds?|not refundable")
+_NON_REFUNDABLE = re.compile(r"non[ -]?refundable|no refunds?|not refundable|(?:no|without) free cancellation|free cancellation (?:is )?(?:not|unavailable)")
 LANGUAGES = ("english", "spanish", "french", "german", "italian", "portuguese", "russian", "arabic", "hindi",
              "mandarin", "chinese", "japanese", "korean", "thai", "indonesian", "dutch", "turkish")
 _LANGUAGE_CODES = {"en": "english", "es": "spanish", "fr": "french", "de": "german", "it": "italian",
                    "pt": "portuguese", "ru": "russian", "ar": "arabic", "hi": "hindi", "zh": "chinese",
                    "ja": "japanese", "ko": "korean", "th": "thai", "id": "indonesian", "nl": "dutch", "tr": "turkish"}
 _LANGUAGE_IN_TEXT = re.compile(r"\b(" + "|".join(LANGUAGES) + r")\b")
+_LANGUAGE = "(?:" + "|".join(LANGUAGES) + ")"
+_LANGUAGE_LIST = rf"{_LANGUAGE}(?: (?:and |or )?{_LANGUAGE}){{0,16}}"
+_GUIDE_LANGUAGES = re.compile(
+    rf"\b(?:{_LANGUAGE_LIST} (?:speaking )?(?:tour )?guide"
+    rf"|(?:guide speaks|guide in|guided tour in|guide languages?) {_LANGUAGE_LIST})\b"
+)
+_NEGATED_GUIDE = re.compile(r"\b(?:without|no|not|unavailable|excluded|optional|extra charge)\b")
 
 
 def _cancellation(offer: dict[str, Any]) -> tuple[bool | None, int | None]:
@@ -44,20 +52,32 @@ def _cancellation(offer: dict[str, Any]) -> tuple[bool | None, int | None]:
     return None, None
 
 
-def _languages(offer: dict[str, Any]) -> list[str]:
-    stated = offer.get("guide_languages") or offer.get("languages") or offer.get("language_options")
+def _languages(offer: dict[str, Any], *, legacy_demo: bool) -> list[str]:
+    fields = ("guide_languages", "languages", "language_options")
+    stated = next((offer[key] for key in fields if key in offer), None)
+    if isinstance(stated, str):
+        stated = re.split(r"[,;/|]", stated)
+    if legacy_demo and not any(key in offer for key in fields):
+        stated = legacy_dubai_languages(offer) or None
     found: set[str] = set()
     if isinstance(stated, (list, tuple)):
         for value in stated:
-            folded = fold_text(str(value))
+            folded = fold_text(value)
             found.add(_LANGUAGE_CODES.get(folded, folded))
     else:
-        text = fold_text(f"{offer.get('name') or ''} {offer.get('description') or ''}")
-        found.update(_LANGUAGE_IN_TEXT.findall(text))
+        # A Thai temple, Arabic coffee, or Spanish restaurant is not evidence
+        # of guide availability. Require an affirmative guide-language phrase.
+        for field in ("name", "description"):
+            text = fold_text(offer.get(field))
+            if not _NEGATED_GUIDE.search(text):
+                for phrase in _GUIDE_LANGUAGES.findall(text):
+                    found.update(_LANGUAGE_IN_TEXT.findall(phrase))
     return sorted(language for language in found if language in LANGUAGES)
 
 
-def extract_static_facts(offer: dict[str, Any]) -> dict[str, Any]:
+def extract_static_facts(
+    offer: dict[str, Any], *, data_mode: str | None = None, dataset_profile: str | None = None,
+) -> dict[str, Any]:
     """The listing-filter facts of one sightseeing offer. Pure: the same record always gives the same facts."""
     parsed = parse_sightseeing_offer(offer)
     free_cancellation, free_cancel_hours = _cancellation(offer)
@@ -67,6 +87,9 @@ def extract_static_facts(offer: dict[str, Any]) -> dict[str, Any]:
     guided = offer.get("guide")
     if guided is None:
         guided = parsed.guide_bool
+    languages = [] if guided is False else _languages(
+        offer, legacy_demo=data_mode == "synthetic" and dataset_profile == "full"
+    )
     meals = sorted(set(parsed.meals) | ({fold_text(str(offer["meal"]))} if offer.get("meal") else set()))
     if meals:
         meal_included = True
@@ -81,7 +104,7 @@ def extract_static_facts(offer: dict[str, Any]) -> dict[str, Any]:
         "transfer_included": None if transfer is None else bool(transfer),
         "guided": None if guided is None else bool(guided),
         "guide_mode": parsed.guide_mode,
-        "languages": _languages(offer),
+        "languages": languages,
         "meal_included": meal_included,
         "meals": meals,
         "duration_minutes": duration if isinstance(duration, int) and duration > 0 else None,

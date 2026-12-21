@@ -11,7 +11,7 @@ const yesNo = (value) => value === true ? 'Yes' : value === false ? 'No' : MISSI
 const list = (items) => Array.isArray(items) ? items.join(', ') || 'None listed' : MISSING;
 const percent = (value) => Number.isFinite(value) ? `${Math.round(value * 100)}%` : MISSING;
 const quality = (value) => Number.isFinite(value) ? `${value} / 5` : MISSING;
-const usable = (offer) => offer.eligible === true && offer.available === true && Number.isFinite(offer.total_price);
+export const usable = (offer) => offer.eligible === true && offer.available === true && Number.isFinite(offer.total_price);
 
 export function offerName(offer, kind) {
   const title = kind === 'hotel'

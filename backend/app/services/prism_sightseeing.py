@@ -1,0 +1,69 @@
+"""Present canonical attractions, inclusion variants and comparable supplier listings."""
+
+from __future__ import annotations
+
+import json
+from itertools import groupby
+
+from app.prism.sightseeing_parser import parse_sightseeing_offer
+from app.repositories.prism_intelligence import sightseeing_rows
+
+
+def _flag(value):
+    return None if value is None else bool(value)
+
+
+def _attraction(rows):
+    # Rows are already ordered by the matching price. Commercial terms are compared *within*
+    # an inclusion variant, so a non-refundable option never hides a flexible alternative.
+    first = rows[0]
+    variants = {}
+    for row in rows:
+        product = json.loads(row["normalized_json"])
+        parsed = parse_sightseeing_offer(product)
+        # The persisted variant fingerprint covers access, duration, transfers, guide, meals,
+        # equipment and covered sites. Free text can further distinguish slots, shows and bundles.
+        guide_mode = "self_guided" if row["guided"] == 0 else row["guide_mode"]
+        transfer_status = "excluded" if row["transfer_included"] == 0 else parsed.transfer_status
+        key = (row["variant_id"] or row["offer_id"], row["guided"], row["transfer_included"],
+               row["meal_included"], row["meals_json"], row["access_tier"], guide_mode,
+               row["group_mode"], parsed.time_slot_tier, transfer_status, parsed.show_addons,
+               parsed.combo_attractions)
+        if key not in variants:
+            variants[key] = {
+                "access": product.get("access"), "access_tier": row["access_tier"],
+                "duration_minutes": row["duration_minutes"], "transfer": _flag(row["transfer_included"]),
+                "guided": _flag(row["guided"]), "guide_mode": guide_mode, "group_mode": row["group_mode"],
+                "meal": _flag(row["meal_included"]), "meals": json.loads(row["meals_json"]),
+                "equipment": product.get("equipment") or [], "included_attractions": product.get("included_attractions") or [],
+                "time_slot": parsed.time_slot_tier, "shows": list(parsed.show_addons),
+                "transfer_status": transfer_status, "combos": list(parsed.combo_attractions),
+                "offers": [],
+            }
+        variants[key]["offers"].append({
+            "id": row["offer_id"], "name": product.get("name"), "supplier": row["supplier"],
+            "price_inr": row["price_inr"], "fee_basis": row["unit"] or product.get("pricing_unit") or product.get("fee_basis"),
+            "cancellation": product.get("cancellation"), "free_cancellation": _flag(row["free_cancellation"]),
+            "languages": json.loads(row["languages_json"]), "source": row["source_type"],
+            "available_spots": row["available_spots"],
+        })
+
+    for variant in variants.values():
+        flags = {offer["free_cancellation"] for offer in variant["offers"]}
+        variant["free_cancellation"] = True if True in flags else False if flags == {False} else None
+        variant["languages"] = sorted({lang for offer in variant["offers"] for lang in offer["languages"]})
+    cheapest = next(iter(variants.values()))["offers"][0]
+    return {
+        "id": first["id"], "name": first["name"], "category": first["category"], "quality": first["quality"],
+        "offer_count": len(rows), "supplier_count": len({r["supplier"] for r in rows}),
+        "variant_count": len(variants), "min_price_inr": cheapest["price_inr"], "fee_basis": cheapest["fee_basis"],
+        "variants": list(variants.values()),
+    }
+
+
+def browse_sightseeing(*, limit, offset, **filters):
+    span, total, count, rows = sightseeing_rows(limit=limit, offset=offset, **filters)
+    return {
+        "date_range": span, "total": total, "matching_offers": count, "limit": limit, "offset": offset,
+        "items": [_attraction(list(group)) for _, group in groupby(rows, key=lambda row: row["id"])],
+    }

@@ -21,6 +21,7 @@ from app.prism.matching import (
 from app.prism.normalize import (
     coordinates,
     fold_text,
+    is_text_list,
     is_whole,
     normalize_amenities,
     normalize_bed,
@@ -1035,6 +1036,7 @@ def sync_experience_group_relational(
         guide_type = vmeta.get("guide_type")
         if guide_type not in {"self_guided", "audio_guide", "group_guide", "private_guide", "unknown"}:
             guide_type = "group_guide" if o.get("guide") is True else "self_guided" if o.get("guide") is False else "unknown"
+        language_options = o.get("guide_languages", vmeta.get("language_options"))
 
         conn.execute(
             """INSERT INTO prism_experience_variants
@@ -1061,7 +1063,7 @@ def sync_experience_group_relational(
                 vmeta.get("pickup_conditions"),
                 vmeta.get("group_size_min", 1),
                 vmeta.get("group_size_max", 20),
-                canonical_json(vmeta.get("language_options") or ["en"]),
+                canonical_json(language_options if is_text_list(language_options) and o.get("guide") is not False else []),
                 vmeta.get("minimum_age", 0),
                 canonical_json(vmeta.get("activity_requirements") or {}),
                 canonical_json(o.get("included_attractions") or []),

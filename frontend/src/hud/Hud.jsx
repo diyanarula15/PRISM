@@ -33,7 +33,16 @@ import './hud.css';
  * }} props
  * @returns {JSX.Element}
  */
-export default function Hud({ preferences, packageModifier, navActions, mode = 'legacy' }) {
+export default function Hud({ children, preferences, packageModifier, navActions, mode = 'legacy' }) {
+  if (mode === 'sightseeing') {
+    return (
+      <div className="hud-sightseeing">
+        <NavBar actions={navActions} mode={mode} />
+        <main>{children}</main>
+      </div>
+    );
+  }
+
   if (mode === 'operator') {
     return (
       <div className="hud-operator-shell" data-mode="operator">
@@ -54,7 +63,7 @@ export default function Hud({ preferences, packageModifier, navActions, mode = '
   const isPrism = mode === 'prism';
   return (
     <>
-      {/* `data-scroll-track` is what scene/choreography.js measures on legacy `/`.
+      {/* `data-scroll-track` is what scene/choreography.js measures on Full trips.
           Wave 3 B7: `/?demo=prism` opens directly in settled hero stage above the fold without a 200vh cabin scroll wall. */}
       <div className={isPrism ? 'scroll-track scroll-track--prism' : 'scroll-track'} {...(!isPrism ? { 'data-scroll-track': '' } : {})}>
         <main className="hud">

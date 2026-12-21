@@ -7,10 +7,11 @@ vi.mock('./scene/SceneCanvas.jsx', () => ({
   default: ({ startAtHero }) => <div data-testid="scene-canvas" data-start-at-hero={String(Boolean(startAtHero))} />,
 }));
 vi.mock('./hud/Hud.jsx', () => ({
-  default: ({ mode, preferences, packageModifier, navActions }) => (
-    <div data-testid="hud" data-mode={mode}>{navActions}{preferences}{packageModifier}</div>
+  default: ({ mode, preferences, packageModifier, navActions, children }) => (
+    <div data-testid="hud" data-mode={mode}>{navActions}{children}{preferences}{packageModifier}</div>
   ),
 }));
+vi.mock('./features/sightseeing/Sightseeing.jsx', () => ({ default: () => <div>Attraction grid</div> }));
 vi.mock('./features/RequestForm.jsx', () => ({ default: () => <div>Original request</div> }));
 vi.mock('./features/PackagePanel.jsx', () => ({ default: () => <div>Original package</div> }));
 vi.mock('./features/NavActions.jsx', () => ({ default: ({ modeToggle }) => <div data-testid="nav-actions">{modeToggle}</div> }));
@@ -86,11 +87,17 @@ it('skips the decorative 3D scene on PRISM for reduced-motion visitors and uses 
   }
 });
 
-it('does not render a PRISM demo or mode-toggle button in the main navbar on /', async () => {
-  window.history.replaceState(null, '', '/');
+it('opens on sightseeing without waiting for the holiday scene', async () => {
+  render(<App />);
+  expect(await screen.findByText('Attraction grid')).toBeTruthy();
+  expect(screen.queryByTestId('scene-canvas')).toBeNull();
+  expect(screen.queryByText('Original request')).toBeNull();
+  expect(document.documentElement.dataset.stage).toBe('static');
+});
+
+it('keeps the original animated holiday builder on its own link', async () => {
+  window.history.replaceState(null, '', '/?view=trips');
   render(<App />);
   expect(await screen.findByText('Original request')).toBeTruthy();
-  const nav = screen.getByTestId('nav-actions');
-  expect(nav.querySelector('.prism-nav-modes')).toBeNull();
-  expect(nav.textContent).toBe('');
+  expect((await screen.findByTestId('scene-canvas')).dataset.startAtHero).toBe('false');
 });

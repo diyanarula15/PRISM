@@ -144,8 +144,12 @@ function writePackageIdToUrl(packageId, mode = 'push') {
   const url = new URL(window.location.href);
   if (packageId) {
     url.searchParams.set(PARAM, packageId);
-    if (url.searchParams.get('demo') === 'prism') url.searchParams.delete('demo');
+    url.searchParams.delete('demo');
+    url.searchParams.delete('prism_itinerary');
+    if (url.searchParams.get('view') === 'operator') url.searchParams.delete('view');
   } else {
+    // Starting a new search from a shared package must stay in the holiday builder.
+    if (url.searchParams.has(PARAM)) url.searchParams.set('view', 'trips');
     url.searchParams.delete(PARAM);
   }
   if (url.href !== window.location.href) {

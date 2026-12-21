@@ -593,3 +593,23 @@
   width: 100%;
   margin: 0;
 }
+
+.hud-sightseeing .nav {
+  position: relative;
+  border-bottom: 1px solid var(--ink-hair);
+}
+
+@media (max-width: 1400px) {
+  .nav__right, .nav__links, .nav .nav-actions { gap: var(--space-2); }
+  .nav__link { font-size: 0.875rem; }
+  .nav .nav-actions__input { width: 7rem; }
+}
+@media (max-width: 960px) {
+  .nav .nav__link { font-size: var(--step--1); }
+}
+@media (max-width: 560px) {
+  .nav { padding-inline: 12px; gap: 6px; }
+  .nav .nav__link { font-size: var(--step--2); line-height: 1.15; }
+  .nav__links { align-items: center; gap: 10px; }
+  .nav__wordmark { display: none; }
+}

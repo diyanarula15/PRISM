@@ -178,6 +178,14 @@ export function searchPrismCatalogueHotels(filters = {}, { signal } = {}) {
   return request('/api/prism/catalogue/hotels', { query: filters, signal });
 }
 
+export function getSightseeing(filters, { signal } = {}) {
+  return request('/api/prism/sightseeing', { query: filters, signal });
+}
+
+export function getExperienceFacets(destination, { signal } = {}) {
+  return request('/api/prism/catalogue/experiences/facets', { query: { destination }, signal });
+}
+
 export function searchPrismCatalogueExperiences(filters = {}, { signal } = {}) {
   return request('/api/prism/catalogue/experiences', { query: filters, signal });
 }

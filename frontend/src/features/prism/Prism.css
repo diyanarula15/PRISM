@@ -51,6 +51,21 @@ label.prism-checks {
   margin-bottom: var(--space-4);
 }
 
+.prism-visit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  border-left: 3px solid var(--color-accent);
+  padding: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.prism-visit p {
+  margin: 0;
+}
+
 .prism-choices__list {
   justify-content: start;
   margin-top: var(--space-2);

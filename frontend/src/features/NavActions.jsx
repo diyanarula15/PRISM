@@ -9,16 +9,15 @@ import { scrollToPlanner } from './format.js';
 import ReservationLookup from './reservations/ReservationLookup.jsx';
 import SavedTrips from './saved-trips/SavedTrips.jsx';
 
-export default function NavActions({ modeToggle }) {
+export default function NavActions({ compact = false, showPackageId = true }) {
   const panel = useStore(bookingStore, (s) => s.panel);
   const [packageId, setPackageId] = useState('');
 
   return (
     <div className="nav-actions">
-      {modeToggle}
       {panel === 'lookup' && <ReservationLookup onClose={closePanel} />}
       {panel === 'saved' && <SavedTrips onClose={closePanel} />}
-      <form
+      {showPackageId && <form
         className="nav-actions__open"
         role="search"
         aria-label="Open a saved package by ID"
@@ -39,7 +38,7 @@ export default function NavActions({ modeToggle }) {
         <button type="submit" className="nav-actions__go" disabled={!packageId.trim()} aria-label="Open package">
           Open →
         </button>
-      </form>
+      </form>}
       <div className="nav-actions__links">
         <button type="button" className="nav-actions__link" onClick={() => openPanel('saved')}>
           Saved trips
@@ -48,9 +47,9 @@ export default function NavActions({ modeToggle }) {
           Find booking
         </button>
       </div>
-      <button type="button" className="btn btn--small btn--primary" onClick={scrollToPlanner}>
+      {!compact && <button type="button" className="btn btn--small btn--primary" onClick={scrollToPlanner}>
         Plan holiday
-      </button>
+      </button>}
     </div>
   );
 }

@@ -1,8 +1,22 @@
-import { formatDuration, formatINR, formatSignedINR } from '../format.js';
+import { formatDate, formatDuration, formatINR, formatSignedINR } from '../format.js';
 
 export const MISSING = 'Not provided';
 
 export const groundOnly = 'Sample ground trip only. Flights and meals outside the listed inclusions are excluded.';
+
+// A selected supplier offer is more specific than the attraction or its other variants.
+export function visitNote(plan, request) {
+  if (!request?.offerId) return '';
+  const visit = plan.experiences?.find((offer) => offer.id === request.offerId);
+  if (!visit) return 'This trip does not include your selected offer.';
+  const date = visit.scheduled_date || plan.schedule?.find((day) =>
+    day.events?.some((event) => event.offer_id === request.offerId))?.date;
+  if (!plan.feasible || !date) return 'No confirmed time for your selected offer.';
+  if (request.date && request.date !== date) {
+    return `Your visit moved from ${formatDate(request.date)} to ${formatDate(date)}. Check the new date and price before continuing.`;
+  }
+  return `Your selected offer is scheduled for ${formatDate(date)}. Check the date and price before booking.`;
+}
 
 export const amount = (value) => Number.isFinite(value) ? formatINR(value) : MISSING;
 export const duration = (value) => Number.isFinite(value) ? formatDuration(value) : MISSING;

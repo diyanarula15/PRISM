@@ -100,6 +100,56 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('PRISM demo', () => {
+  it('previews the selected sightseeing offer against the correct stay and flags a different visit date', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, '', '/?demo=prism&destination=Bali&experience_group=forest&experience_offer=monkey-forest-private&experience_date=2027-04-13');
+    try {
+      request.mockImplementation(async (path, options) => {
+        if (path === '/api/prism/destinations') return { supported_date_range: { min_date: '2027-04-01', max_date: '2027-04-13' } };
+        if (path === '/api/prism/discover') return {
+          ...discovery, preferences: options.body,
+          experience_groups: [{ id: 'forest', name: monkeyForest.name, offer_ids: [monkeyForest.id, privateForest.id] }],
+        };
+        if (path === '/api/prism/groups/forest/offers') return discovery.experience_groups[0];
+        if (path === '/api/prism/ripple') return rippleResponse(balanced, revisedExperience, [budget]);
+        if (path === '/api/prism/demo') return discovery;
+        throw new Error(`Unexpected request ${path}`);
+      });
+      render(<PrismResults />);
+      const preview = await screen.findByRole('dialog', { name: 'Ripple Preview' }, { timeout: 4000 });
+      expect(await within(preview).findByText(/visit moved from 13 Apr 2027 to 10 Apr 2027/)).toBeTruthy();
+      expect(within(preview).getByText(/does not include your selected offer/)).toBeTruthy();
+      expect(request).toHaveBeenCalledWith('/api/prism/ripple', expect.objectContaining({
+        body: { preferences: { ...preferences, required_amenities: [] }, selection: balanced.selection,
+          change_kind: 'experience', replace_offer_id: monkeyForest.id, offer_id: privateForest.id },
+      }));
+      const pick = screen.getByRole('region', { name: 'Your sightseeing pick' });
+      expect(pick.textContent).toMatch(/does not include/);
+      await user.click(within(preview).getByRole('button', { name: 'Apply change' }));
+      expect(pick.textContent).toMatch(/visit moved from 13 Apr 2027 to 10 Apr 2027/);
+      expect(request.mock.calls.filter(([path]) => path.endsWith('/ripple'))).toHaveLength(1);
+      expect(request.mock.calls.some(([path]) => path.includes('/itineraries'))).toBe(false);
+      await user.click(screen.getByRole('button', { name: 'Reset search' }));
+      expect(window.location.search).toBe('?demo=prism');
+      expect(screen.queryByRole('region', { name: 'Your sightseeing pick' })).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it.each([['missing', /selected offer is unavailable/], [monkeyForest.id, /selected offer is scheduled/]])(
+    'does not preview an unavailable or already scheduled sightseeing choice (%s)', async (id, note) => {
+      window.history.replaceState(null, '', `/?demo=prism&destination=Bali&experience_group=forest&experience_offer=${id}`);
+      try {
+        render(<PrismResults />);
+        expect(await screen.findByText(note, {}, { timeout: 4000 })).toBeTruthy();
+        expect(request.mock.calls.some(([path]) => path.endsWith('/ripple'))).toBe(false);
+      } finally {
+        window.history.replaceState(null, '', '/');
+      }
+    },
+  );
+
   it('submits personalized dates and preferences, selects a scenario, and resets from the server', async () => {
     const user = await openDemo();
     const calendar = screen.getByRole('button', { name: 'First day' });

@@ -1,10 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from '../../state/store.js';
-import { duration, amount, fit, groundOnly, MISSING, metricRows } from './prismFormat.js';
+import { duration, amount, fit, groundOnly, MISSING, metricRows, visitNote } from './prismFormat.js';
 import { Reasons, timeRange } from './PrismPlan.jsx';
 import { dismissRipple, keepsLocks, loadPrismGroupOffers, previewPrismChange, prismStore, selectPrismPlan } from './prismState.js';
-import { offerName, SupplierComparison, SupplierGroups } from './PrismSupplier.jsx';
+import { offerName, SupplierComparison, SupplierGroups, usable } from './PrismSupplier.jsx';
 import '../AttractionDetails.css';
 import { RippleImpact } from './RippleMotion.jsx';
 
@@ -87,7 +87,7 @@ function ScheduleSummary({ title, plan }) {
   );
 }
 
-function RippleAlternatives({ alternatives, plan, apply }) {
+function RippleAlternatives({ alternatives, plan, apply, visit }) {
   const options = (alternatives ?? []).filter((option) => option.feasible && keepsLocks(option, plan));
   if (!options.length) return null;
   return (
@@ -97,6 +97,7 @@ function RippleAlternatives({ alternatives, plan, apply }) {
         {options.map((option) => (
           <li key={option.id}>
             <strong>{option.label}</strong>
+            {visit && <p className="attraction-details__note">{visitNote(option, visit)}</p>}
             <p className="attraction-details__meta">
               {amount(option.metrics?.total)} · {duration(option.metrics?.travel_minutes)} travel · {fit(option.metrics?.fit_score)} fit
             </p>
@@ -118,7 +119,7 @@ function RippleAlternatives({ alternatives, plan, apply }) {
   );
 }
 
-function RippleView({ ripple, plan, offer, kind, apply }) {
+function RippleView({ ripple, plan, offer, kind, apply, visit }) {
   if (ripple.status === 'loading') return <p role="status">Checking how this offer changes your trip…</p>;
   if (ripple.status === 'error') {
     return (
@@ -134,6 +135,7 @@ function RippleView({ ripple, plan, offer, kind, apply }) {
       <section className="attraction-details__section" aria-label="Requested change">
         <h3>Requested offer</h3>
         <p className="prism-offer-title">{offerName(offer, kind)}</p>
+        {visit && <p className="prism-visit">{visitNote(data.after, visit)}</p>}
         <RippleImpact before={data.before} after={data.after} changes={ripple.changes}
           origin={ripple.origin} runId={ripple.runId} />
         <details className="prism-details prism-impact-details" open>
@@ -167,7 +169,7 @@ function RippleView({ ripple, plan, offer, kind, apply }) {
           </details>
         </details>
       </section>
-      <RippleAlternatives alternatives={data.alternatives} plan={plan} apply={apply} />
+      <RippleAlternatives alternatives={data.alternatives} plan={plan} apply={apply} visit={visit} />
     </>
   );
 }
@@ -204,6 +206,21 @@ export default function PrismDrawer({ drawer, plan, discovery, close, fallback }
   const title = useRef(null);
   const previewOpener = useRef(null);
   const titleId = useId();
+
+  // Only preview a verified member of this attraction. The user must explicitly
+  // apply it, just as when opening a supplier comparison from the timeline.
+  const visit = drawer.visit?.offerId && drawer.visit.groupId === groupId ? drawer.visit : null;
+  const requested = visit && group?.offers?.find((item) => item.id === visit.offerId);
+  const blocked = visit && offersReady && (!requested || !usable(requested));
+  const previewed = useRef(false);
+  useEffect(() => {
+    if (previewed.current || !requested || blocked || requested.id === replacement) return;
+    previewed.current = true;
+    previewPrismChange({
+      change_kind: 'experience', offer_id: requested.id,
+      ...(replacement && { replace_offer_id: replacement }),
+    });
+  }, [requested, blocked, replacement]);
 
   useDrawerFocus(dialog, close, opener, fallback);
   useLayoutEffect(() => {
@@ -242,6 +259,11 @@ export default function PrismDrawer({ drawer, plan, discovery, close, fallback }
         </header>
         <div className="attraction-details__body" ref={body} aria-busy={ripple.status === 'loading'}>
           <div hidden={isPreview}>
+            {blocked && (
+              <p className="prism-visit" role="status">
+                Your selected offer is unavailable for this trip. Check the other offers or change the trip dates.
+              </p>
+            )}
             {group ? (
               offersReady ? (
                 <SupplierComparison key={group.id} kind={kind} group={group} plan={plan} replaceOfferId={replacement} preview={preview} />
@@ -261,7 +283,7 @@ export default function PrismDrawer({ drawer, plan, discovery, close, fallback }
               <SupplierGroups key={`${destination}:${kind}`} destination={destination} kind={kind} groups={groups} plan={plan} selectGroup={setGroupId} />
             )}
           </div>
-          {isPreview && <RippleView ripple={ripple} plan={plan} offer={offer} kind={kind} apply={apply} />}
+          {isPreview && <RippleView ripple={ripple} plan={plan} offer={offer} kind={kind} apply={apply} visit={visit} />}
         </div>
         {(isPreview || group) && (
           <footer className="prism-drawer__footer">

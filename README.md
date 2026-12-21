@@ -1,12 +1,14 @@
 # PRISM
 
-### Complete journeys, effortlessly choreographed.
+### Compare sightseeing tickets by what they include
 
-**PRISM** is a constraint-aware holiday planner that brings flights, stays, transfers, and attractions into one connected itinerary. Search in natural language or with a structured form, compare optimized trips, customize the route, and confirm a persistent reservation—all with catalog-backed pricing and validation.
+**PRISM** groups supplier listings into attractions, then separates options such as basic admission and a guided tour with transfers. Filter by guide language, meals, duration, free cancellation and visit date before opening a ticket. Preview a specific offer in an itinerary and review any changes to the schedule and price.
 
 ![React](https://img.shields.io/badge/Frontend-React-20232A?logo=react&logoColor=61DAFB) ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white) ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white) ![NLP](https://img.shields.io/badge/NLP-Rule--based-343A40) ![Planner](https://img.shields.io/badge/Planning-Constraint--aware-343A40)
 
-![Full-trip planner](assets/homepage.png)
+![PRISM sightseeing in Dubai](assets/sightseeing.png)
+
+[Three-minute demo and technical questions](DEMO_WALKTHROUGH.md)
 
 ## Features
 
@@ -35,7 +37,9 @@ Open the frontend URL displayed in the terminal. The setup script installs depen
 
 ## Try it
 
-PRISM has one navigation bar. **Full trips** at `/` includes flights, transfers, the Atlas, personalization and Delay Rescue. **Hotels & stays** at `/?demo=prism` compares supplier offers, plans activities and supports Travel DNA and Trip Ripple. **Operator console** at `/?demo=prism&view=operator` keeps the inventory tools separate from trip planning. Existing links, saved packages and PRISM itineraries remain valid.
+**Sightseeing** at `/` opens the Dubai sample when available. Search for **safari**, compare **Supplier listings** with **Grouped**, then filter for a Spanish guide and an included meal. Open **How PRISM groups tours** to recheck local records. The comparison uses stored sample quotes. A requested visit date can move in a trip preview.
+
+**Build my holiday** at `/?view=trips` includes flights, transfers, the Atlas, personalization and Delay Rescue. **Hotels & stays** at `/?demo=prism` compares supplier offers, plans activities and supports Travel DNA and Trip Ripple. **Operator console** at `/?demo=prism&view=operator` keeps the inventory tools separate from trip planning. Existing links, saved packages and PRISM itineraries remain valid.
 
 Use **Find holidays** in Hotels & stays or **Change flight** on a full itinerary. On the local demo, PRISM checks TBO automatically when configured. It keeps local choices available without supplier access. See the [automatic inventory guide](docs/PRISM_AUTOMATIC_INVENTORY.md) for settings, limits and data sources.
 
@@ -43,7 +47,7 @@ The independent [technical audit](audit/IMPLEMENTATION_AUDIT.md) records the act
 
 The follow-up [interactive Ripple Effect and opening-motion repair](docs/RIPPLE_MOTION_IMPLEMENTATION.md) adds data-driven rings, counters and selective itinerary highlights, with exact demo steps and newer frontend verification.
 
-Paste this into **Describe your trip**, or enter the same details in **Build my holiday**:
+In **Build my holiday**, paste this into **Describe your trip**, or enter the same details in **Build my holiday**:
 
 > Plan a 6-night holiday in Japan from Bangalore starting 10 April 2027 for 2 adults and our 6-year-old child, with a budget of ₹3.5 lakh.
 
@@ -98,13 +102,13 @@ setup.sh           Dependency setup
 start.sh           Local application startup
 ```
 
-The homepage preview is stored at `assets/homepage.png`, next to the root `README.md`. Keep both paths unchanged so GitHub displays the image.
+The [original full-trip planner preview](assets/homepage.png) remains available alongside the sightseeing homepage.
 
 See `docs/ARCHITECTURE.md` for the implementation overview, `docs/DEMO.md` for the judging flow, `docs/COMPONENT_GRAPH.md` for the connected-components map, and `images/ATTRIBUTIONS.md` for image credits.
 
 ### PRISM database & multi-destination datasets
 
-PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur) in the existing SQLite database (`backend/app.db`, schema v7, 71 tables, 1 derived Knowledge Graph view + materialized indexed `prism_kg_edges`, 57 composite indexes, and exact 4 legacy triggers) while preserving all legacy Build My Holiday tables, triggers, and saved reservations untouched. Manage migrations, backups, dataset profiles (`demo`, `full`, `stress`), validation, matching evaluation, and benchmarks with `scripts/prism_db.py`:
+PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur) in the existing SQLite database (`backend/app.db`, schema v11, 75 tables, 1 derived Knowledge Graph view + materialized indexed `prism_kg_edges`, 64 explicit indexes, and exact 4 legacy triggers) while preserving all legacy Build My Holiday tables, triggers, and saved reservations untouched. Manage migrations, backups, dataset profiles (`demo`, `full`, `stress`), validation, matching evaluation, and benchmarks with `scripts/prism_db.py`:
 
 - [PRISM Feature Specifications (`01`–`30`)](docs/features/README.md) & [30-Feature Database Mapping](docs/FEATURE_DATA_MAPPING.md)
 - [Database Architecture](docs/database/DATABASE_ARCHITECTURE.md) & [Schema Reference](docs/database/DATABASE_SCHEMA.md)
@@ -125,6 +129,10 @@ python scripts/ditto_matcher.py eval
 
 On the project's synthetic labelled pairs (773 train, 285 test, 264 from a city held out of training) the learned matcher scores 1.000 macro-F1 on both test sets and the rule-based matcher 0.983 and 0.973. Both are near the ceiling because the generated listings are templated and carry clean inclusion fields, so these numbers show the pipeline works and do not predict accuracy on real supplier feeds.
 
+### Sightseeing catalogue
+
+`GET /api/prism/sightseeing` returns a page of attractions with matching ticket options and supplier listings. Try `?destination=Dubai&q=safari&language=spanish&meal=true`. Add `date=2027-04-10` for exact stored availability. Dubai features Burj Khalifa and Desert Safari first, then uses quality ratings. Text searches use relevance. The portal uses the rule-based matcher at runtime.
+
 ### Static data for listing filters
 
 Free cancellation, transfer, guide, guide language, meals and duration are normally only known after a per-tour detail call to the supplier. `backend/app/prism/static_facts.py` extracts them once from each supplier's static record into `prism_experience_static_facts`. A record is re-extracted only when its content hash changes, so re-sending an unchanged dump costs one indexed lookup. `GET /api/prism/catalogue/experiences` accepts `free_cancellation`, `transfer`, `guided`, `language`, `meal` and `max_duration_minutes`, and `GET /api/prism/catalogue/experiences/facets` returns the counts behind each filter.
@@ -141,7 +149,7 @@ References:
 
 ## Verification
 
-The project includes **1,236** backend pytest checks, **328** frontend Vitest checks (42 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
+The project includes **1,317** backend pytest checks, **348** frontend Vitest checks (44 test files), **25** automated SQLite data-integrity checks (`scripts/prism_db.py validate-data`), an independent 252-pair + 8-cluster adversarial matching benchmark (`scripts/prism_db.py evaluate-adversarial`), and a JSON export checker (`scripts/check_trip_export.py`). Key checks cover itinerary constraints, modification safety, optimizer objectives, per-date activity pricing, canonical entity resolution, operator RBAC & lock governance, reservation persistence, and judge-compatible exports.
 
 Earlier verification baselines are archived in the [reliability and smoothness review](audit/SMOOTHNESS_REVIEW.md) and [feature completion record](docs/FEATURE_COMPLETION_RECORD.md).
 

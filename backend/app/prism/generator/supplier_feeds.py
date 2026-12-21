@@ -15,6 +15,7 @@ from datetime import date, timedelta
 import random
 from typing import Any
 
+from app.prism.demo_languages import demo_guide_languages
 from app.prism.policies import CURRENCY_SPECS
 
 HOTEL_SUPPLIERS = ("atlas_nested", "bazaar_flat", "meridian_text", "horizon_gds", "nomad_direct")
@@ -556,6 +557,7 @@ def generate_supplier_feeds(
                 tax_inr = int(round(base_inr * 0.10))
                 fee_inr = 180 if (adapter == "meridian_text" and v_idx == 0 and e_i % 3 == 0) else 0
                 offer_id = f"{adapter[:2]}-{dest_slug[:3]}-e{e_i:03d}-v{v_idx}"
+                languages = demo_guide_languages(bkt["payload"]["supplier_name"], ebp["attraction"]) if var["guide"] else []
                 lat_val = round(ebp["lat"] + rng.uniform(-0.00025, 0.00025), 5)
                 lng_val = round(ebp["lng"] + rng.uniform(-0.00025, 0.00025), 5)
                 is_museum_mon_closed = (ebp["category"] == "museum_visit" and e_i % 2 == 0)
@@ -594,6 +596,7 @@ def generate_supplier_feeds(
                         "category": ebp["category"],
                         "access_tier": var["access"],
                         "guide_mode": var["guide_type"],
+                        "languages": languages,
                         "activity_type": var["activity_type"],
                         "duration_mins": var["duration_minutes"],
                         "window": {"open": var["start_minute"], "close": var["end_minute"]},
@@ -657,6 +660,7 @@ def generate_supplier_feeds(
                         "has_pickup": var["transfers"],
                         "included_meal": var["meal"],
                         "has_guide": var["guide"],
+                        "language_options": languages,
                         "guide_type": var["guide_type"],
                         "activity_type": var["activity_type"],
                         "ticket_tier": var["access"],
@@ -713,6 +717,7 @@ def generate_supplier_feeds(
                         "transfers": var["transfers"],
                         "meal": var["meal"],
                         "guide": var["guide"],
+                        "guide_languages": languages,
                         "guide_type": var["guide_type"],
                         "activity_type": var["activity_type"],
                         "access": var["access"],

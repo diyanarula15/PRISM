@@ -16,6 +16,8 @@ import uuid
 
 from app.db import _file_identity, connect, db_path
 from app.lib.catalog_identity import canonical_json
+from app.lib.money import CURRENCY
+from app.prism.normalize import MAX_SAFE_INTEGER
 from app.prism.search import CatalogueSearchIndex
 from app.prism.static_facts import EXTRACTOR_VERSION as STATIC_FACTS_VERSION, extract_static_facts
 from app.prism.matching import (
@@ -365,7 +367,8 @@ def query_paginated_hotels(
     }
 
 
-_STALE_FACTS_SQL = """SELECT o.offer_id, o.canonical_id, o.destination, o.payload_hash, o.normalized_json
+_STALE_FACTS_SQL = """SELECT o.offer_id, o.canonical_id, o.destination, o.payload_hash, o.normalized_json,
+                             o.data_mode, o.dataset_profile
     FROM prism_offers o
     LEFT JOIN prism_experience_static_facts f ON f.offer_id = o.offer_id
     WHERE o.kind = 'experience' AND o.active = 1
@@ -394,7 +397,9 @@ def refresh_experience_static_facts() -> dict:
     now = _now()
     rows = []
     for record in stale:
-        facts = extract_static_facts(json.loads(record["normalized_json"]))
+        facts = extract_static_facts(
+            json.loads(record["normalized_json"]), data_mode=record["data_mode"], dataset_profile=record["dataset_profile"]
+        )
         rows.append((
             record["offer_id"], record["canonical_id"], record["destination"], record["payload_hash"],
             STATIC_FACTS_VERSION, facts["free_cancellation"], facts["free_cancel_hours"], facts["transfer_included"],
@@ -419,8 +424,8 @@ def refresh_experience_static_facts() -> dict:
             "extractor_version": STATIC_FACTS_VERSION}
 
 
-def _static_fact_filter(free_cancellation, transfer, guided, language, meal, max_duration_minutes):
-    """One EXISTS clause: the attraction has a listing that satisfies every requested fact at once."""
+def _static_fact_clauses(free_cancellation, transfer, guided, language, meal, max_duration_minutes):
+    """All predicates must apply to the same supplier listing."""
     clauses, values = [], []
     for column, wanted in (("free_cancellation", free_cancellation), ("transfer_included", transfer),
                            ("guided", guided), ("meal_included", meal)):
@@ -433,15 +438,132 @@ def _static_fact_filter(free_cancellation, transfer, guided, language, meal, max
     if max_duration_minutes is not None:
         clauses.append("f.duration_minutes <= ?")
         values.append(max_duration_minutes)
-    if not clauses:
-        return None, []
-    return ("EXISTS (SELECT 1 FROM prism_experience_static_facts f WHERE f.experience_group_id = e.experience_group_id AND "
-            + " AND ".join(clauses) + ")"), values
+    return clauses, values
+
+
+_FACTS_LOCK = threading.Lock()
+_FACTS_REVISION = None
+
+
+def _ensure_sightseeing_facts(*, report=False):
+    """Avoid repeating the catalogue-wide change check on every keystroke or page turn."""
+    global _FACTS_REVISION
+    ensure_schema()
+    with _FACTS_LOCK:
+        path = db_path()
+        with connect() as conn:
+            key = (str(path), _file_identity(path), _get_meta(conn, "catalogue_revision"), STATIC_FACTS_VERSION)
+        if report or key != _FACTS_REVISION:
+            freshness = refresh_experience_static_facts()
+            _FACTS_REVISION = key
+            return freshness
+
+
+def sightseeing_rows(*, destination, q, category, group_id, date, free_cancellation, transfer, guided,
+                     language, meal, max_duration_minutes, limit, offset):
+    """Page attractions and hydrate only matching listings, all in the same read snapshot."""
+    _ensure_sightseeing_facts()
+    with connect() as conn:
+        conn.execute("BEGIN")
+        name, where, params = _directory_scope(conn, "e", destination)
+        scope = " AND ".join(where)
+        # Two indexed boundary seeks per mapping, regardless of calendar length or quote versions.
+        span = conn.execute(
+            f"""SELECT MIN((SELECT MIN(applicable_date) FROM prism_experience_quotes
+                            WHERE supplier_experience_mapping_id = m.mapping_id)) AS start,
+                       MAX((SELECT MAX(applicable_date) FROM prism_experience_quotes
+                            WHERE supplier_experience_mapping_id = m.mapping_id)) AS end
+                FROM prism_experience_groups e
+                CROSS JOIN prism_supplier_experience_mappings m ON m.experience_group_id = e.experience_group_id
+                JOIN prism_offers o ON o.offer_id = m.offer_id AND o.active = 1
+                WHERE {scope} AND m.mapping_status != 'rejected'""", params,
+        ).fetchone()
+        source = "prism_experience_groups e"
+        source_params = []
+        # Editorial feature order for the Dubai showcase. Explicit queries always use search relevance.
+        rank = """CASE WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE 'burj khalifa%' THEN 0
+                       WHEN lower(e.destination) = 'dubai' AND lower(e.canonical_name) LIKE '%desert safari%' THEN 1
+                       ELSE 2 END"""
+        if q and q.strip():
+            index = _search_index(conn, "experience", name, scope, params)
+            _, ranked = index.search(q)
+            source = "json_each(?) hits CROSS JOIN prism_experience_groups e ON e.experience_group_id = hits.value"
+            source_params.append(json.dumps(ranked))
+            rank = "hits.key"
+        if category:
+            where.append("e.experience_category = ?")
+            params.append(category)
+        if group_id:
+            where.append("e.experience_group_id = ?")
+            params.append(group_id)
+        clauses, values = _static_fact_clauses(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
+        where.extend(clauses)
+        params.extend(values)
+        where.extend(["f.content_hash = o.payload_hash", "f.extractor_version = ?", "m.mapping_status != 'rejected'"])
+        params.append(STATIC_FACTS_VERSION)
+        if date:
+            # Pick the newest version before checking eligibility. Never revive an old price after a blackout.
+            quote = """CROSS JOIN prism_experience_quotes d ON d.id = (
+                          SELECT id FROM prism_experience_quotes
+                          WHERE supplier_experience_mapping_id = m.mapping_id AND applicable_date = ?
+                          ORDER BY quote_version DESC LIMIT 1)"""
+            source_params.append(date)
+            clock = _get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z"
+            where.extend(["d.currency = ?", "d.total_payable_amount BETWEEN 0 AND ?",
+                          "d.availability_status IN ('available', 'limited')", "d.available_spots > 0",
+                          "(d.expires_at IS NULL OR julianday(d.expires_at) >= julianday(?))",
+                          "(o.valid_from IS NULL OR o.valid_from <= ?)", "(o.valid_until IS NULL OR o.valid_until >= ?)"])
+            params.extend([CURRENCY, MAX_SAFE_INTEGER, clock, date, date])
+            pricing = "d.total_payable_amount AS price_inr, d.pricing_unit, d.available_spots, d.source_type"
+        else:
+            quote = ""
+            where.extend(["o.available = 1", "o.currency = ?", "o.total_price BETWEEN 0 AND ?"])
+            params.extend([CURRENCY, MAX_SAFE_INTEGER])
+            pricing = """o.total_price AS price_inr, NULL AS pricing_unit, NULL AS available_spots,
+                         o.data_mode AS source_type"""
+
+        rows = conn.execute(
+            f"""WITH matches AS MATERIALIZED (
+                    SELECT e.experience_group_id AS id, e.canonical_name AS name, e.quality_rating AS quality,
+                           o.offer_id, m.mapping_id, {pricing}, {rank} AS priority
+                    FROM {source}
+                    CROSS JOIN prism_experience_static_facts f ON f.experience_group_id = e.experience_group_id
+                    CROSS JOIN prism_offers o ON o.offer_id = f.offer_id AND o.active = 1 AND o.canonical_id = e.experience_group_id
+                    CROSS JOIN prism_supplier_experience_mappings m ON m.offer_id = o.offer_id
+                        AND m.experience_group_id = f.experience_group_id AND m.variant_id IS o.variant_id
+                    {quote}
+                    WHERE {" AND ".join(where)}
+                ), groups_found AS (
+                    SELECT id, name, quality, priority, COUNT(*) AS listings FROM matches GROUP BY id
+                ), page AS (
+                    SELECT id FROM groups_found ORDER BY priority, quality DESC, name, id LIMIT ? OFFSET ?
+                ), totals AS (
+                    SELECT COUNT(*) AS total, COALESCE(SUM(listings), 0) AS matching_offers FROM groups_found
+                ), details AS (
+                    SELECT h.*, e.experience_category AS category, o.variant_id, o.supplier, o.normalized_json,
+                           COALESCE(h.pricing_unit, (
+                               SELECT CASE WHEN MIN(pricing_unit) = MAX(pricing_unit) THEN MIN(pricing_unit) END
+                               FROM prism_experience_quotes
+                               WHERE supplier_experience_mapping_id = h.mapping_id
+                                 AND total_payable_amount = h.price_inr AND currency = o.currency
+                           )) AS unit,
+                           f.free_cancellation, f.guided, f.transfer_included, f.meal_included, f.languages_json,
+                           f.meals_json, f.duration_minutes, f.guide_mode, f.access_tier, f.group_mode
+                    FROM matches h JOIN page p ON p.id = h.id
+                    JOIN prism_experience_groups e ON e.experience_group_id = h.id
+                    JOIN prism_offers o ON o.offer_id = h.offer_id
+                    JOIN prism_experience_static_facts f ON f.offer_id = h.offer_id
+                )
+                SELECT * FROM totals LEFT JOIN details ON TRUE
+                ORDER BY priority, quality DESC, name, id, price_inr, offer_id""",
+            (*source_params, *params, limit, offset),
+        ).fetchall()
+    return dict(span), rows[0]["total"], rows[0]["matching_offers"], rows if rows[0]["id"] else []
 
 
 def experience_filter_facets(destination: str | None = None) -> dict:
     """How many attractions each listing filter would keep, counted from stored facts with no supplier call."""
-    freshness = refresh_experience_static_facts()
+    freshness = _ensure_sightseeing_facts(report=True)
     scope, params = ("WHERE lower(destination) = ?", [destination.strip().lower()]) if destination else ("", [])
     with connect() as conn:
         row = conn.execute(
@@ -459,7 +581,16 @@ def experience_filter_facets(destination: str | None = None) -> dict:
                 {scope.replace("destination", "f.destination")} GROUP BY spoken.value ORDER BY attractions DESC, language""",
             params,
         ).fetchall()
-    return {"destination": destination, **dict(row), "languages": [dict(r) for r in languages], "freshness": freshness}
+        categories = conn.execute(
+            f"""SELECT DISTINCT e.experience_category FROM prism_experience_groups e
+                JOIN prism_experience_static_facts f USING (experience_group_id)
+                WHERE e.active_status = 'active' AND e.experience_category IS NOT NULL
+                {"AND lower(f.destination) = ?" if destination else ""}
+                ORDER BY e.experience_category""",
+            params,
+        ).fetchall()
+    return {"destination": destination, **dict(row), "languages": [dict(r) for r in languages],
+            "categories": [r[0] for r in categories], "freshness": freshness}
 
 
 def query_paginated_experiences(
@@ -481,13 +612,14 @@ def query_paginated_experiences(
     ensure_schema()
     where = []
     params: list = []
-    fact_clause, fact_values = _static_fact_filter(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
-    if fact_clause:
+    fact_clauses, fact_values = _static_fact_clauses(free_cancellation, transfer, guided, language, meal, max_duration_minutes)
+    if fact_clauses:
         refresh_experience_static_facts()
     with connect() as conn:
         conn.execute("BEGIN")  # Read revision, index inputs, total and page in one WAL snapshot.
-        if fact_clause:
-            where.append(fact_clause)
+        if fact_clauses:
+            where.append("EXISTS (SELECT 1 FROM prism_experience_static_facts f "
+                         "WHERE f.experience_group_id = e.experience_group_id AND " + " AND ".join(fact_clauses) + ")")
             params.extend(fact_values)
         if interest:
             where.append("EXISTS (SELECT 1 FROM json_each(e.interest_tags_json) tag WHERE lower(tag.value) = ?)")

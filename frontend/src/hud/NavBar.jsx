@@ -12,7 +12,8 @@ import { useState } from 'react';
 import Slot from './Slot.jsx';
 
 const NAV_LINKS = [
-  { mode: 'legacy', href: '/', label: 'Full trips' },
+  { mode: 'sightseeing', href: '/', label: 'Sightseeing' },
+  { mode: 'legacy', href: '/?view=trips', label: 'Build my holiday' },
   { mode: 'prism', href: '/?demo=prism', label: 'Hotels & stays' },
   { mode: 'operator', href: '/?demo=prism&view=operator', label: 'Operator console' },
 ];
@@ -33,7 +34,7 @@ function BrandMark() {
 
 /**
  * Top navigation bar.
- * @param {{ actions?: React.ReactNode, mode: 'legacy' | 'prism' | 'operator' }} props
+ * @param {{ actions?: React.ReactNode, mode: 'sightseeing' | 'legacy' | 'prism' | 'operator' }} props
  *   actions - widgets (saved trips, booking lookup, "Plan holiday" button) mounted in
  *   the [HACKATHON_NAV_ACTIONS_SLOT] to the right of the links.
  * @returns {JSX.Element}

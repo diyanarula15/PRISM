@@ -1,0 +1,306 @@
+import { useEffect, useRef, useState } from 'react';
+import { useStore } from '../../state/store.js';
+import DateField from '../DateField.jsx';
+import { formatDate, formatDuration, formatINR, humanize, plural } from '../format.js';
+import { createSightseeingStore, PAGE_SIZE } from './sightseeingState.js';
+import Postcard from './Postcard.jsx';
+import './sightseeing.css';
+
+const FILTERS = [
+  ['free_cancellation', 'Free cancellation'], ['transfer', 'Transfers included'],
+  ['guided', 'Guided'], ['meal', 'Meal included'],
+];
+
+function Grouping({ facets, onClick }) {
+  return (
+    <button className="sg-proof" onClick={onClick}>
+      <span><b>{facets.listings}</b> Supplier listings</span>
+      <svg viewBox="0 0 110 60" aria-hidden="true">
+        {[6, 18, 30, 42, 54].map(y => (
+          <g key={y}>
+            <path d={`M4 ${y} C52 ${y} 55 30 103 30`} />
+            <circle cx="4" cy={y} r="2.5" />
+          </g>
+        ))}
+        <circle cx="103" cy="30" r="5" />
+      </svg>
+      <span><b>{facets.attractions}</b> Attractions</span>
+      <span className="sg-explain">How PRISM groups tours ↗</span>
+    </button>
+  );
+}
+
+function Filters({ state, store }) {
+  const { filters, facets, result } = state;
+  const range = result?.date_range;
+  return (
+    <section className="sg-controls" aria-label="Filter attractions">
+      <div className="sg-bar">
+        <label className="sg-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <circle cx="10" cy="10" r="7" /><path d="m15.5 15.5 6 6" />
+          </svg>
+          <input type="search" aria-label="Search attractions" maxLength={200}
+            placeholder={state.destination === 'Dubai' ? 'Search Burj Khalifa, desert safari…' : 'Search attractions…'}
+            value={filters.q || ''} onChange={event => store.filter('q', event.target.value)} />
+        </label>
+        {facets.categories?.length > 0 && (
+          <select aria-label="Tour category" value={filters.category || ''}
+            onChange={event => store.filter('category', event.target.value)}>
+            <option value="">All categories</option>
+            {facets.categories.map(category => <option key={category} value={category}>{humanize(category)}</option>)}
+          </select>
+        )}
+        {range?.start && range?.end && (
+          <DateField className="sg-date" id="sightseeing-date" name="date" aria-label={filters.date ? `Visit on ${formatDate(filters.date)}` : 'Select visit date'}
+            value={filters.date || ''} min={range.start} max={range.end} onChange={date => store.filter('date', date)} />
+        )}
+        {filters.date && <button className="sg-clear" aria-label="Clear date" onClick={() => store.filter('date', '')}>×</button>}
+        <select aria-label="Guide language" value={filters.language || ''} disabled={!facets.languages.length}
+          onChange={event => store.filter('language', event.target.value)}>
+          <option value="">{facets.languages.length ? 'Guide language' : 'Languages unlisted'}</option>
+          {facets.languages.map(({ language, attractions }) =>
+            <option key={language} value={language}>{humanize(language)} ({attractions})</option>)}
+        </select>
+        <select aria-label="Maximum duration" value={filters.max_duration_minutes || ''}
+          onChange={event => store.filter('max_duration_minutes', event.target.value)}>
+          <option value="">Any duration</option>
+          {[60, 120, 180, 240, 360].map(max => <option key={max} value={max}>Up to {formatDuration(max)}</option>)}
+        </select>
+      </div>
+      <div className="sg-chips">
+        {FILTERS.map(([key, label]) => (
+          <button key={key} aria-pressed={!!filters[key]} disabled={!facets[key]}
+            onClick={() => store.filter(key, !filters[key])}>
+            <span aria-hidden="true">{filters[key] ? '✓' : '+'}</span> {label}
+          </button>
+        ))}
+        {Object.keys(filters).length > 0 && <button className="sg-reset" onClick={() => store.update({})}>Clear all</button>}
+      </div>
+    </section>
+  );
+}
+
+function price(amount, basis) {
+  if (!Number.isFinite(amount)) return 'Price unlisted';
+  return [formatINR(amount), humanize(basis).toLowerCase()].filter(Boolean).join(' ');
+}
+
+function Card({ item, onClick }) {
+  const durations = item.variants.map(v => v.duration_minutes).filter(Number.isFinite);
+  const times = durations.length ? [...new Set([Math.min(...durations), Math.max(...durations)])].map(formatDuration).join(' – ') : '';
+  return (
+    <button className="sg-card" onClick={onClick}>
+      <Postcard item={item} />
+      <span className="sg-copy">
+        <span className="sg-meta">{[humanize(item.category), times].filter(Boolean).join('  ·  ')}</span>
+        <strong>{item.name}</strong>
+        <span className="sg-perks">
+          {item.variants.slice(0, 2).map((variant, index) => {
+            const first = variant.offers[0];
+            return <span key={index}>
+              <span>{variant.access || 'Option ' + (index + 1)}</span>
+              <span>{variant.offers.length > 1 && 'From '}{price(first.price_inr, first.fee_basis)}</span>
+            </span>;
+          })}
+        </span>
+        <span className="sg-cta">
+          <span>{plural(item.offer_count, 'listing')} · {plural(item.supplier_count, 'supplier')} · {plural(item.variant_count, 'option')}</span>
+          <b>{item.offer_count > 1 ? 'Compare' : 'Details'} →</b>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function SupplierList({ items, open }) {
+  const rows = items.flatMap(item => item.variants.flatMap(variant =>
+    variant.offers.map(offer => ({ item, offer }))));
+  rows.sort((a, b) => a.offer.supplier.localeCompare(b.offer.supplier));
+  return (
+    <div className="sg-list">
+      {rows.map(({ item, offer }) => (
+        <button key={offer.id} onClick={() => open(item)}>
+          <span>{offer.supplier}</span>
+          <strong>{offer.name}</strong>
+          <span>{price(offer.price_inr, offer.fee_basis)}</span>
+          <b>See group →</b>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Details({ item, destination, date }) {
+  return (
+    <>
+      <p className="sg-meta">{destination} · {date ? formatDate(date) : 'Catalogue prices'}</p>
+      <h2 id="sg-title">{item.name}</h2>
+      <p>{plural(item.offer_count, 'listing')} from {plural(item.supplier_count, 'supplier')}. Compare the inclusions first, then check each supplier’s terms.</p>
+      {item.variants.map((variant, index) => {
+        const guide = { group_guide: 'Group guide', private_guide: 'Private guide', audio_guide: 'Audio guide' }[variant.guide_mode];
+        const facts = [
+          formatDuration(variant.duration_minutes),
+          humanize(variant.time_slot),
+          variant.access_tier?.startsWith('level_') && humanize(variant.access_tier).replace(/(\d) (\d)/g, '$1 / $2'),
+          humanize(variant.group_mode),
+          ...(variant.shows || []).map(humanize),
+          ...(variant.combos || []).map(humanize),
+          variant.guided == null ? 'Guide unlisted' : variant.guided ? (guide || 'Guided') : 'Self-guided',
+          variant.transfer == null ? 'Transfer unlisted' : variant.transfer ? 'Transfers included' : 'No transfers',
+          variant.meal == null ? 'Meal unlisted' : variant.meal ? variant.meals?.map(humanize).join(', ') || 'Meal included' : 'No meal',
+          ...(variant.equipment || []).map(humanize),
+          ...(variant.included_attractions || []).filter(name => name !== item.name),
+        ].filter(Boolean);
+        return (
+          <section className="sg-option" key={index}>
+            <h3><span>{String(index + 1).padStart(2, '0')}</span> {variant.access || 'Access unlisted'}</h3>
+            <p>{facts.join(' · ')}</p>
+            {variant.offers.map(offer => {
+              const params = new URLSearchParams({
+                demo: 'prism', destination, experience_group: item.id, experience_offer: offer.id,
+              });
+              if (date) params.set('experience_date', date);
+              return (
+                <article key={offer.id}>
+                  <div>
+                    <strong>{offer.supplier}</strong>
+                    <p>{offer.name}</p>
+                    {offer.languages?.length > 0 && <p>Guide · {offer.languages.map(humanize).join(', ')}</p>}
+                    <p>{offer.cancellation || 'Cancellation terms unlisted'}</p>
+                  </div>
+                  <div>
+                    <b>{price(offer.price_inr, offer.fee_basis)}</b>
+                    {Number.isFinite(offer.available_spots) && <p>{plural(offer.available_spots, 'spot')} left</p>}
+                    <a href={`/?${params}`}>Preview in a trip →</a>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        );
+      })}
+      <p>Sample inventory. The planner checks dates, availability and trip cost before you apply a change.</p>
+    </>
+  );
+}
+
+function Explanation({ state, checkFacts }) {
+  const { facets, destination, checking, check } = state;
+  const { freshness } = facets;
+  return (
+    <>
+      <p className="sg-meta">{destination} · Sample catalogue</p>
+      <h2 id="sg-title">How PRISM groups tours</h2>
+      <h3>Find the same place</h3>
+      <p>PRISM compares attraction names and locations across suppliers. In {destination}, {facets.listings} listings map to {facets.attractions} attractions.</p>
+      <h3>Keep different tickets separate</h3>
+      <p>Admission, transfers, guide service and duration can change what you get. Each option lists supplier prices and cancellation policies together.</p>
+      <p>{destination === 'Dubai' && 'Dubai features Burj Khalifa and Desert Safari first. '}PRISM orders the remaining attractions by quality rating and uses relevance when you search.</p>
+      <h3>Filter before opening a listing</h3>
+      <p>PRISM stores facts from supplier records locally. One offer must meet every selected filter. Missing information never counts as a match.</p>
+      {freshness && <p className="sg-refresh">Last catalogue check across all destinations · {freshness.scanned} records checked · {freshness.unchanged} unchanged · {freshness.extracted} extracted · {freshness.removed} removed</p>}
+      <div className="sg-recheck">
+        <button className="btn btn--small" disabled={checking} onClick={checkFacts}>Recheck stored records</button>
+        <span role="status">{check}</span>
+      </div>
+      <h3>Check the visit date</h3>
+      <p>Without a date, prices are indicative. Select a date to see matching stored quotes for that day. Browsing makes no calls to suppliers.</p>
+    </>
+  );
+}
+
+function Dialog({ children, close }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="sg-dialog" aria-labelledby="sg-title" onCancel={close}
+      onClick={event => { if (event.target === ref.current) close(); }}>
+      <div>
+        <button className="sg-close" aria-label="Close" onClick={close}>×</button>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export default function Sightseeing() {
+  const [store] = useState(createSightseeingStore);
+  const state = useStore(store);
+  const { destination, destinations, filters, facets, result, loading, error, offset } = state;
+  const [raw, setRaw] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const results = useRef(null);
+
+  useEffect(() => {
+    store.start();
+    return store.cancel;
+  }, [store]);
+
+  function page(next) {
+    store.update(filters, next);
+    results.current.focus({ preventScroll: true });
+    results.current.scrollIntoView({ block: 'start' });
+  }
+
+  return (
+    <div className="sg">
+      <section className="sg-heading">
+        <div>
+          <p className="sg-kicker">Sightseeing · Sample catalogue</p>
+          <h1>Explore {destination && <label>
+            {destination} <svg viewBox="0 0 20 14" aria-hidden="true"><path d="M2 3l8 8 8-8" fill="none" stroke="currentColor" strokeWidth="2.5" /></svg>
+            <select aria-label="Destination" value={destination}
+              onChange={event => { store.selectDestination(event.target.value); setRaw(false); }}>
+              {destinations.map(city => <option key={city}>{city}</option>)}
+            </select>
+          </label>}</h1>
+          <p>Compare tickets and see what’s included.</p>
+        </div>
+        {facets && <Grouping facets={facets} onClick={() => setDetail('about')} />}
+      </section>
+      {facets && <Filters state={state} store={store} />}
+      <section tabIndex={-1} ref={results} className="sg-results" aria-label="Sightseeing results" aria-busy={loading}>
+        {error ? <p role="alert">{error} <button className="btn" onClick={store.retry}>Retry</button></p>
+          : loading ? <p role="status">Finding attractions…</p>
+          : result && <>
+            <div className="sg-toolbar">
+              <div>
+                <h2 aria-live="polite">{plural(result.total, 'attraction')} · {plural(result.matching_offers, 'listing')}</h2>
+                <p>{filters.date ? `Stored availability for ${formatDate(filters.date)}` : result.date_range?.start ? 'Select a date for availability' : 'Dates unlisted'}
+                  {raw && result.total > PAGE_SIZE && ` · Listings for attractions ${offset + 1}–${offset + result.items.length}`}
+                </p>
+              </div>
+              <div className="sg-switch">
+                <button aria-pressed={!raw} onClick={() => setRaw(false)}>Grouped</button>
+                <button aria-pressed={raw} onClick={() => setRaw(true)}>Supplier listings</button>
+              </div>
+            </div>
+            {result.total === 0 ? (
+              <div className="sg-empty">
+                <h3>No listing matches every filter.</h3>
+                <button className="btn" onClick={() => store.update({})}>Show all attractions</button>
+              </div>
+            ) : raw ? <SupplierList items={result.items} open={setDetail} /> : (
+              <div className="sg-grid">
+                {result.items.map(item => <Card key={item.id} item={item} onClick={() => setDetail(item)} />)}
+              </div>
+            )}
+            {result.total > PAGE_SIZE && <div className="sg-pagination">
+              <button className="btn" disabled={!offset} onClick={() => page(offset - PAGE_SIZE)}>← Previous</button>
+              <span>Attractions {offset + 1}–{offset + result.items.length} of {result.total}</span>
+              <button className="btn" disabled={offset + PAGE_SIZE >= result.total} onClick={() => page(offset + PAGE_SIZE)}>Next →</button>
+            </div>}
+          </>}
+      </section>
+      {detail && <Dialog close={() => setDetail(null)}>
+        {detail === 'about' ? <Explanation state={state} checkFacts={store.checkFacts} /> :
+          <Details item={detail} destination={destination} date={filters.date} />}
+      </Dialog>}
+    </div>
+  );
+}

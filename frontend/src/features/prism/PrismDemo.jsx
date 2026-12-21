@@ -8,7 +8,7 @@ const TravelDnaPanel = lazy(() => import('./TravelDnaPanel.jsx'));
 const ContentEnrichmentModal = lazy(() => import('./ContentEnrichmentModal.jsx'));
 const PrismDrawer = lazy(() => import('./PrismDrawer.jsx'));
 const WhatIfModal = lazy(() => import('./WhatIfModal.jsx'));
-import { groundOnly } from './prismFormat.js';
+import { groundOnly, visitNote } from './prismFormat.js';
 import {
   applyPrismLiveFill,
   applyTravelDnaPreset,
@@ -306,6 +306,10 @@ export function PrismResults() {
   const [contentOpener, setContentOpener] = useState(null);
   const results = useRef(null);
   const handledFocus = useRef(focus);
+  const handledVisit = useRef(null);
+  const visit = search.sightseeing;
+  const attraction = visit && discovery?.experience_groups?.find((group) => group.id === visit.groupId);
+  const included = visit?.offerId && plan?.selection.experience_offer_ids.includes(visit.offerId);
 
   useEffect(() => {
     resetPrism();
@@ -328,6 +332,14 @@ export function PrismResults() {
   useEffect(() => {
     if (!plan && drawer) closeDrawer();
   }, [plan, drawer, closeDrawer]);
+
+  useEffect(() => {
+    if (!visit || !plan || handledVisit.current === visit) return;
+    handledVisit.current = visit;
+    if (attraction && !included) {
+      setDrawer({ kind: 'experience', groupId: attraction.id, visit });
+    }
+  }, [visit, plan, attraction, included]);
 
   function openDrawer(event, kind, groupId, replaceOfferId) {
     setDrawer({ kind, groupId, replaceOfferId, opener: event.currentTarget });
@@ -385,6 +397,26 @@ export function PrismResults() {
               <button type="button" className="btn" onClick={() => resetPrism(true)}>Reset search</button>
             </div>
           </header>
+          {visit && (
+            <section className="prism-visit" aria-label="Your sightseeing pick">
+              {attraction ? (
+                <>
+                  <div>
+                    <strong>{attraction.name}</strong>
+                    <p>{visitNote(plan, visit) || 'Compare the offers for this attraction.'}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn--small"
+                    aria-haspopup="dialog"
+                    onClick={(event) => setDrawer({ kind: 'experience', groupId: attraction.id, visit, opener: event.currentTarget })}
+                  >
+                    {included || !visit.offerId ? 'Compare offers' : 'Preview selected offer'}
+                  </button>
+                </>
+              ) : <p>Your sightseeing pick is unavailable in this search. Check the trip before booking.</p>}
+            </section>
+          )}
           <PlanChoices options={discovery.plans} recommended={discovery.recommended} plan={plan} />
           {notice && <p className="change-notice" role="status">{notice}</p>}
           {motion && <>

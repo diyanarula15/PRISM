@@ -6,6 +6,7 @@ import os
 import threading
 import time
 from collections import OrderedDict
+from datetime import date as calendar_date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -76,6 +77,7 @@ from app.services.prism_operator import (
     OperatorValidationError,
 )
 from app.services.prism_what_if import WhatIfApplyBlocked
+from app.services.prism_sightseeing import browse_sightseeing
 from app.services.prism_ingestion import (
     dismiss_quarantine_record,
     ensure_demo_catalogue_synced,
@@ -598,6 +600,31 @@ def operator_resolve_content(
         client_host=_client_host(http_request),
     )
     return enrichment.resolve_operator_content(request, actor=auth['actor'])
+
+
+@router.get('/sightseeing')
+def sightseeing(
+    destination: str = Query(default="Dubai", min_length=1, max_length=100, pattern=r".*\S.*"),
+    q: str | None = Query(default=None, max_length=200),
+    category: str | None = Query(default=None, max_length=100),
+    group_id: str | None = Query(default=None, max_length=256),
+    date: calendar_date | None = Query(default=None),
+    free_cancellation: bool | None = Query(default=None),
+    transfer: bool | None = Query(default=None),
+    guided: bool | None = Query(default=None),
+    language: str | None = Query(default=None, max_length=32),
+    meal: bool | None = Query(default=None),
+    max_duration_minutes: int | None = Query(default=None, ge=1, le=1440),
+    limit: int = Query(default=12, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    """Compare supplier variants, optionally restricted to exact stored quotes on a single date."""
+    ensure_demo_catalogue_synced()
+    return browse_sightseeing(
+        destination=destination, q=q, category=category, group_id=group_id, date=date.isoformat() if date else None,
+        free_cancellation=free_cancellation, transfer=transfer, guided=guided, language=language, meal=meal,
+        max_duration_minutes=max_duration_minutes, limit=limit, offset=offset,
+    )
 
 
 @router.get('/catalogue/experiences')

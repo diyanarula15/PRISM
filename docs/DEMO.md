@@ -1,4 +1,6 @@
-# Wanderline — Judge Demo Guide
+# PRISM full-trip demo
+
+The [sightseeing walkthrough](../DEMO_WALKTHROUGH.md) starts at `/`. Select **Build my holiday** or go directly to `/?view=trips` for this flight-inclusive scenario.
 
 **Goal:** Demonstrate a fully connected, constraint-valid holiday from request to booking, and show what happens when the traveler changes the plan.
 
@@ -35,7 +37,7 @@ Confirm that S1 extracts the same seven form values. The text parser is **rule-b
 
 | Time | Action on screen | What to explain |
 | --- | --- | --- |
-| **0:00–0:25** | Show the empty Wanderline homepage. | “Flights, stays, transfers and activities have dependencies. Wanderline plans them together, not as disconnected recommendations.” |
+| **0:00–0:25** | Show the empty holiday planner. | “Flights, stays, transfers and activities have dependencies. Wanderline plans them together, not as disconnected recommendations.” |
 | **0:25–0:55** | Paste the S1 query **or** complete the seven-field form; click **Find Holidays**. | The request is normalized, validated and passed to a deterministic catalog-backed planner. |
 | **0:55–1:25** | Compare available packages; show G4 Cheapest/Fastest/Best Rated if proven/available, then **choose one**. | Explain each metric rather than claiming arbitrary alternatives are optimal. |
 | **1:25–2:00** | Open day-by-day plan; point out flights, city nights, hotels, airport/intercity transfers, attractions, total and remaining budget. | Each item is checked against capacity, dates, service windows, activity times and complete pricing. |
