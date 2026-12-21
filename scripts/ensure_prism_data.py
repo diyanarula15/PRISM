@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.db import create_tables, db_path  # noqa: E402
 from app.prism.generator import run_seed_pipeline  # noqa: E402
 from app.services.prism_ingestion import ensure_heritage_catalogue  # noqa: E402
+from app.services.supplier_tours import DEFAULT_ARCHIVE, ensure_supplier_data  # noqa: E402
 
 FIXTURE_ONLY = {"Bali"}
 
@@ -37,6 +38,8 @@ def main() -> int:
     count = ensure_heritage_catalogue()
     if count:
         print(f"Added {count:,} sample supplier listings for World Heritage sites.", flush=True)
+    if DEFAULT_ARCHIVE.is_file():
+        ensure_supplier_data()
     return 0
 
 

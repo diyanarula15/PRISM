@@ -19,3 +19,7 @@ backups/app_db_pre_migration/
 
 # Trained matcher weights (rebuild with scripts/ditto_matcher.py)
 backend/models/
+
+# Anonymized event data stays local until redistribution is approved.
+data/suppliers/*.tar.gz
+data/suppliers/hackathon_data/
