@@ -7,6 +7,8 @@ import DateField from '../DateField.jsx';
 import { formatDate, formatDuration, formatINR, humanize, plural } from '../format.js';
 import { createSightseeingStore, HERITAGE, PAGE_SIZE } from './sightseeingState.js';
 import AvailabilityWeek from './AvailabilityWeek.jsx';
+import { getExperienceFacets } from '../../services/prismApi.js';
+import { SnapshotDates, SupplierCard, SupplierDetails, originalPrice } from './SupplierTours.jsx';
 import Postcard from './Postcard.jsx';
 import './sightseeing.css';
 
@@ -30,7 +32,7 @@ function Grouping({ facets, onClick }) {
         ))}
         <circle cx="103" cy="30" r="5" />
       </svg>
-      <span><b>{facets.attractions.toLocaleString('en-US')}</b> Attractions</span>
+      <span><b>{facets.attractions.toLocaleString('en-US')}</b> {facets.snapshot_dates ? 'Tour groups' : 'Attractions'}</span>
       <span className="sg-explain">How PRISM groups tours ↗</span>
     </button>
   );
@@ -41,6 +43,11 @@ const CLARA_SAMPLES = [
   { label: 'Kyoto museums · under 2 hours', text: 'Museums in Kyoto under 2 hours' },
   { label: 'Free cancellation · family', text: 'Family things to do with free cancellation' },
 ];
+const SUPPLIER_SAMPLES = [
+  { label: 'Dubai · safari + dinner', text: 'Desert safari in Dubai with dinner and pickup' },
+  { label: 'Paris · Louvre', text: 'Louvre in Paris' },
+  { label: 'Orlando · Space Center', text: 'Kennedy Space Center in Orlando' },
+];
 const HERITAGE_SAMPLES = [
   { label: 'India · cultural', text: 'Cultural sites in India' },
   { label: 'Natural sites · guided', text: 'Natural sites with a guide' },
@@ -48,28 +55,43 @@ const HERITAGE_SAMPLES = [
 ];
 
 /** Clara: say or type what you want and the filters below are set for you. */
-function Clara({ state, store }) {
-  const { destination, destinations, facets, result } = state;
+function Clara({ state, store, initial }) {
+  const { destination, facets } = state;
   const [filled, setFilled] = useState([]);
-  const [ask] = useState(() => new URLSearchParams(window.location.search).get('ask') || '');
+  const [handoff] = useState(() => new URLSearchParams(initial ? window.location.search : ''));
+  const snapshot = facets?.snapshot_dates;
+  async function parse(text, { signal }) {
+    const { destination, destinations, facets, result } = await store.readyForRequest(signal);
+    function run(options, range) {
+      return parseSightseeingRequest(text, {
+        signal, destination, destinations,
+        categories: options.categories || [],
+        languages: options.languages.map(entry => entry.language),
+        countries: options.countries || [],
+        ...(options.snapshot_dates ? { snapshot_dates: options.snapshot_dates } :
+          range?.start && range.end ? { date_range: range } : {}),
+      });
+    }
+    const parsed = await run(facets, result?.date_range);
+    if (!parsed.destination || parsed.destination === destination) return parsed;
+    // A different city can have different guide languages, categories and dates.
+    const target = await getExperienceFacets(parsed.destination, { signal });
+    return { ...await run(target), target };
+  }
   const heritage = destination === HERITAGE;
   return (
     <PrismVoiceFill
       form={state.filters}
       recentlyFilled={filled}
+      speechContext="sightseeing"
       label="Ask Clara to filter sightseeing"
       inputLabel="Tell Clara what you want to see"
-      placeholder={heritage ? 'Ask Clara: “cultural sites in Italy with a guide”' : 'Ask Clara: “desert safari with dinner and pickup on 12 April”'}
+      placeholder={heritage ? 'Ask Clara: “cultural sites in Italy with a guide”' : snapshot ? 'Ask Clara: “Louvre in Paris on 30 January 2027”' : 'Ask Clara: “desert safari with dinner and pickup on 12 April”'}
       listeningHint="Listening… say a place, a kind of tour, a date or what should be included"
-      samples={heritage ? HERITAGE_SAMPLES : CLARA_SAMPLES}
-      autoRunText={ask}
-      parseRequest={(text, { signal }) => parseSightseeingRequest(text, {
-        signal, destination, destinations,
-        categories: facets.categories || [],
-        languages: facets.languages.map(entry => entry.language),
-        countries: facets.countries || [],
-        ...(result?.date_range?.start && result.date_range.end ? { date_range: result.date_range } : {}),
-      })}
+      samples={heritage ? HERITAGE_SAMPLES : snapshot ? SUPPLIER_SAMPLES : CLARA_SAMPLES}
+      autoRunText={handoff.get('ask') || ''}
+      autoRunVoice={handoff.get('voice') === '1'}
+      parseRequest={parse}
       onLiveFill={parsed => {
         if (parsed.reset) {
           store.update({});
@@ -77,8 +99,8 @@ function Clara({ state, store }) {
           return { reset: true, applied: [] };
         }
         if (parsed.status !== 'UPDATED') return { applied: [] };
-        store.applyRequest(parsed.destination, parsed.filters);
-        setFilled(parsed.applied.map(key => ({ q: 'search', max_duration_minutes: 'duration' }[key] || key)));
+        store.applyRequest(parsed.destination, parsed.filters, parsed.target, parsed.replace_filters);
+        setFilled(parsed.applied.map(key => ({ q: 'search', max_duration_minutes: 'duration', meal_type: parsed.filters.meal_type }[key] || key)));
         return { applied: parsed.applied };
       }}
     />
@@ -87,7 +109,9 @@ function Clara({ state, store }) {
 
 function Filters({ state, store }) {
   const { filters, facets, result } = state;
-  const range = result?.date_range;
+  const snapshot = facets.snapshot_dates;
+  const range = snapshot ? null : result?.date_range;
+  const flags = snapshot ? [['refundable', 'Refundable'], ...FILTERS.slice(1)] : FILTERS;
   return (
     <section className="sg-controls" aria-label="Filter attractions">
       <div className="sg-bar">
@@ -99,6 +123,11 @@ function Filters({ state, store }) {
             placeholder={state.destination === 'Dubai' ? 'Search Burj Khalifa, desert safari…' : state.destination === HERITAGE ? 'Search Taj Mahal, Galápagos…' : 'Search attractions…'}
             value={filters.q || ''} onChange={event => store.filter('q', event.target.value)} />
         </label>
+        {snapshot && <select aria-label="Supplier" value={filters.supplier || ''}
+          onChange={event => store.filter('supplier', event.target.value)}>
+          <option value="">Both suppliers</option>
+          {facets.suppliers.map(supplier => <option key={supplier} value={supplier}>{supplier.replace('Supplier', 'Supplier ')}</option>)}
+        </select>}
         {facets.countries?.length > 0 && (
           <select className="sg-country" aria-label="Country or territory" value={filters.country || ''}
             onChange={event => store.filter('country', event.target.value)}>
@@ -117,7 +146,7 @@ function Filters({ state, store }) {
           <DateField className="sg-date" id="sightseeing-date" name="date" aria-label={filters.date ? `Visit on ${formatDate(filters.date)}` : 'Select visit date'}
             value={filters.date || ''} min={range.start} max={range.end} onChange={date => store.filter('date', date)} />
         )}
-        {filters.date && <button className="sg-clear" aria-label="Clear date" onClick={() => store.filter('date', '')}>×</button>}
+        {!snapshot && filters.date && <button className="sg-clear" aria-label="Clear date" onClick={() => store.filter('date', '')}>×</button>}
         <select aria-label="Guide language" value={filters.language || ''} disabled={!facets.languages.length}
           onChange={event => store.filter('language', event.target.value)}>
           <option value="">{facets.languages.length ? 'Guide language' : 'Languages unlisted'}</option>
@@ -131,10 +160,13 @@ function Filters({ state, store }) {
         </select>
       </div>
       <div className="sg-chips">
-        {FILTERS.map(([key, label]) => (
+        {snapshot && filters.free_cancellation && <button aria-pressed="true" onClick={() => store.filter('free_cancellation', false)}>
+          Free cancellation unverified ×
+        </button>}
+        {flags.map(([key, label]) => (
           <button key={key} aria-pressed={!!filters[key]} disabled={!facets[key]}
             onClick={() => store.filter(key, !filters[key])}>
-            <span aria-hidden="true">{filters[key] ? '✓' : '+'}</span> {label}
+            <span aria-hidden="true">{filters[key] ? '✓' : '+'}</span> {key === 'meal' && filters.meal_type ? humanize(filters.meal_type) + ' included' : label}
           </button>
         ))}
         {range?.start && range?.end && (
@@ -187,16 +219,16 @@ function Card({ item, index, onClick }) {
 }
 
 function SupplierList({ items, open }) {
-  const rows = items.flatMap(item => item.variants.flatMap(variant =>
-    variant.offers.map(offer => ({ item, offer }))));
+  const rows = items.flatMap(item => (item.listings || item.variants.flatMap(variant => variant.offers))
+    .map(offer => ({ item, offer })));
   rows.sort((a, b) => a.offer.supplier.localeCompare(b.offer.supplier));
   return (
     <div className="sg-list">
       {rows.map(({ item, offer }) => (
-        <button key={offer.id} onClick={() => open(item)}>
+        <button key={offer.id} onClick={() => open(item.listings ? { ...item, selectedId: offer.id } : item)}>
           <span>{offer.supplier}</span>
           <strong>{offer.name}</strong>
-          <span>{price(offer.price_inr, offer.fee_basis)}</span>
+          <span>{item.listings ? originalPrice(offer) : price(offer.price_inr, offer.fee_basis)}</span>
           <b>See group →</b>
         </button>
       ))}
@@ -266,6 +298,17 @@ function Details({ item, destination, date }) {
 function Explanation({ state, checkFacts }) {
   const { facets, destination, checking, check } = state;
   const { freshness } = facets;
+  if (facets.snapshot_dates) return <>
+    <p className="sg-meta">{destination} · Anonymized supplier data</p>
+    <h2 id="sg-title">How PRISM groups tours</h2>
+    <p>{facets.recordings.toLocaleString('en-US')} records across four dates represent {facets.listings.toLocaleString('en-US')} listings. Repeated dates share one listing. Each price stays with its original date and currency.</p>
+    <h3>Compare related tours</h3>
+    <p>PRISM groups titles by known landmarks and activities, keeping combinations separate. Other titles match on normalized wording. Within a group you can choose each supplier’s exact product. Coordinates are approximate and do not establish a match.</p>
+    <h3>Read the terms</h3>
+    <p>Filters apply to the same listing. Refundable does not guarantee free cancellation. A missing tour on a date means it was not in that snapshot. These offers have no live availability or booking connection.</p>
+    <h3>Compare starting prices</h3>
+    <p>Indicative conversions use ₹84.50 per US dollar and ₹91.40 per euro. The supplier did not specify a per-person or group basis.</p>
+  </>;
   return (
     <>
       <p className="sg-meta">{destination} · Sample catalogue</p>
@@ -314,8 +357,10 @@ export default function Sightseeing() {
   const state = useStore(store);
   const { destination, destinations, filters, facets, result, loading, error, offset } = state;
   const [raw, setRaw] = useState(false);
+  const [manualChanges, setManualChanges] = useState(0);
   const [detail, setDetail] = useState(null);
   const results = useRef(null);
+  const snapshot = facets?.snapshot_dates;
   const heritage = destination === HERITAGE;
 
   useEffect(() => {
@@ -338,15 +383,15 @@ export default function Sightseeing() {
       </nav>
       <section className="sg-heading">
         <div>
-          <p className="sg-kicker">Sightseeing · Sample catalogue</p>
+          <p className="sg-kicker">Sightseeing · {snapshot ? 'Supplier snapshots' : 'Sample catalogue'}</p>
           <h1>Explore {destination && <label>
             {destination} <svg viewBox="0 0 20 14" aria-hidden="true"><path d="M2 3l8 8 8-8" fill="none" stroke="currentColor" strokeWidth="2.5" /></svg>
             <select aria-label="Destination" value={destination}
-              onChange={event => { store.selectDestination(event.target.value); setRaw(false); }}>
+              onChange={event => { store.selectDestination(event.target.value); setManualChanges(n => n + 1); setRaw(false); }}>
               {destinations.map(city => <option key={city}>{city}</option>)}
             </select>
           </label>}</h1>
-          {heritage ? <p>Real sites from Kaggle · Simulated tours, prices and availability.</p> :
+          {snapshot ? <p>{facets.recordings.toLocaleString('en-US')} records · Two suppliers · Four dates</p> : heritage ? <p>Real sites from Kaggle · Simulated tours, prices and availability.</p> :
             <p>Compare tickets and see what’s included.{' '}
               {state.heritageCount > 0 && <a className="sg-world" href="/?view=heritage">
                 Browse {state.heritageCount.toLocaleString('en-US')} World Heritage sites →
@@ -355,10 +400,12 @@ export default function Sightseeing() {
         </div>
         {facets && <Grouping facets={facets} onClick={() => setDetail('about')} />}
       </section>
-      {facets && <div className="sg-panel">
-        <Clara state={state} store={store} />
-        <Filters state={state} store={store} />
-      </div>}
+      <div className="sg-panel">
+        <Clara key={manualChanges} initial={!manualChanges} state={state} store={store} />
+        {facets && <Filters state={state} store={store} />}
+        {snapshot && result?.snapshots && <SnapshotDates result={result} selected={filters.date}
+          choose={date => store.filter('date', date)} />}
+      </div>
       {state.calendar.open && !error && <AvailabilityWeek state={state} store={store} />}
       <section tabIndex={-1} ref={results} className="sg-results" aria-label="Sightseeing results" aria-busy={loading}>
         {error ? <p role="alert">{error} <button className="btn" onClick={store.retry}>Retry</button></p>
@@ -366,9 +413,10 @@ export default function Sightseeing() {
           : result && <>
             <div className="sg-toolbar">
               <div>
-                <h2 aria-live="polite">{plural(result.total, 'attraction')} · {plural(result.matching_offers, 'listing')}</h2>
-                <p>{filters.date ? `Stored availability for ${formatDate(filters.date)}` : result.date_range?.start ? 'Select a date for availability' : 'Dates unlisted'}
-                  {raw && result.total > PAGE_SIZE && ` · Listings for attractions ${offset + 1}–${offset + result.items.length}`}
+                <h2 aria-live="polite">{plural(result.total, snapshot ? 'tour group' : 'attraction')} · {plural(result.matching_offers, 'listing')}</h2>
+                <p>{snapshot ? (filters.date ? `Selected date · ${formatDate(filters.date)}` : 'Lowest recorded prices · Estimated INR · No live booking') :
+                  filters.date ? `Stored availability for ${formatDate(filters.date)}` : result.date_range?.start ? 'Select a date for availability' : 'Dates unlisted'}
+                  {raw && result.total > PAGE_SIZE && ` · Listings for ${snapshot ? 'groups' : 'attractions'} ${offset + 1}–${offset + result.items.length}`}
                 </p>
               </div>
               <div className="sg-switch">
@@ -378,24 +426,28 @@ export default function Sightseeing() {
             </div>
             {result.total === 0 ? (
               <div className="sg-empty">
-                <h3>{filters.date ? 'No confirmed match on this date.' : 'No listing matches every filter.'}</h3>
+                <h3>{snapshot && filters.date ? 'No matching listing recorded for this date.' : filters.date ? 'No confirmed match on this date.' : 'No listing matches every filter.'}</h3>
                 {filters.date && <button className="btn" onClick={() => store.filter('date', '')}>Keep filters, clear date</button>}
                 <button className="btn" onClick={() => store.update({})}>Show all attractions</button>
               </div>
             ) : raw ? <SupplierList items={result.items} open={setDetail} /> : (
               <div className="sg-grid">
-                {result.items.map((item, index) => <Card key={item.id} item={item} index={index} onClick={() => setDetail(item)} />)}
+                {result.items.map((item, index) => {
+                  const Tour = item.listings ? SupplierCard : Card;
+                  return <Tour key={item.id} item={item} index={index} onClick={() => setDetail(item)} />;
+                })}
               </div>
             )}
             {result.total > PAGE_SIZE && <div className="sg-pagination">
               <button className="btn" disabled={!offset} onClick={() => page(offset - PAGE_SIZE)}>← Previous</button>
-              <span>Attractions {offset + 1}–{offset + result.items.length} of {result.total}</span>
+              <span>{snapshot ? 'Groups' : 'Attractions'} {offset + 1}–{offset + result.items.length} of {result.total}</span>
               <button className="btn" disabled={offset + PAGE_SIZE >= result.total} onClick={() => page(offset + PAGE_SIZE)}>Next →</button>
             </div>}
           </>}
       </section>
       {detail && <Dialog close={() => setDetail(null)}>
         {detail === 'about' ? <Explanation state={state} checkFacts={store.checkFacts} /> :
+          detail.listings ? <SupplierDetails item={detail} dates={snapshot} date={filters.date} /> :
           <Details item={detail} destination={destination} date={filters.date} />}
       </Dialog>}
     </div>

@@ -12,6 +12,7 @@ from app.catalog.load import load_catalog
 from app.nlp.parser import parse_trip_request
 from app.nlp.prism_parser import parse_prism_request
 from app.nlp.sightseeing_request import parse_sightseeing_request
+from app.prism.normalize import parse_iso_date_strict
 
 router = APIRouter()
 
@@ -112,6 +113,20 @@ class SightseeingParseRequest(BaseModel):
     languages: list[StrictStr] = Field(default_factory=list, max_length=100)
     countries: list[StrictStr] = Field(default_factory=list, max_length=400)
     date_range: dict[str, StrictStr] | None = None
+    snapshot_dates: list[StrictStr] = Field(default_factory=list, max_length=31)
+
+    @field_validator('date_range', 'snapshot_dates')
+    @classmethod
+    def validate_context_dates(cls, value):
+        if isinstance(value, dict):
+            if set(value) != {'start', 'end'} or value['start'] > value['end']:
+                raise ValueError('invalid date range')
+            dates = value.values()
+        else:
+            dates = value or []
+        if any(day.strip() != day or parse_iso_date_strict(day) is None for day in dates):
+            raise ValueError('invalid context date')
+        return value
 
     @field_validator('reference_date', mode='before')
     @classmethod
@@ -146,4 +161,5 @@ def parse_sightseeing(body=Body(None)):
         languages=request.languages,
         countries=request.countries,
         date_range=request.date_range,
+        snapshot_dates=request.snapshot_dates,
     )

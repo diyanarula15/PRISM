@@ -78,7 +78,8 @@ from app.services.prism_operator import (
     OperatorValidationError,
 )
 from app.services.prism_what_if import WhatIfApplyBlocked
-from app.services.prism_sightseeing import browse_sightseeing, sightseeing_calendar
+from app.services.prism_sightseeing import browse_sightseeing, sightseeing_calendar, sightseeing_facets
+from app.services import supplier_tours
 from app.services.prism_ingestion import (
     dismiss_quarantine_record,
     ensure_demo_catalogue_synced,
@@ -506,8 +507,10 @@ def apply_what_if_scenario(request: WhatIfApplyRequest):
 def destinations():
     """List active PRISM destinations with timezone, default currency, neighborhoods, offer counts, and supported date window."""
     ensure_demo_catalogue_synced()
+    existing = intel.list_destinations()
     return {
-        'destinations': intel.list_destinations(),
+        'destinations': existing,
+        'sightseeing_destinations': supplier_tours.sightseeing_destinations(existing),
         'supported_date_range': repo.get_supported_date_range(),
     }
 
@@ -607,6 +610,9 @@ def _sightseeing_filters(
     destination: str = Query(default="Dubai", min_length=1, max_length=100, pattern=r".*\S.*"),
     q: str | None = Query(default=None, max_length=200),
     country: str | None = Query(default=None, max_length=100),
+    supplier: str | None = Query(default=None, pattern=r"^Supplier[AB]$"),
+    meal_type: str | None = Query(default=None, pattern=r"^(breakfast|lunch|dinner|brunch)$"),
+    refundable: bool | None = Query(default=None),
     category: str | None = Query(default=None, max_length=100),
     group_id: str | None = Query(default=None, max_length=256),
     free_cancellation: bool | None = Query(default=None),
@@ -617,7 +623,8 @@ def _sightseeing_filters(
     max_duration_minutes: int | None = Query(default=None, ge=1, le=1440),
 ):
     return dict(
-        destination=destination, q=q, country=country, category=category, group_id=group_id,
+        destination=destination, q=q, country=country, supplier=supplier, refundable=refundable,
+        meal_type=meal_type, category=category, group_id=group_id,
         free_cancellation=free_cancellation, transfer=transfer, guided=guided, language=language, meal=meal,
         max_duration_minutes=max_duration_minutes,
     )
@@ -694,7 +701,16 @@ def search_experiences(
 def experience_facets(destination: str | None = Query(default=None)):
     """Counts behind each listing filter, plus how many records the last refresh had to re-extract."""
     ensure_demo_catalogue_synced()
-    return intel.experience_filter_facets(destination)
+    return sightseeing_facets(destination)
+
+
+@router.get('/sightseeing/listings/{listing_id}')
+def sightseeing_listing(listing_id: str):
+    """Expanded supplier content and the exact recorded starting prices."""
+    detail = supplier_tours.listing_details(listing_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Tour listing not found")
+    return detail
 
 
 # ------------------------------------------------------------------ Feature #01: Supplier Ingestion

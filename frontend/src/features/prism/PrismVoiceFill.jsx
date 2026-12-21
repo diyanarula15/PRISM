@@ -34,6 +34,7 @@ export default function PrismVoiceFill({
   onUndo,
   onPickCandidate,
   speechCtor,
+  speechContext = 'prism',
   // The same bar serves other pages (sightseeing): they pass their own parser, examples and wording.
   parseRequest,
   samples = PRISM_SAMPLES,
@@ -42,6 +43,7 @@ export default function PrismVoiceFill({
   label = 'Talk or type to fill PRISM preferences',
   inputLabel = 'Talk or type to fill PRISM form',
   autoRunText = '',
+  autoRunVoice = false,
 }) {
   const [input, setInput] = useState('');
   const [lastHeard, setLastHeard] = useState('');
@@ -131,7 +133,7 @@ export default function PrismVoiceFill({
     });
     speakerRef.current = speaker;
     const ctrl = createSpeechController({
-      context: 'prism',
+      context: speechContext,
       SpeechCtor: speechCtor,
       onUpdate: (snap) => {
         if (!mountedRef.current) return;
@@ -146,6 +148,7 @@ export default function PrismVoiceFill({
         }
         if (snap.status === 'error' && snap.errorMessage) {
           setError(snap.errorMessage);
+          if (speechContext === 'sightseeing') requestAnimationFrame(() => inputRef.current?.focus());
           playEarcon('error');
         }
       },
@@ -163,22 +166,26 @@ export default function PrismVoiceFill({
       ctrl.cancel();
       abortRef.current?.abort();
     };
-  }, [speechCtor]);
+  }, [speechCtor, speechContext]);
 
   // A request handed over from another page (the home page's Ask Clara box) runs once.
   const autoRan = useRef(false);
   useEffect(() => {
     if (!autoRunText || autoRan.current || disabled) return;
-    autoRan.current = true;
-    setInput(autoRunText);
-    void runPrismFillRef.current?.(autoRunText);
-    // A development remount aborts the first request, so let the second mount send it again.
-    return () => { autoRan.current = false; };
-  }, [autoRunText, disabled]);
+    // Wait out the development effect replay. A destination change may disable
+    // this mounted bar temporarily but must never replay the home request.
+    const timer = setTimeout(() => {
+      autoRan.current = true;
+      setInput(autoRunText);
+      void runPrismFillRef.current?.(autoRunText, { fromVoice: autoRunVoice });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [autoRunText, autoRunVoice, disabled]);
 
   const isListening = voiceSnap.status === 'listening' || voiceSnap.status === 'connecting';
   const isTranscribing = voiceSnap.status === 'transcribing';
-  const micAvailable = Boolean(speechCtor || isSpeechSupported());
+  const sightseeing = speechContext === 'sightseeing';
+  const micAvailable = sightseeing || Boolean(speechCtor || isSpeechSupported());
 
   function toggleMic() {
     if (disabled) return;
@@ -193,7 +200,7 @@ export default function PrismVoiceFill({
       return;
     }
     setError('');
-    void controllerRef.current?.start({ lang, context: 'prism' });
+    void controllerRef.current?.start({ lang, context: speechContext });
   }
 
   const candidateIssues = (lastResult?.issues ?? []).filter((i) => i.candidates?.length);
@@ -212,7 +219,7 @@ export default function PrismVoiceFill({
           state={isListening ? 'listening' : (isTranscribing || parsing || speakState === 'loading') ? 'composing' : speakState === 'speaking' ? 'speaking' : 'idle'}
           level={isListening ? voiceSnap.audioLevel : speakState === 'speaking' ? speakLevel : 0}
           disabled={disabled || !micAvailable}
-          ariaLabel={isListening ? 'Stop PRISM voice input' : isTranscribing ? 'Cancel PRISM transcription' : 'Speak PRISM preferences'}
+          ariaLabel={isListening ? 'Stop PRISM voice input' : isTranscribing ? 'Cancel PRISM transcription' : speechContext === 'sightseeing' ? 'Ask Clara by voice' : 'Speak PRISM preferences'}
           ariaPressed={isListening}
           onClick={toggleMic}
         />
@@ -233,7 +240,7 @@ export default function PrismVoiceFill({
                 {voiceSnap.finalText && <span>{voiceSnap.finalText} </span>}
                 {voiceSnap.interimText && <em className="talk-fill__interim">{voiceSnap.interimText}</em>}
                 {!voiceSnap.finalText && !voiceSnap.interimText && (
-                  <span className="talk-fill__placeholder">{listeningHint}</span>
+                  <span className="talk-fill__placeholder">{voiceSnap.status === 'connecting' ? 'Starting microphone…' : listeningHint}</span>
                 )}
               </span>
             </div>
@@ -273,7 +280,7 @@ export default function PrismVoiceFill({
               setLang(next);
               if (isListening) {
                 controllerRef.current?.cancel();
-                void controllerRef.current?.start({ lang: next, context: 'prism' });
+                void controllerRef.current?.start({ lang: next, context: speechContext });
               }
             }}
           >
@@ -296,10 +303,15 @@ export default function PrismVoiceFill({
           <button
             type="button"
             className="btn btn--primary btn--small"
-            disabled={disabled || parsing || isTranscribing || !input.trim()}
-            onClick={() => { unlockConciergeAudio(); void runPrismFill(input); }}
+            disabled={disabled || parsing || (!sightseeing && (isTranscribing || !input.trim()))}
+            onClick={() => {
+              if (sightseeing && (isListening || isTranscribing || !input.trim())) toggleMic();
+              else { unlockConciergeAudio(); void runPrismFill(input); }
+            }}
           >
-            {parsing ? 'Filling…' : 'Fill'}
+            {sightseeing
+              ? (isListening ? 'Stop' : isTranscribing ? 'Cancel' : parsing ? 'Searching…' : input.trim() ? 'Search' : 'Ask Clara')
+              : parsing ? 'Filling…' : 'Fill'}
           </button>
         </div>
       </div>

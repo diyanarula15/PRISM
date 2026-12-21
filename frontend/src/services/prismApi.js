@@ -490,3 +490,7 @@ export function queryKnowledgeGraphPaths({ destination, interests, refundable_on
     signal,
   });
 }
+
+export function getSightseeingListing(id, { signal } = {}) {
+  return request(`/api/prism/sightseeing/listings/${encodeURIComponent(id)}`, { signal });
+}

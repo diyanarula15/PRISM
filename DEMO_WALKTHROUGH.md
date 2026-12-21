@@ -1,10 +1,26 @@
 # PRISM sightseeing demo
 
-Start with `./start.sh` and open the displayed URL at `/`. The full sample catalogue opens in Dubai. If only the small Bali fixture is available, check the startup log and the database selected by `HOLIDAY_DB_PATH`. Preserve any existing bookings.
+Run `./start.sh` and open the displayed home URL. Look for **Supplier snapshots** in Sightseeing. See the [local setup](README.md#supplier-sightseeing-and-clara) if the archive is missing.
+
+## Three-minute supplier demo
+
+| Time | Show | What to point out |
+|---|---|---|
+| 0:00–0:35 | On the home page, click **Ask Clara** and say “Show me the Louvre Museum in Paris”. Typing works too. | Clara changes city and applies the search. The archive contains 8,754 dated prices across 2,664 supplier listings in three cities. |
+| 0:35–1:20 | Choose **30 Jan 2027** and open **Louvre Museum**. | Two suppliers list the same small-group highlights title and duration. Check the terms and supplier currency. INR amounts are estimates. |
+| 1:20–1:50 | Choose **Show lowest prices instead**. Try another listing and inspect its dates. | The cheapest products can differ. Missing dates give no evidence of a sellout. Refundability and free cancellation are separate claims. |
+| 1:50–2:30 | Close the comparison. Ask Clara for “Desert safari in Dubai with dinner and pickup”. Switch between **Supplier listings** and **Grouped**. | All requested features must appear on the same listing. The details show the source text and photographs where available. |
+| 2:30–3:00 | Ask for “Kennedy Space Center in Orlando”. Open **How PRISM groups tours**. | Show the relationship between dated observations, unique listings and related groups. Switch to **Hotels & stays** for a separate itinerary simulation. |
+
+Supplier snapshots support comparison only. Verify admission, price basis and availability before quoting a traveler.
+
+## Alternative walkthrough with the synthetic Dubai catalogue
+
+The next walkthrough and booking example apply only when no supplier archive has been installed for the selected database. Use **Sightseeing** from the homepage.
 
 **Opening line** — “Three suppliers list the same desert safari four times. Which offer gives me a Spanish guide, a transfer and lunch?”
 
-## Three-minute walkthrough
+### Three-minute sample walkthrough
 
 | Time | Show | What to point out |
 |---|---|---|
@@ -17,7 +33,7 @@ Start with `./start.sh` and open the displayed URL at `/`. The full sample catal
 
 The numbers above come from the deterministic full sample. Read the current counts from the screen if the catalogue has changed. Return to **Sightseeing** for a fresh run. No database reset is needed.
 
-## When the requested date sells out
+### When the requested date sells out
 
 Allow 45 seconds for this example. Start in **Sightseeing** with Dubai selected and clear any previous filters.
 
@@ -29,11 +45,11 @@ Allow 45 seconds for this example. Start in **Sightseeing** with Dubai selected 
 
 These are stored sample quotes. An **Unverified** day lacks a confirmed match. A supplier can change one departure without changing the attraction’s identity. The importer records a new quote version for the changed date and keeps the other dates intact.
 
-## Optional booking check
+### Optional booking check
 
 For a longer walkthrough, continue from the filtered Nomad safari. Choose **Preview in a trip**, review the schedule, then **Apply change**. In the demo database choose **Book & confirm stay** and **Confirm & book stay**. Copy the reference. Go back to **Sightseeing**, open **Find booking**, and retrieve the reservation. The confirmation locks that simulated itinerary, so use a separate draft if you plan to show more edits.
 
-## Questions to be ready for
+### Sample catalogue questions
 
 - **How do you decide what belongs together?** The runtime matcher uses attraction names, locations and inclusion evidence. The comparison preserves differences in access, guide service, transfers, duration and bundles. The learned matcher is a separate offline experiment.
 - **How do you keep updates cheap?** The static extractor compares stored hashes, group IDs and extractor versions. It reprocesses only changed records and removes inactive ones. Filter changes reuse those facts for the catalogue revision. A recheck still reads the stored identifiers and hashes.

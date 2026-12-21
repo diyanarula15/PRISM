@@ -1,0 +1,2 @@
+# Optional local speech recognition with a cached model. See README for model discovery.
+faster-whisper==1.2.1

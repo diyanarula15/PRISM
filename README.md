@@ -2,7 +2,7 @@
 
 ### Compare sightseeing tickets by what they include
 
-**PRISM** groups supplier listings into attractions, then separates options such as basic admission and a guided tour with transfers. Filter by guide language, meals, duration, free cancellation and visit date before opening a ticket. Use **Compare dates** to see the next available options for the same filters. Preview a specific offer in an itinerary and review any changes to the schedule and price.
+**PRISM** brings related sightseeing listings together so you can compare dates, supplier prices and inclusions. Ask Clara by voice or text, then open a tour group to check the exact listings. The separate sample itinerary catalogue supports availability checks, trip previews and simulated reservations.
 
 ![React](https://img.shields.io/badge/Frontend-React-20232A?logo=react&logoColor=61DAFB) ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white) ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white) ![NLP](https://img.shields.io/badge/NLP-Rule--based-343A40) ![Planner](https://img.shields.io/badge/Planning-Constraint--aware-343A40)
 
@@ -35,9 +35,17 @@ The first `./start.sh` loads sample PRISM inventory for all six destinations int
 
 Open the frontend URL displayed in the terminal. The setup script installs dependencies; the start script launches the application. No paid maps API or LLM API key is needed.
 
+## Supplier sightseeing and Clara
+
+The local hackathon archive belongs at `data/suppliers/hackathon_data.tar.gz`. Keep it compressed. `./start.sh` installs it automatically when present. To import from another path, run `.venv/bin/python scripts/import_sightseeing.py /path/to/hackathon_data.tar.gz`. Import writes an adjacent `.tours.db` file and skips unchanged inputs. The archive and generated database stay outside Git. Without an installed snapshot, the app uses the sample sightseeing catalogue.
+
+The archive contains 8,754 dated prices for 2,664 listings across Dubai, Paris and Orlando. Quotes cover 30 October, 6 November and 30 November 2026 and 30 January 2027. Each supplier retains its original USD or EUR price. INR uses the project's sample exchange rates. Missing dates mean no recorded listing. Refundability alone gives no guarantee of free cancellation. The archive provides no live seat counts, confirmed pricing unit or booking service.
+
+For optional local voice recognition install `.venv/bin/python -m pip install -r backend/requirements-voice.txt` and restart the server. The backend detects cached Systran faster-whisper small or base models, or a local model directory specified by `SPEECH_MODEL_DIR`. Open the site on localhost or HTTPS and allow microphone access. When local recognition is unavailable, Clara tries browser speech recognition. Typed requests work without a microphone.
+
 ## Try it
 
-**Sightseeing** at `/` opens the Dubai sample when available. Search for **safari**, compare **Supplier listings** with **Grouped**, then filter for a Spanish guide and an included meal. Open **How PRISM groups tours** to recheck local records. The comparison uses stored sample quotes. A requested visit date can move in a trip preview.
+At `/`, choose **Sightseeing** or open `/?view=sightseeing`. With the archive installed, click **Ask Clara** and say “Show me the Louvre Museum in Paris”. You can also type the request. Choose **30 Jan 2027**, open **Louvre Museum**, then compare matching titles and lowest prices. Check the four dates in each supplier column. The sample itinerary flow remains accessible through **Hotels & stays**.
 
 **Build my holiday** at `/?view=trips` includes flights, transfers, the Atlas, personalization and Delay Rescue. **Hotels & stays** at `/?demo=prism` compares supplier offers, plans activities and supports Travel DNA and Trip Ripple. **Operator console** at `/?demo=prism&view=operator` keeps the inventory tools separate from trip planning. Existing links, saved packages and PRISM itineraries remain valid.
 
@@ -130,6 +138,8 @@ python scripts/ditto_matcher.py eval
 On the project's synthetic labelled pairs (773 train, 285 test, 264 from a city held out of training) the learned matcher scores 1.000 macro-F1 on both test sets and the rule-based matcher 0.983 and 0.973. Both are near the ceiling because the generated listings are templated and carry clean inclusion fields, so these numbers show the pipeline works and do not predict accuracy on real supplier feeds.
 
 ### Sightseeing catalogue
+
+With the archive installed, try `GET /api/prism/sightseeing?destination=Paris&q=louvre&date=2027-01-30`. Use `GET /api/prism/sightseeing/listings/{listing_id}` for details. The following examples use the original synthetic catalogue without a supplier snapshot.
 
 `GET /api/prism/sightseeing` returns a page of attractions with matching ticket options and supplier listings. Try `?destination=Dubai&q=safari&language=spanish&meal=true`. Add `date=2027-04-10` for exact stored availability. Dubai features Burj Khalifa and Desert Safari first, then uses quality ratings. Text searches use relevance. The portal uses the rule-based matcher at runtime.
 

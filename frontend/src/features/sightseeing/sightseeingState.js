@@ -29,6 +29,28 @@ export function createSightseeingStore() {
     clearTimeout(timer);
   }
 
+  // Capture speech immediately, then parse with the first complete catalogue context.
+  function readyForRequest(signal) {
+    return new Promise((resolve, reject) => {
+      function cleanup() {
+        unsubscribe();
+        signal.removeEventListener('abort', check);
+      }
+      function check() {
+        const state = getState();
+        if (signal.aborted || state.error || (state.facets && state.result)) {
+          cleanup();
+          if (signal.aborted) reject(new DOMException('Cancelled', 'AbortError'));
+          else if (state.error) reject(new Error('Sightseeing could not load. Retry the catalogue, then submit your request again.'));
+          else resolve(state);
+        }
+      }
+      const unsubscribe = store.subscribe(check);
+      signal.addEventListener('abort', check);
+      check();
+    });
+  }
+
   function closeCalendar() {
     calendarRead?.abort();
     setState({ calendar: closedCalendar });
@@ -65,7 +87,7 @@ export function createSightseeingStore() {
       if (signal.aborted) return;
       setState({ result, loading: false });
       const { calendar } = getState();
-      if (!result.date_range?.start || !result.date_range?.end) closeCalendar();
+      if (result.snapshots || !result.date_range?.start || !result.date_range?.end) closeCalendar();
       else if (calendar.open && !calendar.days.length) {
         compareDates(isWithin(calendar.start, result.date_range.start, result.date_range.end) ? calendar.start : null);
       } else if (filters.date && !result.total && (!calendar.open ||
@@ -78,14 +100,14 @@ export function createSightseeingStore() {
     }
   }
 
-  async function selectDestination(destination, filters = {}) {
+  async function selectDestination(destination, filters = {}, prepared = null) {
     cancel();
     catalogue = new AbortController();
     const { signal } = catalogue;
     setState({ destination, calendar: closedCalendar, check: '', checking: false, filters, offset: 0, result: null, facets: null, loading: true, error: null });
     try {
       // Refresh the static facts once before requesting the first page of matching offers.
-      const facets = await getExperienceFacets(destination, { signal });
+      const facets = prepared || await getExperienceFacets(destination, { signal });
       if (signal.aborted) return;
       setState({ facets });
       await loadPage();
@@ -102,7 +124,7 @@ export function createSightseeingStore() {
     try {
       const data = await getPrismDestinations({ signal });
       if (signal.aborted) return;
-      const destinations = data.destinations.filter(d => d.counts.canonical_experiences > 0).map(d => d.name);
+      const destinations = (data.sightseeing_destinations || data.destinations).filter(d => d.counts.canonical_experiences > 0).map(d => d.name);
       const heritageCount = data.destinations.find(d => d.name === HERITAGE)?.counts.canonical_experiences || 0;
       setState({ destinations, heritageCount });
       if (!destinations.length) {
@@ -141,22 +163,24 @@ export function createSightseeingStore() {
     const filters = { ...getState().filters };
     if (value) filters[key] = value;
     else delete filters[key];
+    if (key === 'meal') delete filters.meal_type;
     const inWeek = key === 'date' && getState().calendar.days.some(day => day.date === value);
     update(filters, 0, key === 'q' ? 220 : 0, inWeek);
   }
 
   /** Apply what Clara understood: an optional change of destination, then filters to set or drop. */
-  async function applyRequest(destination, patch = {}) {
+  async function applyRequest(destination, patch = {}, prepared = null, replace = false) {
     const merged = base => {
       const next = { ...base };
+      if ('meal' in patch) delete next.meal_type;
       for (const [key, value] of Object.entries(patch)) {
         if (value == null || value === false || value === '') delete next[key];
         else next[key] = value;
       }
       return next;
     };
-    if (destination && destination !== getState().destination) await selectDestination(destination, merged({}));
-    else update(merged(getState().filters));
+    if (destination && destination !== getState().destination) await selectDestination(destination, merged({}), prepared);
+    else update(merged(replace ? {} : getState().filters));
   }
 
   async function checkFacts() {
@@ -181,5 +205,5 @@ export function createSightseeingStore() {
     else start();
   }
 
-  return { ...store, start, cancel, selectDestination, update, filter, retry, checkFacts, applyRequest, compareDates, closeCalendar };
+  return { ...store, start, cancel, readyForRequest, selectDestination, update, filter, retry, checkFacts, applyRequest, compareDates, closeCalendar };
 }

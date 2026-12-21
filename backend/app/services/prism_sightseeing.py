@@ -8,7 +8,9 @@ from itertools import groupby
 from app.lib.time import date_range
 from app.prism import heritage
 from app.prism.sightseeing_parser import parse_sightseeing_offer
-from app.repositories.prism_intelligence import sightseeing_calendar_rows, sightseeing_rows
+from app.repositories.prism_intelligence import experience_filter_facets, sightseeing_calendar_rows, sightseeing_rows
+from app.repositories.supplier_tours import city
+from app.services import supplier_tours
 
 
 def _flag(value):
@@ -64,7 +66,16 @@ def _attraction(rows):
     }
 
 
-def browse_sightseeing(*, limit, offset, **filters):
+def sightseeing_facets(destination):
+    snapshot = city(destination)
+    return supplier_tours.facets(snapshot) if snapshot else experience_filter_facets(destination)
+
+
+def browse_sightseeing(*, limit, offset, refundable=None, supplier=None, meal_type=None, **filters):
+    snapshot = city(filters["destination"])
+    if snapshot:
+        return supplier_tours.browse(snapshot, limit=limit, offset=offset, refundable=refundable, supplier=supplier, meal_type=meal_type,
+                                     **{k: v for k, v in filters.items() if k != "destination"})
     span, total, count, rows = sightseeing_rows(limit=limit, offset=offset, **filters)
     return {
         "date_range": span, "total": total, "matching_offers": count, "limit": limit, "offset": offset,
@@ -72,8 +83,12 @@ def browse_sightseeing(*, limit, offset, **filters):
     }
 
 
-def sightseeing_calendar(*, start, days, **filters):
+def sightseeing_calendar(*, start, days, refundable=None, supplier=None, meal_type=None, **filters):
     dates = [day.isoformat() for day in date_range(start, days)]
+    snapshot = city(filters["destination"])
+    if snapshot:
+        return supplier_tours.calendar(snapshot, dates, refundable=refundable, supplier=supplier, meal_type=meal_type,
+                                       **{k: v for k, v in filters.items() if k != "destination"})
     rows = sightseeing_calendar_rows(dates=dates, **filters)
     by_date = {row["date"]: row for row in rows}
     calendar = []

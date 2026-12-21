@@ -3,7 +3,7 @@
 Design inspired by ASHA_Sathi's RAM-only speech architecture:
 - Never writes audio to disk or logs transcripts.
 - Enforces <= 8 MB compressed payload and <= 61 s decoded PCM audio.
-- Uses travel-domain initial prompts (Wanderline / PRISM / slot) so Indian city names,
+- Uses travel-domain initial prompts (Wanderline / PRISM / sightseeing / slot) so Indian city names,
   INR/lakh amounts, and destination names transcribe accurately.
 - Supports three zero-friction modes:
     1. Upstream local Whisper sidecar (`SPEECH_UPSTREAM_URL`, e.g. `scripts/speech_server.py`)
@@ -43,6 +43,11 @@ PROMPTS_BY_CONTEXT: dict[str, str] = {
         'budget, rupees, lakh, relaxed, balanced, active, pace, nature, culture, food, '
         'skyscrapers, shopping malls, nightlife, wellness, flexible cancellation.'
     ),
+    'sightseeing': (
+        'Clara, Dubai, Burj Khalifa, desert safari, Paris, Eiffel Tower, Louvre Museum, Seine, '
+        'Orlando, Kennedy Space Center, Disney World, World Heritage, UNESCO, guided tours, '
+        'hotel pickup, dinner, refundable, January 2027.'
+    ),
     'slot': (
         'Bengaluru, Delhi, Mumbai, Chennai, Japan, Bali, Dubai, Singapore, Thailand, '
         'Vietnam, Malaysia, Kyoto, Jaipur, April 2027, nights, days, adults, lakh, rupees.'
@@ -56,6 +61,10 @@ HINGLISH_PROMPTS_BY_CONTEXT: dict[str, str] = {
     'prism': (
         'Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur, 10 April 2027, days, adults, '
         'budget, lakh, relaxed, balanced, active, food, culture, nature, wellness, shopping, nightlife.'
+    ),
+    'sightseeing': (
+        'Clara, Dubai mein Burj Khalifa, desert safari, Paris mein Eiffel Tower, Louvre Museum, '
+        'Orlando, Kennedy Space Center, World Heritage, guided tours, hotel pickup, dinner.'
     ),
     'slot': (
         'Delhi, Mumbai, Bengaluru, Chennai, Japan, Dubai, Bali, April 2027, raat, nights, adults, lakh, rupees.'

@@ -55,7 +55,8 @@ export async function probeLocalSpeech({ force = false } = {}) {
   }
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
+    // A cold local speech model can take several seconds to initialize.
+    const timer = setTimeout(() => controller.abort(), 6000);
     const resp = await fetch('/api/speech/status', { signal: controller.signal });
     clearTimeout(timer);
     if (resp.ok) {
@@ -84,7 +85,8 @@ const ERROR_MESSAGES = {
   'network': 'Speech service was unreachable. Try again or type below.',
   'audio-too-large': 'Recording exceeded the 8 MB limit. Speak a shorter phrase.',
   'recognizer-busy': 'Still finishing the previous recording. Please try again in a second.',
-  'unsupported': 'Voice input is unavailable in this browser. Type your trip directly below.',
+  'unsupported': 'Voice input is unavailable here. Try a browser with speech recognition or type your request.',
+  'insecure': 'Microphone access requires HTTPS or localhost. Open the local demo on this device or type your request.',
 };
 
 export function friendlySpeechError(code) {
@@ -100,7 +102,7 @@ function pickRecorderMime() {
  * Create a single-active-session voice recognizer controller.
  *
  * @param {{
- *   context?: 'wanderline' | 'prism' | 'slot',
+ *   context?: 'wanderline' | 'prism' | 'sightseeing' | 'slot',
  *   lang?: string,
  *   onUpdate?: (snapshot: {
  *     status: 'idle' | 'connecting' | 'listening' | 'transcribing' | 'completed' | 'error' | 'cancelled',
@@ -425,6 +427,10 @@ export function createSpeechController(options = {}) {
     active = session;
     emit(session, { status: 'connecting' });
 
+    if (typeof window !== 'undefined' && window.isSecureContext === false && !options.SpeechCtor) {
+      finish(session, { status: 'error', errorCode: 'insecure', errorMessage: friendlySpeechError('insecure') });
+      return false;
+    }
     const BrowserCtor = options.SpeechCtor ?? getBrowserSpeechCtor();
     const canLocal = isLocalRecorderSupported();
     const shouldCheckLocal = canLocal && options.preferLocal !== false && !options.SpeechCtor;

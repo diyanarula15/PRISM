@@ -1,12 +1,16 @@
+import { StrictMode } from 'react';
+import { parseSightseeingRequest } from '../../services/quickRequestApi.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { getExperienceFacets, getPrismDestinations, getSightseeing, getSightseeingCalendar } from '../../services/prismApi.js';
+import { getExperienceFacets, getPrismDestinations, getSightseeing, getSightseeingCalendar, getSightseeingListing } from '../../services/prismApi.js';
 import Sightseeing from './Sightseeing.jsx';
 import { createSightseeingStore } from './sightseeingState.js';
 
 vi.mock('../../services/prismApi.js', () => ({
-  getExperienceFacets: vi.fn(), getPrismDestinations: vi.fn(), getSightseeing: vi.fn(), getSightseeingCalendar: vi.fn(),
+  getExperienceFacets: vi.fn(), getPrismDestinations: vi.fn(), getSightseeing: vi.fn(), getSightseeingCalendar: vi.fn(), getSightseeingListing: vi.fn(),
 }));
+
+vi.mock('../../services/quickRequestApi.js', () => ({ parseSightseeingRequest: vi.fn() }));
 
 const offer = {
   id: 'offer-1', name: 'Observation deck with pickup', supplier: 'Local tours',
@@ -198,4 +202,89 @@ it('opens the heritage collection, filters by country and distinguishes site fac
   } finally {
     window.history.replaceState({}, '', '/');
   }
+});
+
+function snapshotMocks() {
+  const dates = ['2026-10-30', '2026-11-06', '2026-11-30', '2027-01-30'];
+  const suppliers = ['SupplierA', 'SupplierB'];
+  getPrismDestinations.mockResolvedValue({ destinations: [], sightseeing_destinations: ['Dubai', 'Paris', 'Orlando']
+    .map(name => ({ name, counts: { canonical_experiences: 1 } })) });
+  getExperienceFacets.mockResolvedValue({ languages: [], categories: [], listings: 2, attractions: 1, suppliers,
+    recordings: 6, snapshot_dates: dates, meal: 1, refundable: 1 });
+  const listings = suppliers.map((supplier, i) => ({ ...offer, supplier, id: supplier, name: 'Museum entry',
+    observed: dates[0], source_price: i ? '10.111' : '10.99', currency: i ? 'EUR' : 'USD' }));
+  getSightseeing.mockResolvedValue({ ...data, snapshots: dates.map(date => ({ date, listings: 2 })),
+    items: [{ ...group, variants: undefined, listings, offer_count: 2,
+      comparison: { date: dates[0], offers: listings, same_duration: true } }] });
+  getSightseeingListing.mockResolvedValue({ images: [], prices: [], summary: 'A local guide' });
+  return dates;
+}
+
+it('compares dated supplier listings and opens an individual row without offering live booking', async () => {
+  snapshotMocks();
+  render(<Sightseeing />);
+  fireEvent.click(await screen.findByText('6 Nov 2026'));
+  await screen.findByText('Burj Khalifa');
+  fireEvent.change(screen.getByLabelText('Supplier'), { target: { value: 'SupplierA' } });
+  fireEvent.click(await screen.findByText('Burj Khalifa'));
+  expect(getSightseeing.mock.lastCall[0]).toMatchObject({ supplier: 'SupplierA', date: '2026-11-06' });
+  expect(getSightseeingCalendar).not.toHaveBeenCalled();
+  const dialog = within(screen.getByRole('dialog'));
+  expect((await dialog.findAllByText('A local guide'))).toHaveLength(2);
+  expect(dialog.getByText(/Matching titles and durations/)).toBeTruthy();
+  expect(dialog.getAllByText('Not listed')).toHaveLength(8);
+  expect(dialog.queryByRole('link')).toBeNull();
+  fireEvent.click(dialog.getByRole('button', { name: /Close/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Supplier listings' }));
+  fireEvent.click(screen.getByText('EUR 10.111'));
+  expect(screen.getByLabelText('Tour from Supplier B').value).toBe('SupplierB');
+  expect(screen.getByText('Compare matching titles')).toBeTruthy();
+});
+
+it('runs a Clara handoff once, uses the new city facets and lets a manual city change stick', async () => {
+  window.history.replaceState({}, '', '/?view=sightseeing&ask=Louvre%20in%20Paris');
+  try {
+    const dates = snapshotMocks();
+    parseSightseeingRequest.mockResolvedValue({ status: 'UPDATED', destination: 'Paris',
+      filters: { q: 'louvre' }, applied: ['destination', 'q'], concierge_reply: 'Showing Louvre in Paris.' });
+    render(<StrictMode><Sightseeing /></StrictMode>);
+    await waitFor(() => expect(getSightseeing.mock.lastCall?.[0]).toMatchObject({ destination: 'Paris', q: 'louvre' }));
+    expect(parseSightseeingRequest).toHaveBeenCalledWith('Louvre in Paris', expect.objectContaining({ snapshot_dates: dates }));
+    expect(parseSightseeingRequest).toHaveBeenCalledTimes(2);
+    expect(getExperienceFacets.mock.calls.filter(([name]) => name === 'Paris')).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'Orlando' } });
+    await screen.findByText('Burj Khalifa');
+    expect(screen.getByLabelText('Destination').value).toBe('Orlando');
+    expect(screen.queryByText('Showing Louvre in Paris.')).toBeNull();
+    expect(parseSightseeingRequest).toHaveBeenCalledTimes(2);
+  } finally {
+    window.history.replaceState({}, '', '/');
+  }
+});
+
+it('keeps Clara available in browsers without speech recognition and focuses the typed fallback', async () => {
+  render(<Sightseeing />);
+  const mic = screen.getByRole('button', { name: 'Ask Clara by voice' });
+  expect(mic.disabled).toBe(false);
+  fireEvent.click(mic);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/voice input is unavailable|microphone access requires/i);
+  const input = screen.getByLabelText('Tell Clara what you want to see');
+  await waitFor(() => expect(document.activeElement).toBe(input));
+  fireEvent.change(input, { target: { value: 'Burj Khalifa' } });
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('allows a request while the first page loads and waits for its date context', async () => {
+  let resolve;
+  getSightseeing.mockReturnValueOnce(new Promise(done => { resolve = done; }));
+  parseSightseeingRequest.mockResolvedValue({ status: 'UPDATED', filters: { q: 'tower' }, applied: ['q'] });
+  render(<Sightseeing />);
+  const input = screen.getByLabelText('Tell Clara what you want to see');
+  fireEvent.change(input, { target: { value: 'Tower' } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(parseSightseeingRequest).not.toHaveBeenCalled();
+  resolve(data);
+  await waitFor(() => expect(parseSightseeingRequest).toHaveBeenCalledWith('Tower', expect.objectContaining({
+    destination: 'Dubai', date_range: data.date_range,
+  })));
 });

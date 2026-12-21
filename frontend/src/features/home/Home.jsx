@@ -6,8 +6,9 @@
  * rest of the view. HomeSections follows below the fold. Every choice hands off by address to the
  * product's own page.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getPrismDestinations } from '../../services/prismApi.js';
+import { createSpeechController } from '../../services/speech/speechRecognizer.js';
 import ClaraMedallion from '../quick-request/ClaraMedallion.jsx';
 import Postcard from '../sightseeing/Postcard.jsx';
 import { plural } from '../format.js';
@@ -33,18 +34,26 @@ const PRODUCTS = [
 ];
 
 const ASKS = ['Desert safari in Dubai with dinner and pickup', 'Museums in Kyoto under 2 hours', 'Family tours in Singapore with free cancellation'];
+const TOUR_ASKS = { Dubai: ASKS[0], Paris: 'Louvre in Paris', Orlando: 'Kennedy Space Center in Orlando' };
+const HINTS = {
+  Dubai: 'Burj Khalifa, desert safari…',
+  Paris: 'Eiffel Tower, Louvre…',
+  Orlando: 'Kennedy Space Center, ICON Park…',
+};
 
 let catalogue;
 /** One read of the destination list, shared by the search panel and the sections below it. */
 function useDestinations() {
-  const [data, setData] = useState({ cities: [], heritage: 0 });
+  const [data, setData] = useState({ cities: [], stays: [], heritage: 0 });
   useEffect(() => {
     let live = true;
     catalogue ??= getPrismDestinations().catch((error) => { catalogue = undefined; throw error; });
     catalogue.then((result) => {
       if (!live) return;
+      const sightseeing = result.sightseeing_destinations || result.destinations;
       setData({
-        cities: result.destinations.filter((d) => d.name !== HERITAGE && d.counts.canonical_experiences > 0),
+        cities: sightseeing.filter((d) => d.name !== HERITAGE && d.counts.canonical_experiences > 0),
+        stays: result.destinations.filter((d) => d.counts.canonical_hotels > 0),
         heritage: result.destinations.find((d) => d.name === HERITAGE)?.counts.canonical_experiences || 0,
       });
     }).catch(() => {});
@@ -58,21 +67,71 @@ function go(path, params = {}) {
   window.location.assign(query.size ? `${path}&${query}` : path);
 }
 
-export function HomeSearch() {
-  const { cities } = useDestinations();
+function HomeAsk({ city, heritage, navigate }) {
+  const [ask, setAsk] = useState('');
+  const [voice, setVoice] = useState({ status: 'idle' });
+  const field = useRef(null);
+  const listening = voice.status === 'listening' || voice.status === 'connecting';
+  const transcribing = voice.status === 'transcribing';
+  const busy = listening || transcribing;
+
+  function handoff(text, spoken = false) {
+    const request = text.trim();
+    if (!request) return;
+    navigate(heritage ? '/?view=heritage' : '/?view=sightseeing', {
+      destination: heritage ? HERITAGE : city, ask: request.slice(0, 2000), ...(spoken && { voice: '1' }),
+    });
+  }
+
+  // A change of tab or city remounts this form and cancels the old recording.
+  const [controller] = useState(() => createSpeechController({
+    context: 'sightseeing',
+    onUpdate: (snapshot) => {
+      setVoice(snapshot);
+      if (snapshot.status === 'error') field.current?.focus();
+    },
+    onFinal: (transcript) => handoff(transcript, true),
+  }));
+  useEffect(() => () => controller.cancel(), [controller]);
+  function toggleMic() {
+    if (transcribing) controller.cancel();
+    else if (listening) controller.stop();
+    else void controller.start();
+  }
+  const example = heritage ? 'Taj Mahal in India' : TOUR_ASKS[city] || `Guided tours in ${city || 'Dubai'}`;
+  const caption = voice.status === 'connecting' ? 'Starting microphone…' : transcribing ? 'Transcribing…' : [voice.finalText, voice.interimText].filter(Boolean).join(' ') || 'Listening…';
+  return (
+    <form className="home-ask" onSubmit={(event) => { event.preventDefault(); if (busy || !ask.trim()) toggleMic(); else handoff(ask); }}>
+      <ClaraMedallion compact state={listening ? 'listening' : transcribing ? 'composing' : 'idle'}
+        level={voice.audioLevel} ariaPressed={listening} onClick={toggleMic}
+        ariaLabel={listening ? 'Stop voice input' : transcribing ? 'Cancel transcription' : 'Speak to Clara'} />
+      <input ref={field} type="text" maxLength={2000} value={busy ? caption : ask} readOnly={busy}
+        onChange={(event) => { setAsk(event.target.value); if (voice.errorMessage) setVoice({ status: 'idle' }); }}
+        aria-label="Ask Clara for sightseeing" placeholder={`Ask Clara “${example}”`} />
+      <button type="submit" className="btn btn--small">
+        {listening ? 'Stop' : transcribing ? 'Cancel' : 'Ask Clara'}
+      </button>
+      {voice.errorMessage && <p role="alert">{voice.errorMessage}</p>}
+    </form>
+  );
+}
+
+export function HomeSearch({ navigate = go }) {
+  const { cities, stays } = useDestinations();
   const [tab, setTab] = useState('sightseeing');
   const [city, setCity] = useState('');
   const [what, setWhat] = useState('');
-  const [ask, setAsk] = useState('');
   const active = TABS.find((entry) => entry.id === tab);
-  const chosen = city || (cities.some((d) => d.name === 'Dubai') ? 'Dubai' : cities[0]?.name) || '';
+  const places = tab === 'stays' ? stays : cities;
+  const selected = places.find((d) => d.name === city) || places.find((d) => d.name === 'Dubai') || places[0];
+  const chosen = selected?.name || '';
 
   function submit(event) {
     event.preventDefault();
-    if (tab === 'sightseeing') go('/?view=sightseeing', { destination: chosen, q: what.trim() });
-    else if (tab === 'stays') go('/?demo=prism', { destination: chosen });
-    else if (tab === 'heritage') go('/?view=heritage', { q: what.trim() });
-    else go('/?view=trips');
+    if (tab === 'sightseeing') navigate('/?view=sightseeing', { destination: chosen, q: what.trim() });
+    else if (tab === 'stays') navigate('/?demo=prism', { destination: chosen });
+    else if (tab === 'heritage') navigate('/?view=heritage', { q: what.trim() });
+    else navigate('/?view=trips');
   }
 
   return (
@@ -89,8 +148,8 @@ export function HomeSearch() {
         {(tab === 'sightseeing' || tab === 'stays') && (
           <label className="field home-field--city">
             <span className="field__label">Destination</span>
-            <select className="field__control" value={chosen} onChange={(event) => setCity(event.target.value)} disabled={!cities.length}>
-              {cities.length ? cities.map((d) => <option key={d.name}>{d.name}</option>) : <option>Loading…</option>}
+            <select className="field__control" value={chosen} onChange={(event) => setCity(event.target.value)} disabled={!places.length}>
+              {places.length ? places.map((d) => <option key={d.name}>{d.name}</option>) : <option>Loading…</option>}
             </select>
           </label>
         )}
@@ -98,24 +157,33 @@ export function HomeSearch() {
           <label className="field home-field--what">
             <span className="field__label">{tab === 'heritage' ? 'Site or place' : 'Attraction or activity'}</span>
             <input className="field__control" type="search" maxLength={200} value={what} onChange={(event) => setWhat(event.target.value)}
-              placeholder={tab === 'heritage' ? 'Taj Mahal, Machu Picchu…' : 'Burj Khalifa, desert safari…'} />
+              placeholder={tab === 'heritage' ? 'Taj Mahal, Machu Picchu…' : HINTS[chosen] || 'Attraction or tour…'} />
           </label>
         )}
         {active.note && <p className="home-note">{active.note}</p>}
         <button type="submit" className="btn btn--primary planner__submit">{active.go} <span aria-hidden="true">→</span></button>
       </form>
-      <form className="home-ask" onSubmit={(event) => { event.preventDefault(); if (ask.trim()) go('/?view=sightseeing', { ask: ask.trim() }); }}>
-        <ClaraMedallion compact state="idle" level={0} ariaLabel="Type a request for Clara" onClick={() => document.getElementById('home-ask')?.focus()} />
-        <input id="home-ask" type="text" maxLength={2000} value={ask} onChange={(event) => setAsk(event.target.value)}
-          aria-label="Ask Clara for sightseeing" placeholder="Or ask Clara: “desert safari in Dubai with dinner on 12 April”" />
-        <button type="submit" className="btn btn--small" disabled={!ask.trim()}>Ask Clara</button>
-      </form>
+      {(tab === 'sightseeing' || tab === 'heritage') && (
+        <HomeAsk key={`${tab}-${chosen}`} city={chosen} heritage={tab === 'heritage'} navigate={navigate} />
+      )}
     </section>
   );
 }
 
+function CityArt({ city, index }) {
+  const [failed, setFailed] = useState(false);
+  return !failed && city.image?.startsWith('https://')
+    ? <img src={city.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    : <Postcard item={{ name: city.name, category: index % 2 ? 'nature' : 'city' }} />;
+}
+
 export function HomeSections() {
-  const { cities, heritage } = useDestinations();
+  const { cities, stays, heritage } = useDestinations();
+  const supplierCities = cities.filter((d) => d.snapshot_dates?.length);
+  const examples = supplierCities.length
+    ? supplierCities.map(({ name }) => ({ destination: name, ask: TOUR_ASKS[name] || `Guided tours in ${name}` }))
+    : ASKS.map((ask) => ({ ask }));
+  const stayCounts = new Map(stays.map((d) => [d.name, d.counts.canonical_hotels]));
   return (
     <div className="home">
       {cities.length > 0 && (
@@ -129,14 +197,16 @@ export function HomeSections() {
             {cities.map((d, index) => (
               <article key={d.name} className="home-city tilt" style={{ '--i': index }} {...tilt}>
                 <a className="home-city__art tilt__lift" href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`} tabIndex={-1} aria-hidden="true">
-                  <Postcard item={{ name: d.name, category: index % 2 ? 'nature' : 'city' }} />
+                  <CityArt city={d} index={index} />
                 </a>
                 <div className="home-city__copy">
-                  <p>{d.city_or_region}</p>
+                  <p>{d.snapshot_dates?.length
+                    ? `${plural(d.recordings, 'stored price')} · ${plural(d.snapshot_dates.length, 'date')}`
+                    : d.city_or_region}</p>
                   <h3>{d.name}</h3>
                   <div>
-                    <a href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_experiences, 'attraction')} <span aria-hidden="true">→</span></a>
-                    {d.counts.canonical_hotels > 0 && <a href={`/?demo=prism&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_hotels, 'stay')} <span aria-hidden="true">→</span></a>}
+                    <a href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_experiences, d.snapshot_dates ? 'tour group' : 'attraction')} <span aria-hidden="true">→</span></a>
+                    {stayCounts.has(d.name) && <a href={`/?demo=prism&destination=${encodeURIComponent(d.name)}`}>{plural(stayCounts.get(d.name), 'stay')} <span aria-hidden="true">→</span></a>}
                   </div>
                 </div>
               </article>
@@ -170,11 +240,13 @@ export function HomeSections() {
           <h2 id="home-clara">Or just say it<span>.</span></h2>
         </header>
         <div className="home-asks">
-          {ASKS.map((text) => (
-            <button key={text} type="button" onClick={() => go('/?view=sightseeing', { ask: text })}>“{text}” <span aria-hidden="true">→</span></button>
+          {examples.map((example) => (
+            <button key={example.ask} type="button" onClick={() => go('/?view=sightseeing', example)}>“{example.ask}” <span aria-hidden="true">→</span></button>
           ))}
         </div>
-        <p className="home-foot">Sample inventory: attractions, stays and prices are demo data. World Heritage site names and locations come from a public Kaggle dataset.</p>
+        <p className="home-foot">{supplierCities.length > 0
+          ? 'Supplier tours show stored prices for the recorded dates only. Live booking is unavailable. Other tours and stays use demo data.'
+          : 'Attractions, stays and prices use demo data.'} World Heritage site names and locations come from a public Kaggle dataset.</p>
       </section>
     </div>
   );
