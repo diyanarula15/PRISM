@@ -11,7 +11,7 @@ vi.mock('./hud/Hud.jsx', () => ({
     <div data-testid="hud" data-mode={mode}>{navActions}{children}{preferences}{packageModifier}</div>
   ),
 }));
-vi.mock('./features/home/Home.jsx', () => ({ default: () => <div>Home search</div> }));
+vi.mock('./features/home/Home.jsx', () => ({ HomeSearch: () => <div>Home search</div>, HomeSections: () => <div>Home sections</div> }));
 vi.mock('./features/sightseeing/Sightseeing.jsx', () => ({ default: () => <div>Attraction grid</div> }));
 vi.mock('./features/RequestForm.jsx', () => ({ default: () => <div>Original request</div> }));
 vi.mock('./features/PackagePanel.jsx', () => ({ default: () => <div>Original package</div> }));
@@ -88,14 +88,14 @@ it('skips the decorative 3D scene on PRISM for reduced-motion visitors and uses 
   }
 });
 
-it('opens on the home page without loading a product or the holiday scene', async () => {
+it('opens on the home page through the flight-window entry, with the search panel and no product loaded', async () => {
   render(<App />);
   expect(await screen.findByText('Home search')).toBeTruthy();
+  expect(await screen.findByText('Home sections')).toBeTruthy();
   expect(screen.getByTestId('hud').dataset.mode).toBe('home');
   expect(screen.queryByText('Attraction grid')).toBeNull();
-  expect(screen.queryByTestId('scene-canvas')).toBeNull();
-  expect(document.documentElement.dataset.stage).toBe('static');
-  expect(document.title).toContain('BuildMyHoliday');
+  expect((await screen.findByTestId('scene-canvas')).dataset.startAtHero).toBe('false');
+  expect(document.title).toBe('PRISM · Sightseeing, stays and holidays');
 });
 
 it.each([['sightseeing', 'sightseeing'], ['heritage', 'heritage']])('opens %s on its own link', async (view, mode) => {
@@ -106,9 +106,9 @@ it.each([['sightseeing', 'sightseeing'], ['heritage', 'heritage']])('opens %s on
   expect(screen.queryByTestId('scene-canvas')).toBeNull();
 });
 
-it('opens the holiday builder on its own link, settled on the search panel like every other product', async () => {
+it('keeps the original animated holiday builder on its own link', async () => {
   window.history.replaceState(null, '', '/?view=trips');
   render(<App />);
   expect(await screen.findByText('Original request')).toBeTruthy();
-  expect((await screen.findByTestId('scene-canvas')).dataset.startAtHero).toBe('true');
+  expect((await screen.findByTestId('scene-canvas')).dataset.startAtHero).toBe('false');
 });

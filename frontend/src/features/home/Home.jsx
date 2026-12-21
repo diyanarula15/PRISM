@@ -1,127 +1,143 @@
 /**
- * features/home/Home.jsx - the front door.
+ * features/home/Home.jsx - the PRISM front door.
  *
- * One search panel with a tab per product, so a visitor picks what they came for and searches from
- * the first screen. Every tab hands off to the product's own page with the choice already applied.
+ * HomeSearch sits in the lower-left of the hero, where the flight-window entry settles: one panel
+ * with a tab per product, so a visitor searches from the first screen and the 3D scene keeps the
+ * rest of the view. HomeSections follows below the fold. Every choice hands off by address to the
+ * product's own page.
  */
 import { useEffect, useState } from 'react';
 import { getPrismDestinations } from '../../services/prismApi.js';
-import { PRODUCTS } from '../../hud/products.jsx';
 import ClaraMedallion from '../quick-request/ClaraMedallion.jsx';
+import Postcard from '../sightseeing/Postcard.jsx';
 import { plural } from '../format.js';
+import { tilt } from '../tilt.js';
 import '../quick-request/QuickRequest.css';
+import '../sightseeing/sightseeing.css';
 import './home.css';
 
 const HERITAGE = 'World Heritage';
-const ASK_SAMPLES = ['Desert safari in Dubai with dinner and pickup', 'Museums in Kyoto under 2 hours', 'Free cancellation family tours in Singapore'];
 
-function go(path, params) {
+const TABS = [
+  { id: 'sightseeing', label: 'Sightseeing', go: 'Search' },
+  { id: 'stays', label: 'Hotels & stays', go: 'Find stays', note: 'Pick a stay and see how it fits your budget, days and outings.' },
+  { id: 'holiday', label: 'Build my holiday', go: 'Start planning', note: 'Flights, stays, transfers and sightseeing choreographed into one plan.' },
+  { id: 'heritage', label: 'World Heritage', go: 'Search' },
+];
+
+const PRODUCTS = [
+  { href: '/?view=sightseeing', name: 'Sightseeing', line: 'One attraction, every supplier. See what each ticket includes before you compare prices.' },
+  { href: '/?demo=prism', name: 'Hotels & stays', line: 'Choose a stay and watch it reshape your budget, your days and the distance to each outing.' },
+  { href: '/?view=trips', name: 'Build my holiday', line: 'Flights, hotels, transfers and landmarks, tailored to your budget and pace in one plan.' },
+  { href: '/?view=heritage', name: 'World Heritage', line: 'Over a thousand UNESCO sites, by country and category, each with guided and self-guided tours.' },
+];
+
+const ASKS = ['Desert safari in Dubai with dinner and pickup', 'Museums in Kyoto under 2 hours', 'Family tours in Singapore with free cancellation'];
+
+let catalogue;
+/** One read of the destination list, shared by the search panel and the sections below it. */
+function useDestinations() {
+  const [data, setData] = useState({ cities: [], heritage: 0 });
+  useEffect(() => {
+    let live = true;
+    catalogue ??= getPrismDestinations().catch((error) => { catalogue = undefined; throw error; });
+    catalogue.then((result) => {
+      if (!live) return;
+      setData({
+        cities: result.destinations.filter((d) => d.name !== HERITAGE && d.counts.canonical_experiences > 0),
+        heritage: result.destinations.find((d) => d.name === HERITAGE)?.counts.canonical_experiences || 0,
+      });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, []);
+  return data;
+}
+
+function go(path, params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
-  window.location.assign(`${path}${query.size ? (path.includes('?') ? '&' : '?') + query : ''}`);
+  window.location.assign(query.size ? `${path}&${query}` : path);
 }
 
-function Destination({ cities, value, onChange }) {
-  return (
-    <label className="home-field">
-      <span>Destination</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} disabled={!cities.length}>
-        {cities.length ? cities.map((city) => <option key={city.name}>{city.name}</option>) : <option>Loading…</option>}
-      </select>
-    </label>
-  );
-}
-
-export default function Home() {
+export function HomeSearch() {
+  const { cities } = useDestinations();
   const [tab, setTab] = useState('sightseeing');
-  const [cities, setCities] = useState([]);
-  const [heritage, setHeritage] = useState(0);
   const [city, setCity] = useState('');
   const [what, setWhat] = useState('');
   const [ask, setAsk] = useState('');
-
-  useEffect(() => {
-    const abort = new AbortController();
-    getPrismDestinations({ signal: abort.signal }).then((data) => {
-      const found = data.destinations.filter((d) => d.name !== HERITAGE && d.counts.canonical_experiences > 0);
-      setCities(found);
-      setCity(found.some((d) => d.name === 'Dubai') ? 'Dubai' : found[0]?.name || '');
-      setHeritage(data.destinations.find((d) => d.name === HERITAGE)?.counts.canonical_experiences || 0);
-    }).catch(() => {});
-    return () => abort.abort();
-  }, []);
-
-  const active = PRODUCTS.find((product) => product.mode === tab);
+  const active = TABS.find((entry) => entry.id === tab);
+  const chosen = city || (cities.some((d) => d.name === 'Dubai') ? 'Dubai' : cities[0]?.name) || '';
 
   function submit(event) {
     event.preventDefault();
-    if (tab === 'sightseeing') go('/?view=sightseeing', { destination: city, q: what.trim() });
-    else if (tab === 'prism') go('/?demo=prism', { destination: city });
+    if (tab === 'sightseeing') go('/?view=sightseeing', { destination: chosen, q: what.trim() });
+    else if (tab === 'stays') go('/?demo=prism', { destination: chosen });
     else if (tab === 'heritage') go('/?view=heritage', { q: what.trim() });
-    else go('/?view=trips', {});
+    else go('/?view=trips');
   }
 
   return (
-    <div className="home">
-      <section className="home-hero">
-        <div className="home-wrap">
-          <p className="home-kicker">Sightseeing · Stays · Holiday packages</p>
-          <h1>Where to next<span>?</span></h1>
-          <p className="home-lede">Compare every supplier for the same attraction, choose a stay, or have the whole holiday built for you.</p>
-        </div>
-      </section>
-
-      <section className="home-wrap home-panel" aria-label="Search">
-        <div className="home-tabs" role="tablist" aria-label="What are you looking for?">
-          {PRODUCTS.map((product) => (
-            <button key={product.mode} type="button" role="tab" id={`home-tab-${product.mode}`} aria-selected={tab === product.mode}
-              aria-controls="home-search" onClick={() => { setTab(product.mode); setWhat(''); }}>
-              {product.icon}
-              <span>{product.label}</span>
-            </button>
-          ))}
-        </div>
-        <form className="home-search" id="home-search" role="tabpanel" aria-labelledby={`home-tab-${tab}`} onSubmit={submit}>
-          {(tab === 'sightseeing' || tab === 'prism') && <Destination cities={cities} value={city} onChange={setCity} />}
-          {(tab === 'sightseeing' || tab === 'heritage') && (
-            <label className="home-field home-field--wide">
-              <span>{tab === 'heritage' ? 'Site or place' : 'Attraction or activity'}</span>
-              <input type="search" maxLength={200} value={what} onChange={(event) => setWhat(event.target.value)}
-                placeholder={tab === 'heritage' ? 'Taj Mahal, Machu Picchu, Galápagos…' : 'Burj Khalifa, desert safari, museums…'} />
-            </label>
-          )}
-          {(tab === 'prism' || tab === 'legacy') && <p className="home-note">{active.blurb}</p>}
-          <button type="submit" className="home-go">
-            {tab === 'legacy' ? 'Start planning' : tab === 'prism' ? 'Find stays' : 'Search'}
+    <section className="planner home-panel" aria-label="Search PRISM">
+      <div className="home-tabs" role="tablist" aria-label="What are you looking for?">
+        {TABS.map((entry) => (
+          <button key={entry.id} type="button" role="tab" id={`home-tab-${entry.id}`} aria-selected={tab === entry.id}
+            aria-controls="home-search" onClick={() => { setTab(entry.id); setWhat(''); }}>
+            {entry.label}
           </button>
-        </form>
-        <form className="home-ask" onSubmit={(event) => { event.preventDefault(); if (ask.trim()) go('/?view=sightseeing', { ask: ask.trim() }); }}>
-          <ClaraMedallion compact state="idle" level={0} ariaLabel="Type a request for Clara" onClick={() => document.getElementById('home-ask')?.focus()} />
-          <input id="home-ask" type="text" maxLength={2000} value={ask} onChange={(event) => setAsk(event.target.value)}
-            aria-label="Ask Clara for sightseeing" placeholder="Or just ask Clara: “desert safari in Dubai with dinner on 12 April”" />
-          <button type="submit" className="btn btn--small" disabled={!ask.trim()}>Ask Clara</button>
-        </form>
-        <p className="home-samples">
-          <span>Try</span>
-          {ASK_SAMPLES.map((sample) => (
-            <button key={sample} type="button" onClick={() => go('/?view=sightseeing', { ask: sample })}>{sample}</button>
-          ))}
-        </p>
-      </section>
+        ))}
+      </div>
+      <form className="planner__fields home-fields" id="home-search" role="tabpanel" aria-labelledby={`home-tab-${tab}`} onSubmit={submit}>
+        {(tab === 'sightseeing' || tab === 'stays') && (
+          <label className="field home-field--city">
+            <span className="field__label">Destination</span>
+            <select className="field__control" value={chosen} onChange={(event) => setCity(event.target.value)} disabled={!cities.length}>
+              {cities.length ? cities.map((d) => <option key={d.name}>{d.name}</option>) : <option>Loading…</option>}
+            </select>
+          </label>
+        )}
+        {(tab === 'sightseeing' || tab === 'heritage') && (
+          <label className="field home-field--what">
+            <span className="field__label">{tab === 'heritage' ? 'Site or place' : 'Attraction or activity'}</span>
+            <input className="field__control" type="search" maxLength={200} value={what} onChange={(event) => setWhat(event.target.value)}
+              placeholder={tab === 'heritage' ? 'Taj Mahal, Machu Picchu…' : 'Burj Khalifa, desert safari…'} />
+          </label>
+        )}
+        {active.note && <p className="home-note">{active.note}</p>}
+        <button type="submit" className="btn btn--primary planner__submit">{active.go} <span aria-hidden="true">→</span></button>
+      </form>
+      <form className="home-ask" onSubmit={(event) => { event.preventDefault(); if (ask.trim()) go('/?view=sightseeing', { ask: ask.trim() }); }}>
+        <ClaraMedallion compact state="idle" level={0} ariaLabel="Type a request for Clara" onClick={() => document.getElementById('home-ask')?.focus()} />
+        <input id="home-ask" type="text" maxLength={2000} value={ask} onChange={(event) => setAsk(event.target.value)}
+          aria-label="Ask Clara for sightseeing" placeholder="Or ask Clara: “desert safari in Dubai with dinner on 12 April”" />
+        <button type="submit" className="btn btn--small" disabled={!ask.trim()}>Ask Clara</button>
+      </form>
+    </section>
+  );
+}
 
+export function HomeSections() {
+  const { cities, heritage } = useDestinations();
+  return (
+    <div className="home">
       {cities.length > 0 && (
-        <section className="home-wrap home-section" aria-labelledby="home-cities">
-          <div className="home-section__head">
-            <h2 id="home-cities">Popular destinations</h2>
-            {heritage > 0 && <a href="/?view=heritage">Browse {heritage.toLocaleString('en-US')} World Heritage sites →</a>}
-          </div>
+        <section aria-labelledby="home-cities">
+          <header className="home-head">
+            <p className="home-eyebrow">Destinations</p>
+            <h2 id="home-cities">Where PRISM flies<span>.</span></h2>
+            {heritage > 0 && <a className="home-more" href="/?view=heritage">Browse {heritage.toLocaleString('en-US')} World Heritage sites <span aria-hidden="true">→</span></a>}
+          </header>
           <div className="home-cities">
             {cities.map((d, index) => (
-              <article key={d.name} className={`home-city home-city--${index % 3}`}>
-                <p>{d.city_or_region}</p>
-                <h3>{d.name}</h3>
-                <div>
-                  <a href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_experiences, 'attraction')} →</a>
-                  {d.counts.canonical_hotels > 0 && <a href={`/?demo=prism&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_hotels, 'stay')} →</a>}
+              <article key={d.name} className="home-city tilt" style={{ '--i': index }} {...tilt}>
+                <a className="home-city__art tilt__lift" href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`} tabIndex={-1} aria-hidden="true">
+                  <Postcard item={{ name: d.name, category: index % 2 ? 'nature' : 'city' }} />
+                </a>
+                <div className="home-city__copy">
+                  <p>{d.city_or_region}</p>
+                  <h3>{d.name}</h3>
+                  <div>
+                    <a href={`/?view=sightseeing&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_experiences, 'attraction')} <span aria-hidden="true">→</span></a>
+                    {d.counts.canonical_hotels > 0 && <a href={`/?demo=prism&destination=${encodeURIComponent(d.name)}`}>{plural(d.counts.canonical_hotels, 'stay')} <span aria-hidden="true">→</span></a>}
+                  </div>
                 </div>
               </article>
             ))}
@@ -129,18 +145,36 @@ export default function Home() {
         </section>
       )}
 
-      <section className="home-wrap home-section" aria-labelledby="home-how">
-        <div className="home-section__head"><h2 id="home-how">One place for the whole trip</h2></div>
-        <div className="home-products">
-          {PRODUCTS.map((product) => (
-            <a key={product.mode} href={product.href}>
-              {product.icon}
-              <strong>{product.label}</strong>
-              <span>{product.blurb}</span>
-            </a>
+      <section aria-labelledby="home-products">
+        <header className="home-head">
+          <p className="home-eyebrow">One place for the whole trip</p>
+          <h2 id="home-products">Four ways in<span>.</span></h2>
+        </header>
+        <ol className="home-products">
+          {PRODUCTS.map((product, index) => (
+            <li key={product.name}>
+              <a href={product.href}>
+                <span className="home-products__no">{String(index + 1).padStart(2, '0')}</span>
+                <strong>{product.name}</strong>
+                <span className="home-products__line">{product.line}</span>
+                <span className="home-products__go" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="home-clara" aria-labelledby="home-clara">
+        <header className="home-head">
+          <p className="home-eyebrow">Clara</p>
+          <h2 id="home-clara">Or just say it<span>.</span></h2>
+        </header>
+        <div className="home-asks">
+          {ASKS.map((text) => (
+            <button key={text} type="button" onClick={() => go('/?view=sightseeing', { ask: text })}>“{text}” <span aria-hidden="true">→</span></button>
           ))}
         </div>
-        <p className="home-foot">Demo inventory: attractions, stays and prices are sample data. World Heritage site names and locations come from a public Kaggle dataset.</p>
+        <p className="home-foot">Sample inventory: attractions, stays and prices are demo data. World Heritage site names and locations come from a public Kaggle dataset.</p>
       </section>
     </div>
   );

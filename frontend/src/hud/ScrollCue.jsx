@@ -11,13 +11,13 @@
 import { scrollToPlanner } from '../features/format.js';
 
 /** @returns {JSX.Element} */
-export default function ScrollCue() {
+export default function ScrollCue({ skipLabel = 'Skip to planner' }) {
   return (
     <div className="cue">
       <span className="cue__line" aria-hidden="true" />
       <span aria-hidden="true">Scroll to take off</span>
       <button type="button" className="cue__skip" onClick={scrollToPlanner}>
-        Skip to planner →
+        {skipLabel} →
       </button>
     </div>
   );

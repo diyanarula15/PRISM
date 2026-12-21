@@ -2152,3 +2152,36 @@
     opacity: 0.6;
   }
 }
+
+/* ── Shared motion: cards that lean toward the cursor, and lists that rise into place ───────────
+   Used by the home page and the sightseeing grid. `features/tilt.js` feeds the --tilt-* values. */
+.tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 500ms var(--ease-out), box-shadow 300ms var(--ease-out), border-color 300ms var(--ease-out);
+  will-change: transform;
+}
+.tilt:hover {
+  transition-duration: 120ms, 300ms, 300ms;
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--color-ink) 8%, transparent), 0 18px 36px color-mix(in srgb, var(--color-ink) 13%, transparent);
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--box-border));
+}
+.tilt__lift { transform: translateZ(26px); }
+@keyframes rise-in {
+  from { opacity: 0; translate: 0 18px; }
+}
+.home-city, .sg-grid > .sg-card, .home-products li {
+  animation: rise-in 700ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@supports (animation-timeline: view()) {
+  .home-city, .home-products li, .home-asks button {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt, .tilt__lift { transform: none; }
+  .home-city, .sg-grid > .sg-card, .home-products li, .home-asks button { animation: none; }
+}

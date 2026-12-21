@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from '../../state/store.js';
 import { parseSightseeingRequest } from '../../services/quickRequestApi.js';
 import PrismVoiceFill from '../prism/PrismVoiceFill.jsx';
+import { tilt } from '../tilt.js';
 import DateField from '../DateField.jsx';
 import { formatDate, formatDuration, formatINR, humanize, plural } from '../format.js';
 import { createSightseeingStore, HERITAGE, PAGE_SIZE } from './sightseeingState.js';
@@ -153,11 +154,11 @@ function price(amount, basis) {
   return [formatINR(amount), humanize(basis).toLowerCase()].filter(Boolean).join(' ');
 }
 
-function Card({ item, onClick }) {
+function Card({ item, index, onClick }) {
   const durations = item.variants.map(v => v.duration_minutes).filter(Number.isFinite);
   const times = durations.length ? [...new Set([Math.min(...durations), Math.max(...durations)])].map(formatDuration).join(' – ') : '';
   return (
-    <button className="sg-card" onClick={onClick}>
+    <button className="sg-card tilt" style={{ '--i': index }} onClick={onClick} {...tilt}>
       {item.site ? <Suspense fallback={<div className="sg-art sg-map" />}>
         <HeritageMap site={item.site} />
       </Suspense> : <Postcard item={item} />}
@@ -178,7 +179,7 @@ function Card({ item, onClick }) {
           <span className="sg-from">
             {Number.isFinite(item.min_price_inr) ? <><small>From</small> <b>{formatINR(item.min_price_inr)}</b> <small>{humanize(item.fee_basis).toLowerCase()}</small></> : <small>Price unlisted</small>}
           </span>
-          <b className="sg-btn">{item.offer_count > 1 ? 'Compare' : 'Details'} →</b>
+          <b className="sg-btn">{item.offer_count > 1 ? 'Compare' : 'Details'} <span aria-hidden="true">→</span></b>
         </span>
       </span>
     </button>
@@ -383,7 +384,7 @@ export default function Sightseeing() {
               </div>
             ) : raw ? <SupplierList items={result.items} open={setDetail} /> : (
               <div className="sg-grid">
-                {result.items.map(item => <Card key={item.id} item={item} onClick={() => setDetail(item)} />)}
+                {result.items.map((item, index) => <Card key={item.id} item={item} index={index} onClick={() => setDetail(item)} />)}
               </div>
             )}
             {result.total > PAGE_SIZE && <div className="sg-pagination">
