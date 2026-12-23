@@ -679,6 +679,9 @@ def parse_prism_request(
             summary_bits.append(q_label)
         if patch.get('wheelchair_accessible_only'):
             summary_bits.append('wheelchair-accessible stays')
+        features = [a for a in patch.get('amenities', []) if a != 'wheelchair access']  # named just above
+        if features:
+            summary_bits.append(f"hotels with {' and '.join(features)}")
         if 'pace' in patch:
             summary_bits.append(f"{_indefinite_article(patch['pace'])} {patch['pace']} pace")
         if 'budget' in patch:

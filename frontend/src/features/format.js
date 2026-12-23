@@ -58,10 +58,14 @@ const LEGACY_TO_PRISM_DESTINATION = {
   jaipur: 'Jaipur',
 };
 
+export function prismDestination(location) {
+  return LEGACY_TO_PRISM_DESTINATION[String(location || '').trim().toLowerCase()];
+}
+
 export function buildPrismHandoffUrl(fields = {}) {
   const params = new URLSearchParams({ demo: 'prism' });
   const rawDest = String(fields.destination || fields.country || '').trim();
-  const mapped = LEGACY_TO_PRISM_DESTINATION[rawDest.toLowerCase()];
+  const mapped = prismDestination(rawDest);
   if (mapped) params.set('destination', mapped);
   else if (rawDest) params.set('destination', rawDest);
   if (fields.start_date && /^\d{4}-\d{2}-\d{2}$/.test(String(fields.start_date))) {

@@ -331,6 +331,9 @@
   font-size: var(--step--1);
   color: var(--ink-muted);
 }
+.talk-fill__elsewhere { margin: 8px 0 0; font-size: 0.85rem; color: var(--ink-muted); }
+.talk-fill__elsewhere a { color: color-mix(in srgb, var(--color-accent) 72%, var(--color-ink)); font-weight: 600; white-space: nowrap; text-underline-offset: 3px; }
+
 .talk-fill__error {
   margin: var(--space-1) 0 0;
   font-size: var(--step--1);
@@ -1367,11 +1370,12 @@
 }
 
 /* ── Clara's corner chat while a trip is on screen ──────────────────────
-   Above the page (calendar 30). */
+   Above the page (calendar 30). Clara speaks in the editorial serif, as she does on every other page. */
 .clara-dock {
+  --clara-coral: color-mix(in srgb, var(--color-accent) 72%, var(--color-ink)); /* coral dark enough for small text */
   position: fixed;
-  right: max(var(--space-2), env(safe-area-inset-right));
-  bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  right: max(var(--space-3), env(safe-area-inset-right));
+  bottom: max(var(--space-3), env(safe-area-inset-bottom));
   z-index: 50;
   transition: opacity 180ms var(--ease-out), visibility 180ms;
 }
@@ -1384,25 +1388,42 @@ body:has([role="dialog"]) .clara-dock,
   pointer-events: none;
 }
 
+.clara-mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+}
+.clara-mark path { fill: var(--color-accent); stroke: none; }
+
 .clara-dock__launcher {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 1px solid var(--box-border);
+  min-height: 52px;
+  padding: 0 22px 0 14px;
+  border: 0;
   border-radius: 999px;
   background: var(--color-ink);
   color: var(--color-canvas);
-  font: inherit;
-  font-weight: var(--weight-medium);
+  font: var(--weight-medium) var(--step-0) var(--font-body);
   cursor: pointer;
-  box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--color-ink) 55%, transparent);
+  box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--color-ink) 65%, transparent);
   transition: transform 180ms var(--ease-spring);
 }
+.clara-dock__launcher:hover { transform: translateY(-2px); }
 
-.clara-dock__launcher:hover {
-  transform: translateY(-2px);
+.clara-dock__dot {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-canvas);
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 
 .clara-dock__sr {
@@ -1417,160 +1438,289 @@ body:has([role="dialog"]) .clara-dock,
 .clara-chat {
   display: flex;
   flex-direction: column;
-  width: min(360px, calc(100vw - 2 * var(--space-2)));
-  height: min(500px, calc(100dvh - var(--nav-height) - 2 * var(--space-2)));
-  border: 1px solid var(--box-border);
+  width: min(400px, calc(100vw - 2 * var(--space-2)));
+  height: min(620px, calc(100dvh - var(--nav-height) - 2 * var(--space-3)));
   border-radius: var(--radius-card);
-  background: var(--color-canvas);
-  box-shadow: 0 24px 64px -24px color-mix(in srgb, var(--color-ink) 50%, transparent);
+  /* See-through glass: the blur keeps the words readable over any part of the page. */
+  background: color-mix(in srgb, var(--color-canvas) 66%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 0 0 1px var(--box-border), 0 32px 80px -28px color-mix(in srgb, var(--color-ink) 60%, transparent);
   overflow: hidden;
-  animation: clara-fade-up 220ms var(--ease-spring) both;
+  transform-origin: 100% 100%;
+  animation: clara-chat-open 260ms var(--ease-spring) both;
+}
+
+@keyframes clara-chat-open {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
 }
 
 .clara-chat__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 6px 6px var(--space-2);
-  border-bottom: 1px solid var(--ink-hair);
+  gap: 12px;
+  padding: 12px 10px 12px 18px;
+  background: color-mix(in srgb, var(--color-ink) 80%, transparent);
+  color: var(--color-canvas);
 }
+.clara-chat__head .clara-mark { width: 32px; height: 32px; }
 
 .clara-chat__who {
+  display: grid;
   flex: 1;
   min-width: 0;
   margin: 0;
+}
+.clara-chat__who strong { font: 400 1.5rem/1.1 var(--font-editorial); }
+.clara-chat__who span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--step--1);
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--color-canvas) 72%, var(--color-ink));
 }
 
-.clara-chat__who span {
-  margin-left: 4px;
-  color: var(--ink-muted);
-}
-
-.clara-chat .concierge__tool {
-  min-height: 40px;
-  padding: 0 var(--space-1);
-  font-size: var(--step--1);
-}
-
-.clara-chat__close {
+.clara-chat__icon {
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: var(--radius-box);
+  border-radius: 50%;
   background: transparent;
-  color: var(--color-ink);
-  font: inherit;
-  font-size: var(--step-2);
-  line-height: 1;
+  color: color-mix(in srgb, var(--color-canvas) 78%, var(--color-ink));
   cursor: pointer;
+  transition: background-color 160ms, color 160ms;
 }
-
-.clara-chat__close:hover {
-  color: var(--color-accent);
+.clara-chat__icon:hover {
+  background: color-mix(in srgb, var(--color-canvas) 14%, transparent);
+  color: var(--color-canvas);
 }
 
 .clara-chat__thread {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-2);
   min-height: 0;
-  padding: var(--space-2);
+  padding: 20px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
+
+.clara-chat__welcome p {
+  margin: 4px 0 8px;
+  font: 400 2rem/1.08 var(--font-editorial);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.clara-chat__welcome span { font-size: 0.875rem; line-height: 1.5; color: var(--ink-muted); }
 
 .clara-chat__messages {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 18px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.clara-chat__messages:empty { display: none; }
 
-.clara-chat__message {
-  align-self: flex-start;
-  max-width: 88%;
-  padding: 10px 12px;
-  border-radius: var(--radius-card) var(--radius-card) var(--radius-card) 2px;
-  background: color-mix(in srgb, var(--color-ink) 6%, var(--color-canvas));
-  font-size: 0.875rem;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
+.clara-chat__message { overflow-wrap: anywhere; animation: clara-fade-up 240ms var(--ease-spring) both; }
+.clara-chat__message p { margin: 0; }
+.clara-chat__message.is-clara p { font: 400 1.1875rem/1.32 var(--font-editorial); }
 .clara-chat__message.is-you {
   align-self: flex-end;
-  border-radius: var(--radius-card) var(--radius-card) 2px;
-  background: var(--color-ink);
-  color: var(--color-canvas);
+  max-width: 84%;
+  padding: 9px 14px;
+  border-radius: 18px 18px 4px;
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.clara-chat__play {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -4px 0 -4px 4px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-muted);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.clara-chat__play svg { width: 14px; height: 14px; }
+.clara-chat__play:hover, .clara-chat__play.is-blocked { background: color-mix(in srgb, var(--color-accent) 13%, var(--color-canvas)); color: var(--clara-coral); }
+
+/* The facts behind a reply, set like a page of the itinerary. */
+.clara-chat__facts {
+  margin: 12px 0 0;
+  border-top: 1px solid var(--ink-hair);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.clara-chat__facts > div {
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) 1fr;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ink-hair);
+}
+.clara-chat__facts dt { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.clara-chat__facts dd { margin: 0; font-weight: var(--weight-medium); text-align: right; font-variant-numeric: tabular-nums; }
+
+.clara-chat__link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--clara-coral);
+  text-underline-offset: 4px;
 }
 
 .clara-chat__working {
   margin: 0;
   color: var(--ink-muted);
-  font-size: var(--step--1);
+  font-size: 0.8125rem;
 }
 
-.clara-chat .concierge__proposal {
-  margin: 0;
+.clara-chat__proposal {
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+  box-shadow: inset 0 0 0 1px var(--box-border), var(--box-shadow);
+  animation: clara-fade-up 260ms var(--ease-spring) both;
 }
-
-.clara-chat .concierge__pick {
+.clara-chat__proposal h3 { margin: 0 0 12px; font: 600 0.8125rem/1.3 var(--font-body); color: var(--clara-coral); }
+.clara-chat__change { margin: 0; font-size: 0.875rem; line-height: 1.4; }
+.clara-chat__change > div { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 4px 0; }
+.clara-chat__change dt { color: var(--ink-muted); }
+.clara-chat__change dd { margin: 0; color: var(--ink-muted); }
+.clara-chat__change .is-new dd { color: var(--color-ink); font-weight: 600; }
+.clara-chat__cost {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--ink-hair);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.clara-chat__cost strong { font-size: 1.0625rem; color: var(--color-ink); }
+.clara-chat__warn, .clara-chat__note { margin: 10px 0 0; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-muted); }
+.clara-chat__warn { font-weight: 600; color: var(--clara-coral); }
+.clara-chat__note a { color: var(--clara-coral); font-weight: 600; }
+.clara-chat__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.clara-chat__actions .btn { justify-content: center; min-height: 40px; }
+.clara-chat__actions .btn--primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-ink); }
+.clara-chat__text {
+  grid-column: 1 / -1;
   min-height: 32px;
-  font-size: var(--step--1);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: var(--weight-medium) 0.8125rem var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
+.clara-chat__text:hover { color: var(--color-ink); }
 
-.clara-chat__error {
-  margin: 0 var(--space-2) var(--space-1);
+.clara-chat__picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.clara-chat__picks button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--box-border);
+  border-radius: 18px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font: var(--weight-medium) 0.8125rem/1.3 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms, background-color 160ms;
 }
+.clara-chat__picks button:hover {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 8%, var(--color-canvas));
+}
+/* Before the first message the suggestions read as a short menu. */
+.clara-chat__picks.is-first { display: grid; gap: 0; margin-top: auto; border-top: 1px solid var(--ink-hair); }
+.clara-chat__picks.is-first button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 1px solid var(--ink-hair);
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+}
+.clara-chat__picks.is-first button::after { content: '→'; color: var(--clara-coral); transition: transform 180ms var(--ease-spring); }
+.clara-chat__picks.is-first button:hover::after { transform: translateX(3px); }
+
+.clara-chat__error { margin: 0 18px var(--space-1); }
 
 .clara-chat__composer {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-top: 1px solid var(--ink-hair);
+  gap: 6px;
+  margin: 0 14px 14px;
+  padding: 5px;
+  border: 1px solid var(--box-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-canvas) 72%, transparent);
+  box-shadow: var(--box-shadow);
+  transition: border-color 160ms;
 }
+.clara-chat__composer:focus-within { border-color: var(--color-accent); }
 
 .clara-chat__input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--box-border);
-  border-radius: var(--radius-box);
-  background: var(--color-canvas);
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
   color: var(--color-ink);
   font: inherit; /* 16px, so a phone does not zoom in on focus */
 }
+.clara-chat__input::placeholder { color: var(--ink-muted); }
 
 .clara-chat__send {
-  width: 44px;
-  height: 44px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: var(--color-accent);
   color: var(--color-ink);
-  font: inherit;
-  font-size: var(--step-1);
   cursor: pointer;
+  transition: background-color 160ms, transform 160ms var(--ease-spring);
 }
+.clara-chat__send:hover:not(:disabled) { transform: scale(1.05); }
+.clara-chat__send:disabled { background: var(--ink-hair); color: var(--ink-muted); cursor: default; }
 
-.clara-chat__send:disabled {
-  background: var(--ink-hair);
-  color: var(--ink-muted);
-  cursor: default;
-}
-
-.clara-dock :is(button, input):focus-visible {
+.clara-dock :is(button, a):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+.clara-dock .clara-chat__input:focus-visible { outline: none; } /* the whole field shows the focus */
+
+.clara-chat { --ink-muted: color-mix(in srgb, var(--color-ink) 78%, var(--color-canvas)); }
+@media (prefers-reduced-transparency: reduce) {
+  .clara-chat { background: var(--color-canvas); }
+  .clara-chat__head { background: var(--color-ink); }
 }
 
 /* Room at the end of the page, so the closed button never covers the last line. */
@@ -1578,9 +1728,16 @@ body:has(.clara-dock) {
   padding-bottom: var(--space-10);
 }
 
+/* On a phone the chat is a sheet along the bottom edge. */
 @media (max-width: 640px) {
+  .clara-dock { right: var(--space-2); bottom: max(var(--space-2), env(safe-area-inset-bottom)); }
   .clara-chat {
-    height: min(60dvh, 460px);
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    height: min(76dvh, 600px);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
@@ -1612,6 +1769,49 @@ body:has(.clara-dock) {
   padding-left: 14px;
   background: color-mix(in srgb, var(--color-accent) 4%, transparent);
   transition: background-color 280ms var(--ease-spring);
+}
+
+/* A visit just added, or the one a "View" link points at: unmissable for five seconds, then gone. */
+.event--clara-arrived,
+.day--clara-arrived {
+  position: relative;
+}
+
+.event--clara-arrived::before,
+.day--clara-arrived::before {
+  content: '';
+  position: absolute;
+  inset: -7px -14px;
+  z-index: -1;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-canvas));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent),
+    0 18px 44px -18px color-mix(in srgb, var(--color-accent) 60%, transparent);
+  pointer-events: none;
+  animation: clara-arrived 8000ms var(--ease-out) both;
+}
+
+.day--clara-arrived {
+  scroll-margin-top: calc(var(--nav-height) + var(--space-2));
+}
+
+.event--clara-arrived .event__clara-pill {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-ink);
+}
+
+.event--clara-arrived .event__clara-dot {
+  background: currentColor;
+}
+
+@keyframes clara-arrived {
+  0% { opacity: 0; transform: scale(1.03); }
+  5%, 88% { opacity: 1; transform: none; }
+  35%, 47% { opacity: 0.45; }
+  41%, 53% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .event__clara-pill {
@@ -1652,8 +1852,12 @@ body:has(.clara-dock) {
 
 @media (prefers-reduced-motion: reduce) {
   .event--clara-updated,
+  .event--clara-arrived::before,
+  .day--clara-arrived::before,
   .event__clara-dot,
-  .clara-chat {
+  .clara-chat,
+  .clara-chat__message,
+  .clara-chat__proposal {
     animation: none !important;
   }
 }

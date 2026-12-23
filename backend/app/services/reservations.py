@@ -6,7 +6,7 @@ from dataclasses import asdict
 from app.catalog.load import load_catalog
 from app.db import connect
 from app.export.to_trip import to_trip_json
-from app.lib.catalog_identity import catalog_fingerprint
+from app.lib.catalog_identity import matches_package_catalog
 from app.lib.ref import generate_reference
 from app.repositories import packages
 from app.repositories.reservations import Reservation, from_row
@@ -40,7 +40,7 @@ def confirm_package(package_id: str, base_version: int) -> Reservation:
             if row["status"] != packages.PLANNED:
                 raise ConfirmationError("RESERVATION_CREATION_FAILED", "This holiday cannot be confirmed in its current state.", 409)
             catalog = load_catalog()
-            if row["catalog_fingerprint"] != catalog_fingerprint(catalog):
+            if not matches_package_catalog(row["catalog_fingerprint"], catalog):
                 raise ConfirmationError("PACKAGE_CATALOG_MISMATCH", "The package's source catalog is unavailable or has changed. Plan a new holiday.", 409)
             stored = packages._row_to_stored(row)
             if (stored.package.status != packages.PLANNED

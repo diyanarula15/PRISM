@@ -83,6 +83,10 @@ def test_api_comparison_preserves_source_precision_dates_and_original_destinatio
     assert [p["date"] for p in prices] == [DATES[0], *DATES[2:]]
     assert client.get("/api/prism/sightseeing/listings/missing").status_code == 404
     assert not get(supplier="SupplierA", date=DATES[1])["items"]
+    assert get(q="walk", max_price_inr=900)["matching_offers"] == 1
+    assert get(q="walk", max_price_inr=900)["snapshots"][0]["listings"] == 1
+    ordered = [item["min_price_inr"] for item in get(sort="price")["items"]]
+    assert ordered == sorted(ordered)
     assert not get(supplier="SupplierB", meal_type="dinner")["items"]
     assert not get(free_cancellation=True)["items"]
     assert get(refundable=True, meal_type="dinner")["matching_offers"] == 1

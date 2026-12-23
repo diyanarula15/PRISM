@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.lib.money import rupees
 from app.rules.request import resolve_country
 
 
@@ -24,6 +25,31 @@ def matches_stay(hotel: dict, stay: str) -> bool:
         stars = hotel.get("stars")
         return type(stars) in (int, float) and stars >= 4
     return stay in ("ANY", "VALUE")
+
+
+STAY_ASKED = {"HOSTEL": "a hostel", "COMFORT": "a 4-star stay or better"}
+
+
+def saved_preferences(request: dict | None) -> TripPreferences:
+    """The choices a holiday was made with. Holidays saved without any have no preference to break."""
+    return TripPreferences.model_validate((request or {}).get("preferences") or {})
+
+
+def broken_preferences(prefs: TripPreferences, old, new, catalog) -> list[str]:
+    """What the traveler asked for that the old holiday had and the changed one does not."""
+    ix = catalog.indexes
+    lines = []
+    if old.total <= new.budget < new.total:
+        lines.append(f"This takes you {rupees(new.total - new.budget)} over your {rupees(new.budget)} budget.")
+    before = {h.hotel_id for h in old.hotels if not matches_stay(ix.hotels_by_id[h.hotel_id], prefs.stay)}
+    lines += [f"You asked for {STAY_ASKED[prefs.stay]}. {ix.hotels_by_id[h.hotel_id]['name']} is not one."
+              for h in new.hotels if h.hotel_id not in before and not matches_stay(ix.hotels_by_id[h.hotel_id], prefs.stay)]
+    must = prefs.must_visit_id
+    if must and any(v.attraction_id == must for v in old.visits) and all(v.attraction_id != must for v in new.visits):
+        lines.append(f"{ix.attractions_by_id[must]['name']} was your must-see. This change removes it.")
+    if prefs.city_count and len(old.plan.stays) == prefs.city_count != len(new.plan.stays):
+        lines.append(f"You asked for {prefs.city_count} {'city' if prefs.city_count == 1 else 'cities'}. This holiday now has {len(new.plan.stays)}.")
+    return lines
 
 
 def _destination(trip, catalog):

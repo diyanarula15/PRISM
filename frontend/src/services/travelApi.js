@@ -66,6 +66,16 @@ export function getPackageOptions(packageId, { kind, stay_id, item_id, date }, o
   return request(packagePath(packageId, 'options'), { query: { kind, stay_id, item_id, date }, ...options });
 }
 
+/** How this holiday's tickets and rooms compare with every supplier selling the same thing. */
+export function getHolidaySuppliers(packageId, options) {
+  return request(packagePath(packageId, 'suppliers'), options);
+}
+
+/** { days: { [offer_id]: [date] } }: the tours that can join this holiday and the days they fit, best day first. */
+export function getTourDays(packageId, options) {
+  return request(packagePath(packageId, 'tour-days'), options);
+}
+
 /** One-way TBO staging comparisons for the party on a specific saved package version. */
 export function getFlightOptions(packageId, direction, baseVersion, signal) {
   return request(packagePath(packageId, 'flight-options'), {

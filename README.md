@@ -8,7 +8,7 @@
 
 ![PRISM sightseeing in Dubai](assets/sightseeing.png)
 
-[Three-minute demo and technical questions](DEMO_WALKTHROUGH.md)
+[Holiday planning and booking flowchart](docs/HOLIDAY_FLOW.md) · [Three-minute demo and technical questions](DEMO_WALKTHROUGH.md)
 
 ## Features
 
@@ -116,7 +116,7 @@ See `docs/ARCHITECTURE.md` for the implementation overview, `docs/DEMO.md` for t
 
 ### PRISM database & multi-destination datasets
 
-PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur) in the existing SQLite database (`backend/app.db`, schema v11, 75 tables, 1 derived Knowledge Graph view + materialized indexed `prism_kg_edges`, 64 explicit indexes, and exact 4 legacy triggers) while preserving all legacy Build My Holiday tables, triggers, and saved reservations untouched. Manage migrations, backups, dataset profiles (`demo`, `full`, `stress`), validation, matching evaluation, and benchmarks with `scripts/prism_db.py`:
+PRISM stores normalized multi-supplier inventory across 6 destinations (Bali, Bangkok, Singapore, Dubai, Kyoto, Jaipur) in the existing SQLite database (`backend/app.db`, schema v12, 76 tables, 1 derived Knowledge Graph view + materialized indexed `prism_kg_edges`, 64 explicit indexes, and exact 4 legacy triggers) while preserving all legacy Build My Holiday tables, triggers, and saved reservations untouched. Manage migrations, backups, dataset profiles (`demo`, `full`, `stress`), validation, matching evaluation, and benchmarks with `scripts/prism_db.py`:
 
 - [PRISM Feature Specifications (`01`–`30`)](docs/features/README.md) & [30-Feature Database Mapping](docs/FEATURE_DATA_MAPPING.md)
 - [Database Architecture](docs/database/DATABASE_ARCHITECTURE.md) & [Schema Reference](docs/database/DATABASE_SCHEMA.md)

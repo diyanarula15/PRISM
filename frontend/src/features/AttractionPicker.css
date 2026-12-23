@@ -126,3 +126,104 @@
     flex: 1 1 auto;
   }
 }
+
+.attraction-suppliers {
+  min-width: 0;
+  margin-block: 4px;
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+
+.attraction-suppliers summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 4px;
+}
+
+.attraction-suppliers fieldset {
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1) 0;
+  border: 0;
+}
+
+.attraction-suppliers legend {
+  padding: 0;
+  color: var(--ink-muted);
+}
+
+.attraction-suppliers label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-box);
+  border: 1px solid var(--box-border);
+  cursor: pointer;
+}
+
+.attraction-suppliers input {
+  margin: 3px 0 0;
+  accent-color: var(--color-accent);
+}
+
+.attraction-suppliers label:has(:checked) {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 5%, var(--color-canvas));
+}
+
+.attraction-suppliers label:has(:disabled) {
+  cursor: default;
+  color: var(--ink-muted);
+}
+
+.attraction-suppliers label > span:nth-child(n+4) {
+  grid-column: 2 / -1;
+}
+
+.attraction-suppliers label > span:nth-child(n+5):not(.attraction-picker__reason) {
+  color: var(--ink-muted);
+}
+
+.attraction-picker > section {
+  min-width: 0;
+}
+
+.attraction-picker > section > h3 {
+  font-size: var(--step-0);
+  margin: 0 0 var(--space-1);
+}
+
+.attraction-picker__unavailable > summary {
+  cursor: pointer;
+  color: var(--ink-muted);
+}
+
+.attraction-picker__price strong { font-size: var(--step-0); color: var(--color-ink); }
+.attraction-picker__features { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; font-size: var(--step--2); }
+.attraction-picker__features span { padding: 2px 8px; border-radius: var(--radius-box); background: var(--ink-hair); }
+
+/* Photo beside the name, facts and price. The supplier list and buttons keep the full width. */
+.attraction-picker__item:has(> .option-thumb) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+
+.attraction-picker__item > .option-thumb {
+  grid-row: 1 / span 5;
+  margin: 0;
+  width: 148px;
+  height: 112px;
+}
+
+.attraction-picker__item:has(> .option-thumb) > :is(.attraction-suppliers, .attraction-picker__reason, .attraction-picker__actions) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 480px) {
+  .attraction-picker__item > .option-thumb { width: 104px; height: 96px; }
+}

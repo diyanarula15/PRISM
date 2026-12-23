@@ -36,13 +36,10 @@ LABEL_ORDER = (CHEAPEST, FASTEST, FASTEST_IN_BUDGET, BEST_RATED)
 MAIN_LABELS = (CHEAPEST, FASTEST, BEST_RATED)  # the three the problem statement asks for
 # why a card won its label; every label shown is proven (an unproven label is never shown)
 WHY = {
-    CHEAPEST: "Lowest verified total price of any complete valid holiday for your request.",
-    FASTEST: "Least combined time on the arrival flight, the return flight and the transfers "
-    "between cities of any complete valid holiday.",
-    FASTEST_IN_BUDGET: "Least flight and between-city transfer time of any complete valid holiday "
-    "within your budget.",
-    BEST_RATED: "Highest hotel stars per night (weighted by nights) of any complete valid holiday "
-    "within your budget.",
+    CHEAPEST: "Lowest total price of any valid holiday for your request.",
+    FASTEST: "Least time on flights and between cities of any valid holiday.",
+    FASTEST_IN_BUDGET: "Least time on flights and between cities of any valid holiday within your budget.",
+    BEST_RATED: "Highest hotel stars per night of any valid holiday within your budget.",
 }
 
 _lock = threading.Lock()
@@ -174,8 +171,7 @@ def _summary(pkg, catalog, rank: int, labels: tuple[str, ...], arrival_pickup_sc
         "recommended": rank == 1,
         "labels": shown,
         "why": [{"label": label, "text": WHY[label] if arrival_pickup_scope == 'all_valid' else
-                 WHY[label].replace('of any complete valid holiday', 'among compared complete valid holidays')
-                 + ' Comparison prefers same-day airport pickup where available for each compatible flight pair.'}
+                 WHY[label].replace('any valid holiday', 'the holidays compared')}
                 for label in shown],
         "proven_minimum": CHEAPEST in labels and arrival_pickup_scope == 'all_valid',
         "proven_minimum_within_scope": CHEAPEST in labels,
@@ -254,12 +250,10 @@ def _response(search_id: str, original: dict, objective: str, found: OptionSet, 
     }[min(count, 4)]
     notes = []
     if arrival_scope != 'all_valid':
-        notes.append('These comparisons prefer same-day airport pickup where available for each compatible flight pair. '
-                     'An unrestricted minimum-cost search can include a cheaper next-day pickup.')
+        notes.append('We prefer same-day airport pickup. Waiting for a next-day pickup can cost less.')
     if any(len(s["labels"]) > 1 for s in summaries):
         notes.append(
-            "One holiday wins more than one of cheapest, fastest and best rated, so it "
-            "carries more than one label."
+            "One holiday won more than one comparison, so it carries more than one label."
         )
     if any(s["over_budget"] for s in summaries):
         notes.append(
@@ -313,7 +307,7 @@ def open_search(trip, original: dict, objective: str, found: OptionSet, catalog,
             "created": now,
             "catalog_fingerprint": identity,
             "trip": trip,
-            "original": original,
+            "original": {**original, "preferences": preferences.model_dump()} if preferences else original,
             "objective": objective,
             "primary": found.primary,
             "complete": found.complete,

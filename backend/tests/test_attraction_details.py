@@ -32,7 +32,22 @@ def test_japan_attraction_has_image_credit_and_serves_jpeg():
     assert res.content[:2] == b"\xff\xd8"  # JPEG start-of-image marker
 
 
-def test_expanded_country_attraction_without_image_has_null_image_fields():
+def test_all_catalog_attractions_have_valid_images_and_missing_image_is_404(monkeypatch):
+    # Every catalog attraction now ships with a verified local Wikimedia Commons photo.
+    for aid in ("ATT-HKT-007", "ATT-DAD-010"):
+        body = _get(aid).json()
+        assert body["image_url"] == f"/api/attractions/{aid}/image"
+        assert body["image_credit"]
+        res = client.get(f"{body['image_url']}?w=320")
+        assert res.status_code == 200
+        assert res.headers["content-type"] == "image/jpeg"
+        assert res.content[:2] == b"\xff\xd8"
+        etag = res.headers["etag"]
+        assert client.get(f"{body['image_url']}?w=320", headers={"If-None-Match": etag}).status_code == 304
+
+    # When a record has no image configured, detail omits image fields and the image endpoint returns 404.
+    indexes = load_catalog().indexes
+    monkeypatch.setitem(indexes.attractions_by_id, "ATT-HKT-007", dict(indexes.attractions_by_id["ATT-HKT-007"], image=None))
     body = _get("ATT-HKT-007").json()
     assert body["country"] == "Thailand"
     assert body["image_url"] is None

@@ -1,6 +1,7 @@
+import { previousBrowse, rememberBrowse } from '../../state/journey.js';
 import { createStore } from '../../state/store.js';
 import { getExperienceFacets, getPrismDestinations, getSightseeing, getSightseeingCalendar } from '../../services/prismApi.js';
-import { addDays, isWithin } from '../price-landscape/dateUtils.js';
+import { addDays, isWithin, parseIso } from '../price-landscape/dateUtils.js';
 
 export const HERITAGE = 'World Heritage';
 export const PAGE_SIZE = 12;
@@ -21,6 +22,8 @@ export function createSightseeingStore() {
   });
   const { getState, setState } = store;
   let catalogue, search, calendarRead, timer;
+  let catalogueOnly = false;
+  const source = () => catalogueOnly ? { catalogue_only: true } : {};
 
   function cancel() {
     catalogue?.abort();
@@ -71,7 +74,7 @@ export function createSightseeingStore() {
     const calendar = { ...closedCalendar, open: true, start: first };
     setState({ calendar: { ...calendar, loading: true } });
     try {
-      const data = await getSightseeingCalendar({ ...criteria, destination, start: first, days }, { signal });
+      const data = await getSightseeingCalendar({ ...source(), ...criteria, destination, start: first, days }, { signal });
       if (!signal.aborted) setState({ calendar: { ...calendar, days: data.days } });
     } catch (error) {
       if (!signal.aborted) setState({ calendar: { ...calendar, error: error.message } });
@@ -83,8 +86,9 @@ export function createSightseeingStore() {
     search = new AbortController();
     const { signal } = search;
     try {
-      const result = await getSightseeing({ destination, ...filters, limit: PAGE_SIZE, offset }, { signal });
+      const result = await getSightseeing({ ...source(), destination, ...filters, limit: PAGE_SIZE, offset }, { signal });
       if (signal.aborted) return;
+      rememberBrowse({ destination, filters, offset, catalogueOnly });
       setState({ result, loading: false });
       const { calendar } = getState();
       if (result.snapshots || !result.date_range?.start || !result.date_range?.end) closeCalendar();
@@ -101,14 +105,15 @@ export function createSightseeingStore() {
     }
   }
 
-  async function selectDestination(destination, filters = {}, prepared = null) {
+  async function selectDestination(destination, filters = {}, prepared = null, restore = {}) {
+    catalogueOnly = !!restore.catalogueOnly && destination === 'Dubai';
     cancel();
     catalogue = new AbortController();
     const { signal } = catalogue;
-    setState({ destination, calendar: closedCalendar, check: '', checking: false, filters, offset: 0, result: null, facets: null, loading: true, error: null });
+    setState({ destination, calendar: closedCalendar, check: '', checking: false, filters, offset: restore.offset || 0, result: null, facets: null, loading: true, error: null });
     try {
       // Refresh the static facts once before requesting the first page of matching offers.
-      const facets = prepared || await getExperienceFacets(destination, { signal });
+      const facets = prepared || await getExperienceFacets(destination, { signal, catalogueOnly });
       if (signal.aborted) return;
       setState({ facets });
       return loadPage();
@@ -127,7 +132,8 @@ export function createSightseeingStore() {
       if (signal.aborted) return;
       const destinations = (data.sightseeing_destinations || data.destinations).filter(d => d.counts.canonical_experiences > 0).map(d => d.name);
       const heritageCount = data.destinations.find(d => d.name === HERITAGE)?.counts.canonical_experiences || 0;
-      setState({ destinations, heritageCount });
+      const hasDubaiSnapshots = data.sightseeing_destinations?.some(d => d.name === 'Dubai' && d.snapshot_dates?.length);
+      setState({ destinations, heritageCount, hasDubaiSnapshots });
       if (!destinations.length) {
         setState({ loading: false, error: 'There are no attractions in this catalogue yet.' });
         return;
@@ -138,7 +144,15 @@ export function createSightseeingStore() {
       const showHeritage = params.get('view') === 'heritage';
       const asked = destinations.find(name => name.toLowerCase() === (params.get('destination') || '').toLowerCase());
       const q = (params.get('q') || '').slice(0, 200);
-      await selectDestination(showHeritage && heritageCount ? HERITAGE : asked && asked !== HERITAGE ? asked : featured, q ? { q } : {});
+      const saved = params.has('resume') && !asked && !q && !params.has('ask') && previousBrowse();
+      if (saved && destinations.includes(saved.destination)) {
+        await selectDestination(saved.destination, saved.filters, null, saved);
+        return;
+      }
+      const destination = showHeritage && heritageCount ? HERITAGE : asked && asked !== HERITAGE ? asked : featured;
+      const date = params.get('date');
+      await selectDestination(destination, { ...(q && { q }), ...(parseIso(date) && { date }) }, null,
+        { catalogueOnly: params.get('catalogue') === '1' });
     } catch (error) {
       if (!signal.aborted) setState({ loading: false, error: error.message });
     }
@@ -193,7 +207,7 @@ export function createSightseeingStore() {
     const { signal } = catalogue;
     setState({ check: 'Checking stored records…', checking: true });
     try {
-      const facets = await getExperienceFacets(destination, { signal });
+      const facets = await getExperienceFacets(destination, { signal, catalogueOnly });
       if (signal.aborted) return;
       setState({ facets, check: 'Check complete', checking: false });
       const { filters, offset } = getState();
@@ -206,7 +220,7 @@ export function createSightseeingStore() {
   function retry() {
     const { destination, facets, filters, offset } = getState();
     if (facets) update(filters, offset);
-    else if (destination) selectDestination(destination);
+    else if (destination) selectDestination(destination, filters, null, { catalogueOnly });
     else start();
   }
 

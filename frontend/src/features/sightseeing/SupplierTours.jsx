@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { formatDate, formatINR, humanize, plural } from '../format.js';
 import { getSightseeingListing } from '../../services/prismApi.js';
 import { tilt } from '../tilt.js';
+import TourActions from './TourActions.jsx';
 import Postcard from './Postcard.jsx';
 
 const supplierName = name => name.replace('Supplier', 'Supplier ');
@@ -107,7 +108,7 @@ function Record({ item, offer, dates }) {
   );
 }
 
-export function SupplierDetails({ item, dates, date }) {
+export function SupplierDetails({ item, destination, dates, date }) {
   const suppliers = [...new Set(item.listings.map(o => o.supplier))].sort();
   const [selection, setSelection] = useState({});
   const [paired, setPaired] = useState(Boolean(item.comparison && !item.selectedId));
@@ -136,6 +137,10 @@ export function SupplierDetails({ item, dates, date }) {
             }}>
             {choices.map(o => <option key={o.id} value={o.id}>{originalPrice(o)} · {o.name}</option>)}
           </select>
+          <TourActions key={offer.id + offer.observed} tour={{
+            source: 'snapshot', destination, offer_id: offer.id, group_id: item.id,
+            name: offer.name, supplier: offer.supplier, date: offer.observed, price_inr: offer.price_inr,
+          }} />
           <Record key={offer.id} item={item} offer={offer} dates={dates} />
         </section>;
       })}

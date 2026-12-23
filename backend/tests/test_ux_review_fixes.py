@@ -138,6 +138,7 @@ def test_prism_nlp_fixes_no_silent_bali_no_hallucinated_interests_and_full_slot_
     assert r3["patch"]["destination"] == "Singapore"
     assert r3["patch"]["wheelchair_accessible_only"] is True
     assert "pool" in r3["patch"]["amenities"]
+    assert "hotels with pool" in r3["concierge_reply"]
 
     # Children warning (never silently dropped)
     r4 = parse_prism_request("Bali 4 days for 2 adults and 1 child aged 6")

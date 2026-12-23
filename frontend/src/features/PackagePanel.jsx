@@ -1,3 +1,5 @@
+import HolidayLinks from './HolidayLinks.jsx';
+import { useJourney } from '../state/journey.js';
 
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.js';
@@ -14,6 +16,7 @@ import {
   openChange,
   openPackage,
   openPanel,
+  packageIdFromUrl,
   retryResult,
   searchAlternative,
   startNewSearch,
@@ -24,6 +27,7 @@ import AttractionDetails from './AttractionDetails.jsx';
 import HotelDetails from './HotelDetails.jsx';
 import PhotoCredits from './PhotoCredits.jsx';
 import DayTimeline from './DayTimeline.jsx';
+import HolidaySuppliers, { useHolidaySuppliers } from './HolidaySuppliers.jsx';
 import ItineraryRipple from './ItineraryRipple.jsx';
 import ItineraryConcierge from './quick-request/ItineraryConcierge.jsx';
 import SaveTripButton from './saved-trips/SaveTripButton.jsx';
@@ -31,6 +35,7 @@ import PackageOptions from './package-options/PackageOptions.jsx';
 import ConfirmHoliday from './reservations/ConfirmHoliday.jsx';
 import BookingConfirmation from './reservations/BookingConfirmation.jsx';
 import { formatDate, formatINR, formatSignedINR, formatTime, formatTravelers, humanize, plural, scrollToPlanner } from './format.js';
+const TripMap = lazy(() => import('./trip-map/TripMap.jsx'));
 const ExplorerAtlas = lazy(() => import('./atlas/ExplorerAtlas.jsx'));
 const PRICE_ROWS = [
   ['flights', 'Flights'],
@@ -393,6 +398,7 @@ function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
   const pkg = response.package;
   const [reviewOpen, setReviewOpen] = useState(false);
   const [atlasOpen, setAtlasOpen] = useState(false);
+  const suppliers = useHolidaySuppliers(pkg);
   const [exportingReservation, setExportingReservation] = useState(false);
   const [exportError, setExportError] = useState('');
   const reference = pkg.booking_reference ?? receipt?.reference;
@@ -422,7 +428,8 @@ function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
         onApplied={(updated) => { acceptCityPlan(updated); setAtlasOpen(false); }} /></Suspense>}
       {reviewOpen && <ConfirmHoliday pkg={pkg} onClose={() => setReviewOpen(false)} onConfirmed={(conf) => { setReviewOpen(false); onConfirmed(conf); }}
         onReload={() => { setReviewOpen(false); openPackage(pkg.id); }} />}
-      <header className="pkg__header">
+      <header className="pkg__header pkg__header--map">
+        <div>
         <p className="eyebrow">Your holiday package</p>
         <h2 className="pkg__title" id="results-title">
           {plural(pkg.nights, 'night')} in {pkg.country}
@@ -447,8 +454,11 @@ function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
           </button>}
           <NewSearch />
         </div>
+        </div>
+        <Suspense fallback={null}><TripMap pkg={pkg} /></Suspense>
       </header>
 
+      <HolidayLinks days={pkg.days} />
       {response.status === 'OVER_BUDGET' && pkg.status !== 'BOOKED' && !reference && (
         <OverBudget response={response} />
       )}
@@ -494,7 +504,8 @@ function PackageView({ response, receipt, justConfirmed, onConfirmed }) {
           <h3 className="eyebrow" id="days-title">
             Day by day · all times local
           </h3>
-          <DayTimeline days={pkg.days} editable={pkg.status === 'PLANNED'} />
+          <HolidaySuppliers result={suppliers} editable={pkg.status === 'PLANNED'} />
+          <DayTimeline days={pkg.days} editable={pkg.status === 'PLANNED'} suppliers={suppliers} />
           <PhotoCredits />
         </section>
       </div>
@@ -580,10 +591,21 @@ export default function PackagePanel() {
   const [confirmedPkgId, setConfirmedPkgId] = useState(null);
 
   useEffect(() => {
-    if (result.focus > 0) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Opening a holiday by its address lands on it at once: a smooth scroll is cut short while the page is still loading.
+    // DayTimeline scrolls instead when the link names one visit or day.
+    if (window.location.hash === '#holiday-links') document.getElementById('holiday-links')?.scrollIntoView?.({ block: 'start' });
+    else if (result.focus > 0 && !bookingStore.getState().claraHighlight.date) ref.current?.scrollIntoView({ behavior: result.focus === 1 && packageIdFromUrl() ? 'instant' : 'smooth', block: 'start' });
   }, [result.focus]);
 
-  if (result.status === 'EMPTY') return null; // the slot collapses
+  const { stay, tours } = useJourney();
+  useEffect(() => {
+    if (window.location.hash === '#holiday-links' && result.status === 'EMPTY') {
+      document.getElementById('holiday-links')?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [result.status]);
+  if (result.status === 'EMPTY') return stay || tours.length ? (
+    <div className="results"><HolidayLinks /></div>
+  ) : null;
   return (
     <section
       ref={ref}
@@ -592,6 +614,7 @@ export default function PackagePanel() {
       aria-labelledby="results-title"
       aria-busy={result.status === 'LOADING'}
     >
+      {result.status === 'OPTIONS' && <HolidayLinks />}
       <Content
         result={result}
         receipt={receipt?.package_id === result.packageId ? receipt : null}

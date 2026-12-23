@@ -20,6 +20,7 @@ import { createSpeechController, isSpeechSupported } from '../../services/speech
 import { buildPrismHandoffUrl } from '../format.js';
 import { QUICK_FIELDS } from './applyableFields.js';
 import ClaraMedallion from './ClaraMedallion.jsx';
+import { offerElsewhere } from './claraPages.js';
 import { exampleAnswer, nextQuestion } from './claraQuestions.js';
 
 // Symmetrical tapered cosine envelope for the 18-bar fine acoustic line spectrum
@@ -120,6 +121,8 @@ export function VoiceFillToggle({ open, listening, transcribing = false, speakin
 export default function TalkToFillBar({
   open,
   autoStartVoice = false,
+  autoRunText = '',
+  autoRunVoice = false,
   onAutoStartConsumed,
   form,
   departures = [],
@@ -220,12 +223,16 @@ export default function TalkToFillBar({
       });
       if (!mountedRef.current || abort.signal.aborted) return;
       const asked = parsed.asked_field;
+      const outcome = onLiveFill?.(parsed);
+      // Hotel-only requests already have their own button.
+      const link = (parsed.issues ?? []).some((i) => i.code === 'HOTEL_ONLY_REQUESTED') ? null
+        : offerElsewhere(clean, 'holiday', { filled: outcome?.applied?.length });
       setLastResult({
         ...parsed,
+        link,
         // what the asked field held when Clara asked; once it differs, the traveler has answered in the form
         asked_value: asked && !(parsed.cleared_fields ?? []).includes(asked) ? (formRef.current[asked] ?? '') : '',
       });
-      const outcome = onLiveFill?.(parsed);
       const mergedStart = parsed.merged_fields?.start_date;
       if (parsed.action === 'RESET_FORM' || mergedStart) {
         flexibleDatesRef.current = false;
@@ -253,7 +260,7 @@ export default function TalkToFillBar({
         onOpenFlexibleDates();
       }
 
-      const spoken = parsed.concierge_reply || parsed.next_prompt || '';
+      const spoken = [parsed.concierge_reply || parsed.next_prompt, link?.why].filter(Boolean).join(' ');
       const hasClarification = (parsed.issues ?? []).some((i) => i.severity !== 'warning' && i.code !== 'MISSING_FIELD');
       const stillNeedsInput = ((parsed.remaining_missing ?? []).length > 0 || hasClarification) && !openingHeatmap;
       // Only auto-speak out loud when the traveler spoke via microphone; typed text stays silent.
@@ -346,6 +353,19 @@ export default function TalkToFillBar({
       parseAbortRef.current?.abort();
     };
   }, [speechCtor]);
+
+  // A holiday request handed over from another page fills the form once. It never submits the search.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!open || !autoRunText || autoRan.current || disabled) return undefined;
+    const timer = setTimeout(() => {
+      autoRan.current = true;
+      setInput(autoRunText);
+      setLastHeard(autoRunText);
+      void runLiveFillRef.current?.(autoRunText, { fromVoice: autoRunVoice });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [open, autoRunText, autoRunVoice, disabled]);
 
   useEffect(() => {
     if (!open) {
@@ -740,6 +760,10 @@ export default function TalkToFillBar({
               </span>
               <span className="concierge__shimmer-rule" aria-hidden="true" />
             </div>
+          )}
+
+          {!isListening && !showComposingStage && lastResult?.link && (
+            <p className="talk-fill__elsewhere">{lastResult.link.why} <a href={lastResult.link.href}>{lastResult.link.label}</a></p>
           )}
 
           {/* Editorial Serif Dialogue & Staggered Contextual Quick Picks */}

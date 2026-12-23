@@ -110,6 +110,23 @@ def city(destination):
     return None
 
 
+def recorded_quote(destination, key, day):
+    """Seek one price in the current read-only archive without building a city search index."""
+    path = location()
+    if not path.exists():
+        return None
+    with _reader(path) as db:
+        row = db.execute(
+            """SELECT p.facts, q.inr FROM products p JOIN quotes q ON q.id = p.id
+               WHERE p.city = ? AND p.id = ? AND q.day = ?""",
+            (destination, key, day),
+        ).fetchone()
+    if row is None:
+        return None
+    facts = json.loads(row[0])
+    return facts["name"], facts["supplier"], row[1]
+
+
 def details(key):
     path = location()
     if not path.exists():

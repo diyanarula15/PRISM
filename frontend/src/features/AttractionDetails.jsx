@@ -11,6 +11,7 @@ import {
 } from '../state/bookingStore.js';
 import { useStore } from '../state/store.js';
 import { formatDate, formatDay, formatDuration, formatINR, formatTime, humanize, plural } from './format.js';
+import { SupplierOfferSummary } from './SupplierOfferSummary.jsx';
 import './AttractionDetails.css';
 
 const ALL_DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -45,10 +46,11 @@ export default function AttractionDetails() {
   const [brokenImage, setBrokenImage] = useState(null);
 
   const { open, attraction_id: id, date } = details;
+  const supplierOnly = id?.startsWith('PRISM-');
 
   // Fetch the attraction; a response for an earlier id is ignored (see `active`).
   useEffect(() => {
-    if (!open || !id) return undefined;
+    if (!open || !id || supplierOnly) return undefined;
     const controller = new AbortController();
     let active = true;
     setLoad({ id, status: 'loading', data: null, error: null });
@@ -63,7 +65,7 @@ export default function AttractionDetails() {
       active = false;
       controller.abort();
     };
-  }, [open, id]);
+  }, [open, id, supplierOnly]);
 
   // Focus moves into the drawer, Escape closes it, and focus returns to the opener on close.
   useEffect(() => {
@@ -82,11 +84,14 @@ export default function AttractionDetails() {
 
   if (!open) return null;
 
-  const current = load.id === id ? load : { status: 'loading', data: null, error: null };
+  const current = supplierOnly ? { status: 'idle' } : load.id === id ? load : { status: 'loading' };
   const a = current.status === 'ready' ? current.data : null;
   const visit = pkg && id ? findVisit(pkg, id) : null;
-  const selected = selection.some((e) => e.attraction_id === id);
-  const name = a?.name ?? visit?.name ?? selection.find((e) => e.attraction_id === id)?.name ?? 'Attraction';
+  const offer = visit?.display_details?.supplier_offer ?? details.offer;
+  const selected = selection.find((e) => e.attraction_id === id);
+  const name = a?.name ?? visit?.name ?? offer?.landmark ?? offer?.name ?? selected?.name ?? 'Attraction';
+  const openFrom = offer?.open_from ?? a?.open_from;
+  const openUntil = offer?.open_until ?? a?.open_until;
   const packageStatus = pkg?.status;
 
   const removeVisit = () => {
@@ -115,9 +120,10 @@ export default function AttractionDetails() {
         <button
           type="button"
           className="btn btn--small"
-          disabled={!date || !a}
+          disabled={!date || !(a || offer?.offer_id) || (!selected && details.addable === false)}
           onClick={() =>
-            toggleAttractionSelection({ attraction_id: id, name: a.name, city: a.city, date })
+            toggleAttractionSelection({ attraction_id: id, name, city: a?.city ?? offer?.city, date,
+              ...(offer && { offer_id: offer.offer_id, supplier: offer.supplier }) })
           }
         >
           {selected ? 'Selected ✓' : 'Add to selection'}
@@ -145,6 +151,7 @@ export default function AttractionDetails() {
             <h2 id={titleId} className="attraction-details__title">{name}</h2>
             {a?.name_ja && <p className="attraction-details__sub" lang="ja">{a.name_ja}</p>}
             {a && <p className="attraction-details__sub">{a.city} · {a.country}</p>}
+            {supplierOnly && offer?.city && <p className="attraction-details__sub">{offer.city}</p>}
           </div>
           <button
             type="button"
@@ -162,28 +169,35 @@ export default function AttractionDetails() {
             <p className="attraction-details__error" role="alert">{current.error}</p>
           )}
 
-          {a && (
+          {supplierOnly && !offer && <p role="alert">Supplier ticket details unavailable.</p>}
+          {(a || supplierOnly) && (
             <>
-              {a.image_url && brokenImage !== id ? (
-                <figure className="attraction-details__figure">
-                  <img
-                    className="attraction-details__photo"
-                    src={a.image_url}
-                    alt={a.name}
-                    loading="lazy"
-                    onError={() => setBrokenImage(id)}
-                  />
-                  {a.image_credit && <figcaption className="attraction-details__credit">{a.image_credit}</figcaption>}
-                </figure>
-              ) : (
-                <div className="attraction-details__fallback">
-                  <span>{humanize(a.category)}</span>
-                  <strong>{a.name}</strong>
-                </div>
-              )}
+              {a && <>
+                {a.image_url && brokenImage !== id ? (
+                  <figure className="attraction-details__figure">
+                    <img
+                      className="attraction-details__photo"
+                      src={a.image_url}
+                      alt={a.name}
+                      loading="lazy"
+                      onError={() => setBrokenImage(id)}
+                    />
+                    {a.image_credit && <figcaption className="attraction-details__credit">{a.image_credit}</figcaption>}
+                  </figure>
+                ) : (
+                  <div className="attraction-details__fallback">
+                    <span>{humanize(a.category)}</span>
+                    <strong>{a.name}</strong>
+                  </div>
+                )}
 
-              <p className="attraction-details__meta">{humanize(a.category)}</p>
+                <p className="attraction-details__meta">{humanize(a.category)}</p>
+              </>}
 
+              {offer && <section className="attraction-details__section">
+                <h3>Supplier ticket</h3>
+                <SupplierOfferSummary offer={offer} showPrice={!visit} />
+              </section>}
               {visit && (
                 <section className="attraction-details__section" aria-label="Your visit">
                   <h3>Your visit</h3>
@@ -201,45 +215,49 @@ export default function AttractionDetails() {
                 </section>
               )}
 
-              <section className="attraction-details__section" aria-label="Opening">
+              {(a || offer) && <section className="attraction-details__section" aria-label="Opening">
                 <h3>Opening</h3>
                 <dl className="attraction-details__list">
-                  <dt>Days</dt>
-                  <dd>{openDaysText(a.open_days)}</dd>
+                  {a && <>
+                    <dt>Days</dt>
+                    <dd>{openDaysText(a.open_days)}</dd>
+                  </>}
                   <dt>Hours</dt>
-                  <dd>{a.open_from}–{a.open_until}</dd>
-                  {a.closed_dates.length > 0 && (
+                  <dd>{openFrom && openUntil ? `${openFrom}–${openUntil}` : 'Unlisted'}</dd>
+                  {a?.closed_dates.length > 0 && (
                     <>
                       <dt>Closed</dt>
                       <dd>{a.closed_dates.map((d) => formatDate(d)).join(', ')}</dd>
                     </>
                   )}
                   <dt>Visit takes</dt>
-                  <dd>{formatDuration(a.visit_minutes)}</dd>
+                  <dd>{formatDuration(offer?.duration_minutes ?? a?.visit_minutes) || 'Unlisted'}</dd>
                 </dl>
-              </section>
+              </section>}
 
-              <section className="attraction-details__section" aria-label="Prices">
-                <h3>Entry prices</h3>
-                <dl className="attraction-details__list">
-                  <dt>Adult</dt>
-                  <dd>{money(a.price_per_person_inr)}</dd>
-                  <dt>Child</dt>
-                  <dd>{a.child_price_inr == null ? 'Same as adult' : money(a.child_price_inr)}</dd>
-                </dl>
-              </section>
+              {a && <>
+                <section className="attraction-details__section" aria-label="Prices">
+                  <h3>{offer ? 'Standard admission for comparison' : 'Entry prices'}</h3>
+                  <dl className="attraction-details__list">
+                    <dt>Adult</dt>
+                    <dd>{money(a.price_per_person_inr)}</dd>
+                    <dt>Child</dt>
+                    <dd>{a.child_price_inr == null ? 'Same as adult' : money(a.child_price_inr)}</dd>
+                  </dl>
+                </section>
 
-              <section className="attraction-details__section" aria-label="Map">
-                <a
-                  className="attraction-details__map"
-                  href={a.maps_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View on Google Maps
-                </a>
-                <p className="attraction-details__note">A map search for this name and city. Not the attraction's own website.</p>
-              </section>
+                <section className="attraction-details__section" aria-label="Map">
+                  <a
+                    className="attraction-details__map"
+                    href={a.maps_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View on Google Maps
+                  </a>
+                  <p className="attraction-details__note">A map search for this name and city. Not the attraction's own website.</p>
+                </section>
+              </>}
 
               <section className="attraction-details__section" aria-label="Changes">
                 {changeActions}

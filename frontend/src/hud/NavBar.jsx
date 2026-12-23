@@ -9,13 +9,14 @@
  */
 
 import { useState } from 'react';
+import { journeyHref, useJourney } from '../state/journey.js';
 import Slot from './Slot.jsx';
 
 const NAV_LINKS = [
-  { mode: 'sightseeing', href: '/?view=sightseeing', label: 'Sightseeing' },
-  { mode: 'legacy', href: '/?view=trips', label: 'Build my holiday' },
-  { mode: 'prism', href: '/?demo=prism', label: 'Hotels & stays' },
-  { mode: 'operator', href: '/?demo=prism&view=operator', label: 'Operator console' },
+  { mode: 'sightseeing', label: 'Sightseeing' },
+  { mode: 'legacy', label: 'Build my holiday' },
+  { mode: 'prism', label: 'Hotels & stays' },
+  { mode: 'operator', label: 'Operator console' },
 ];
 
 /**
@@ -40,6 +41,7 @@ function BrandMark() {
  * @returns {JSX.Element}
  */
 export default function NavBar({ actions, mode }) {
+  useJourney();
   // x = centre of the active link (px from the list's left edge); `glide` is
   // false on first entry so the dot fades in under the link instead of sliding in.
   const [dot, setDot] = useState({ x: 0, on: false, glide: false });
@@ -64,7 +66,7 @@ export default function NavBar({ actions, mode }) {
               <li key={link.label}>
                 <a
                   className="nav__link"
-                  href={link.href}
+                  href={journeyHref(link.mode)}
                   aria-current={mode === link.mode || (mode === 'heritage' && link.mode === 'sightseeing') ? 'page' : undefined}
                   onPointerEnter={moveDot}
                   onFocus={moveDot}

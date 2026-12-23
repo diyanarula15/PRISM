@@ -443,7 +443,7 @@ describe('PackageOptions: choosing', () => {
       const { container } = render(<PackagePanel />);
       container.querySelector('#holiday').scrollIntoView = vi.fn();
       await act(async () => {
-        fireEvent.click(screen.getAllByRole('button', { name: 'Explore trip' })[0]);
+        fireEvent.click(screen.getAllByRole('button', { name: 'Choose this holiday' })[0]);
       });
       expect(container.querySelectorAll('.event')).toHaveLength(2);
       expect(bookingStore.getState().itineraryRipple).toBeNull();
@@ -459,13 +459,13 @@ describe('PackageOptions: choosing', () => {
     mocks.selectPackageOption.mockReturnValue(new Promise(() => {}));
     const { container } = render(<PackageOptions />);
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Explore trip' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose this holiday' })[1]);
 
     expect(mocks.selectPackageOption).toHaveBeenCalledTimes(1);
     expect(mocks.selectPackageOption).toHaveBeenCalledWith('search-abc', 'opt-2', { acceptOverBudget: false });
     expect(bookingStore.getState().optionPick.selectingId).toBe('opt-2');
 
-    const chooseButtons = screen.getAllByRole('button', { name: 'Explore trip' });
+    const chooseButtons = screen.getAllByRole('button', { name: 'Choose this holiday' });
     expect(chooseButtons.length).toBe(3);
     expect(chooseButtons.every((b) => b.disabled)).toBe(true);
     expect(screen.getByText('Opening your trip…')).toBeTruthy();
@@ -487,7 +487,7 @@ describe('PackageOptions: choosing', () => {
     showOptions([OPTIONS[0], over]);
     render(<PackageOptions />);
     const card = screen.getAllByRole('article')[1];
-    const choose = within(card).getByRole('button', { name: 'Explore trip' });
+    const choose = within(card).getByRole('button', { name: 'Choose this holiday' });
     expect(choose.disabled).toBe(true);
     expect(within(card).getByText(`Over budget by ${formatINR(10000)}`)).toBeTruthy();
 
@@ -501,11 +501,11 @@ describe('PackageOptions: choosing', () => {
     mocks.selectPackageOption.mockRejectedValue(new Error('Could not save that trip.'));
     render(<PackageOptions />);
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Explore trip' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose this holiday' })[0]);
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Could not save that trip.');
-    expect(screen.getAllByRole('button', { name: 'Explore trip' }).every((b) => !b.disabled)).toBe(true);
+    expect(screen.getAllByRole('button', { name: 'Choose this holiday' }).every((b) => !b.disabled)).toBe(true);
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Search again' }));
     expect(bookingStore.getState().result.status).toBe('EMPTY');

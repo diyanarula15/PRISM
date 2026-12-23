@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta
 from functools import lru_cache
 
 from app.engine.model import CityPlan, TransferOption, VisitOption
+from app.lib.catalog_identity import canonical_json
 from app.lib.time import at, overlaps, parse_date, weekday_code, window_on
 from app.rules.common import Party
 from app.rules.pricing import attraction_price
@@ -98,10 +99,46 @@ def find_start(attraction: dict, day: date, blocks: list[Block],
     return late[0] if late else (ok[0] if ok else None)
 
 
+def refit(attraction: dict, day: date, start: datetime, taken: list[Block]) -> datetime | None:
+    """Keep a visit where it is, else move it within its day, with travel time around it when the day allows."""
+    if fits(attraction, day, start, taken):
+        return start
+    gap = timedelta(minutes=GAP_MINUTES)
+    spaced = [(s - gap if s != datetime.min else s, e + gap if e != datetime.max else e) for s, e in taken]
+    return find_start(attraction, day, spaced, prefer=start) or find_start(attraction, day, taken, prefer=start)
+
+
+def make_room(attraction: dict, day: date, blocks: list[Block], others: list[tuple[dict, datetime]]) -> datetime | None:
+    """A start on a day that is already full. The `others` (record, start) move within the day and none is dropped.
+    The start that moves them least wins. The repair that follows places them with the same `refit`."""
+    minutes, gap = timedelta(minutes=attraction["visit_minutes"]), timedelta(minutes=GAP_MINUTES)
+    opens, closes = window_on(day, attraction["open_from"], attraction["open_until"])
+    others = sorted(others, key=lambda o: (o[1], o[0]["attraction_id"]))
+    ends = [start + timedelta(minutes=rec["visit_minutes"]) for rec, start in others]
+    starts = {opens, closes - minutes, at(day, PREFERRED_START), *(b[1] for b in blocks if b[1] != datetime.max),
+              *(e + gap for e in ends), *(start - gap - minutes for _, start in others)}
+    best = None
+    for start in sorted(starts):
+        if not fits(attraction, day, start, blocks):
+            continue
+        taken, shift = [*blocks, (start, start + minutes)], timedelta()
+        for rec, was in others:
+            now = refit(rec, day, was, taken)
+            if now is None:
+                break
+            taken.append((now, now + timedelta(minutes=rec["visit_minutes"])))
+            shift += abs(now - was)
+        else:
+            if best is None or shift < best[0]:
+                best = shift, start
+    return best and best[1]
+
+
 def make_visit(attraction: dict, start: datetime, party: Party) -> VisitOption:
     q, p = attraction_price(attraction, party)
     return VisitOption(attraction["attraction_id"], start,
-                       start + timedelta(minutes=attraction["visit_minutes"]), q, p)
+                       start + timedelta(minutes=attraction["visit_minutes"]), q, p,
+                       canonical_json(attraction["supplier_offer"]) if attraction.get("supplier_offer") else None)
 
 
 def _rank(attraction: dict, party: Party) -> tuple:

@@ -2,12 +2,15 @@ import { useRef, useState } from 'react';
 import { confirmHoliday } from '../../services/reservationsApi.js';
 import { formatDate, formatINR, formatTravelers, plural } from '../format.js';
 import ReservationModal from './ReservationModal.jsx';
+import { joinsHoliday, useJourney } from '../../state/journey.js';
 
 export default function ConfirmHoliday({ pkg, onClose, onConfirmed, onReload }) {
   const [acknowledged, setAcknowledged] = useState(false);
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState(null);
   const inFlight = useRef(false);
+  const journey = useJourney();
+  const ideas = journey.tours.filter(tour => !tour.reference && joinsHoliday(tour, journey.pkg)).length;
   const overBudget = !pkg.budget?.within_budget;
   const busy = status === 'loading';
   const stale = error?.code === 'PACKAGE_VERSION_CONFLICT';
@@ -53,6 +56,7 @@ export default function ConfirmHoliday({ pkg, onClose, onConfirmed, onReload }) 
             <dt>Activities</dt><dd>{formatINR(pkg.pricing?.attractions)}</dd>
           </dl>
         </section>
+        {ideas > 0 && <p role="note">{plural(ideas, 'saved tour idea')} {ideas === 1 ? 'is' : 'are'} not in this holiday. Go back and add {ideas === 1 ? 'it' : 'them'} to a day first to include {ideas === 1 ? 'it' : 'them'}.</p>}
         <p>Review the itinerary and price above. Confirming will book this saved package, and it can no longer be edited.</p>
         <p className="reservation-dialog__note">Simulated reservation · confirmation is immediate.</p>
         {overBudget && (

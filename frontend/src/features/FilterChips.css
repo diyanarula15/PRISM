@@ -1,0 +1,14 @@
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-chips button {
+  padding: 6px 12px;
+  border: 1px solid var(--box-border);
+  border-radius: 30px;
+  background: var(--color-canvas);
+  color: inherit;
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.filter-chips button:hover { border-color: var(--ink-muted); }
+.filter-chips button[aria-pressed='true'] { background: var(--color-ink); color: var(--color-canvas); }

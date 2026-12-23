@@ -8,6 +8,7 @@ import re
 from datetime import date, datetime, timedelta
 
 from app.lib.ref import valid_reference
+from app.prism.holiday_hotels import with_rooms
 from app.lib.time import parse_date, parse_dt, in_window
 from app.rules import pricing
 from app.rules.attractions import check_attractions
@@ -199,6 +200,39 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
     if any(error.rule in ("R-REQ-3", "R-REQ-4", "R-REQ-5") for error in v):
         return v  # The stay and transfer rules need a supported trip window.
 
+    fares = []
+    for it in trip["items"]:
+        if "live_offer" not in it:
+            continue
+        fare = it["live_offer"]
+        # shortcut: a held TBO fare is checked against the trip, not with TBO again; quote it again before real ticketing.
+        if (it["type"] != "flight" or not isinstance(fare, dict) or fare.get("id") != it["catalog_id"]
+                or fare.get("party") != [party.adults, *sorted(party.child_ages)] or not fare.get("legs")):
+            return [Violation("R-FLT-LIVE", "This TBO fare does not belong to this flight or party.", it["item_id"])]
+        fares.append(fare)
+    if fares:
+        from app.prism.holiday_offers import with_flights
+        catalog = data = with_flights(catalog, fares)
+        ix = data.indexes
+
+    catalog = data = with_rooms(catalog, [it.get("room_id") for it in trip["items"] if it["type"] == "hotel"], start_date, end_date)
+    ix = data.indexes
+
+    tickets = []
+    for it in trip["items"]:
+        if "supplier_offer" not in it:
+            continue
+        terms = it["supplier_offer"]
+        if it["type"] != "attraction" or not isinstance(terms, dict):
+            return [Violation("R-ATT-OFFER", "Invalid supplier ticket.", it["item_id"])]
+        tickets.append((it["catalog_id"], it["start"][:10], terms.get("offer_id"), terms))
+    if tickets:
+        from app.prism.holiday_offers import resolve
+        data = resolve(catalog, party, tickets)
+        if data is None:
+            return [Violation("R-ATT-OFFER", "A supplier ticket changed or is unavailable. Remove it and choose a new offer.")]
+        ix = data.indexes
+
     # Known catalog ids only go further; unknown ones are reported once here.
     lookup = {"flight": ix.flights_by_id, "hotel": ix.hotels_by_id,
               "transfer": ix.transfers_by_id, "attraction": ix.attractions_by_id}
@@ -326,7 +360,7 @@ def validate_trip(trip: dict, catalog, mode: str = INITIAL) -> list[Violation]:
             if room is None:
                 continue  # reported by R-HTL-3
             s = stay_by_item[it["item_id"]]
-            exp = pricing.hotel_price(room, it["quantity"], max(s.nights, 0))
+            exp = pricing.hotel_price(room, it["quantity"], max(s.nights, 0), s.check_in)
         elif it["type"] == "transfer":
             exp = pricing.transfer_price(rec, party)
         else:

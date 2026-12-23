@@ -3,7 +3,7 @@
  *
  * After a search the traveler sees up to three complete holidays as cards. Every price, date and
  * summary is the backend's; this component only formats them. Nothing is saved until one card's
- * "Explore trip" succeeds, and then the store opens that saved package.
+ * "Choose this holiday" succeeds, and then the store opens that saved package.
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -206,7 +206,7 @@ function OptionCard({ option, choosing, selecting }) {
           disabled={choosing || blocked}
           onClick={() => choosePackageOption(option.option_id, { acceptOverBudget: accepted })}
         >
-          Explore trip
+          Choose this holiday
         </button>
       </div>
       {selecting && (
@@ -252,7 +252,7 @@ function trapTab(event, dialog) {
   }
 }
 
-/** The read-only preview of one option. Nothing here is saved until "Explore trip". */
+/** The read-only preview of one option. Nothing here is saved until "Choose this holiday". */
 function PreviewDialog({ option, choosing }) {
   const titleId = useId();
   const [accepted, setAccepted] = useState(false);
@@ -354,7 +354,7 @@ function PreviewDialog({ option, choosing }) {
         </div>
 
         <footer className="po-dialog__foot">
-          <p className="po-dialog__note">Nothing is saved until you click “Explore trip”.</p>
+          <p className="po-dialog__note">Nothing is saved until you click “Choose this holiday”.</p>
           <AcceptPrice option={option} accepted={accepted} onChange={setAccepted} />
           <button
             type="button"
@@ -362,7 +362,7 @@ function PreviewDialog({ option, choosing }) {
             disabled={choosing || (Boolean(option.over_budget) && !accepted)}
             onClick={() => choosePackageOption(option.option_id, { acceptOverBudget: accepted })}
           >
-            Explore trip
+            Choose this holiday
           </button>
         </footer>
       </section>

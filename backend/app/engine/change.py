@@ -21,6 +21,7 @@ may not displace any other visit, and a removal changes nothing else.
 from dataclasses import replace
 from datetime import datetime, timedelta
 
+from app.prism.holiday_offers import for_package
 from app.engine import dependencies as dep
 from app.engine.constraints import HotelLock, PlanningConstraints, RequiredAttraction, TransferLock
 from app.engine.model import ARRIVAL_LEG, DEPARTURE_LEG, Package, intercity_leg_id
@@ -31,6 +32,7 @@ from app.engine.schedule import (
     GAP_MINUTES,
     classify_days,
     find_start,
+    make_room,
     fits,
     make_visit,
     transfer_blocks,
@@ -146,6 +148,7 @@ def propose_change(package: Package, command, catalog) -> ChangeProposal:
 
     Pure: `package` and `catalog` are only read. Deterministic for the same inputs. A valid proposal
     has passed validate_trip in EDITED mode; an invalid one carries violations and no package."""
+    catalog = for_package(catalog, package)
     target = target_item_id(command)
     try:
         constraints, notes = _constraints(package, command, catalog)
@@ -249,11 +252,11 @@ def _constraints(pkg: Package, cmd, cat) -> tuple[PlanningConstraints, list[str]
         ), []
 
     if kind == ADD_ATTRACTION:
-        return _add_attractions(pkg, [(cmd.attraction_id, cmd.date, cmd.preferred_start)], cat)
+        return _add_attractions(pkg, [(cmd.attraction_id, cmd.date, cmd.preferred_start, cmd.offer_id)], cat)
 
     if kind == ADD_ATTRACTIONS:
         return _add_attractions(
-            pkg, [(a.attraction_id, a.date, a.preferred_start) for a in cmd.additions], cat
+            pkg, [(a.attraction_id, a.date, a.preferred_start, a.offer_id) for a in cmd.additions], cat
         )
 
     if kind == REMOVE_ATTRACTION:
@@ -282,7 +285,8 @@ def _remove_attractions(pkg: Package, item_ids) -> tuple[PlanningConstraints, li
 def _add_attractions(pkg: Package, additions, cat) -> tuple[PlanningConstraints, list[str]]:
     """Lock each new visit at a time that leaves every other visit exactly where it is.
 
-    `additions` = [(attraction_id, day, preferred_start 'HH:MM' | None)] in the order the traveler gave.
+    `additions` = [(attraction_id, day, preferred_start 'HH:MM' | None, offer_id | None)] in the order the
+    traveler gave. A supplier ticket for a sight that is already planned replaces that visit.
     Each addition must avoid transfers, the existing visits AND the visits placed earlier in the batch.
     If any addition cannot be placed, every failure is reported and nothing is planned (no partial
     batch)."""
@@ -294,7 +298,8 @@ def _add_attractions(pkg: Package, additions, cat) -> tuple[PlanningConstraints,
     notes: list[str] = []
     violations: list[Violation] = []
     seen: set[str] = set()
-    for aid, day, preferred in additions:
+    adding = {aid for aid, *_ in additions}
+    for aid, day, preferred, offer_id in additions:
         a = cat.indexes.attractions_by_id.get(aid)
         item = visit_item_id(aid)
         if a is None:
@@ -311,7 +316,8 @@ def _add_attractions(pkg: Package, additions, cat) -> tuple[PlanningConstraints,
             continue
         seen.add(aid)
         planned = next((v for v in pkg.visits if v.attraction_id == aid), None)
-        if planned is not None:
+        booked = ((planned.offer_details or {}).get("offer_id"), planned.start.date()) if planned else None
+        if planned is not None and (offer_id is None or booked == (offer_id, day)):
             # R-ATT-7 (each attraction at most once), checked here because the generic repair reads
             # "require X on day D" as "move X there", which an Add must never do.
             violations.append(
@@ -328,7 +334,7 @@ def _add_attractions(pkg: Package, additions, cat) -> tuple[PlanningConstraints,
         want = at(day, preferred) if preferred else None
         start = None
         if slot is not None and slot.kind != DEPARTURE and slot.city == a["city"]:
-            others = [*pkg.visits, *placed]
+            others = [v for v in (*pkg.visits, *placed) if v.attraction_id != aid]
             taken = list(blocks) + [(v.start, v.end) for v in others]
             # Like the first build, keep GAP_MINUTES between visits when the day allows it (time to
             # get from one sight to the next); back to back only when nothing else fits. A time the
@@ -340,6 +346,12 @@ def _add_attractions(pkg: Package, additions, cat) -> tuple[PlanningConstraints,
                 if want is not None and fits(a, day, want, taken)
                 else find_start(a, day, spaced, prefer=want) or find_start(a, day, taken, prefer=want)
             )
+            if start is None and offer_id:
+                # A supplier tour has fixed hours, so on a full day the other visits of that day make room for it.
+                records = cat.indexes.attractions_by_id
+                fixed = list(blocks) + [(v.start, v.end) for v in placed]
+                start = make_room(a, day, fixed, [(records[v.attraction_id], v.start) for v in pkg.visits
+                                                  if v.start.date() == day and v.attraction_id not in adding])
         if start is None:
             later = sorted((*pkg.visits, *placed), key=lambda v: (v.start, v.attraction_id))
             violations.extend(_why_no_time(pkg.with_(visits=tuple(later)), a, day, want, cat))
@@ -461,6 +473,10 @@ def _check_command_scope(cmd, proposal: ChangeProposal, cat) -> None:
     target = target_item_id(cmd)
     allowed = command_targets(cmd)
     others = [c for c in proposal.changed_items if c.component not in allowed]
+    if any(getattr(a, "offer_id", None) for a in getattr(cmd, "additions", [cmd])):
+        # make_room may move visits within their own day. Anything more is still refused.
+        others = [c for c in others if not (c.action == "RESCHEDULED" and c.component.startswith("visit:")
+                                            and c.before["start"][:10] == c.after["start"][:10])]
     if others:
         what = ", ".join(
             _visit_name(c.component, cat) if c.component.startswith("visit:") else c.component

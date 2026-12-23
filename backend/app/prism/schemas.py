@@ -5,7 +5,7 @@ import math
 import re
 from pydantic import BaseModel, Field, ConfigDict, StrictInt, StringConstraints, field_validator, model_validator
 
-from app.prism.normalize import normalize_amenity
+from app.prism.normalize import MAX_SAFE_INTEGER, normalize_amenity
 
 
 OfferId = Annotated[str, StringConstraints(min_length=1, max_length=100)]
@@ -172,6 +172,20 @@ class IngestRequest(BaseModel):
     experiences: list[Any] = Field(default_factory=list, max_length=2000)
     records: list[Any] = Field(default_factory=list, max_length=2000)
     payload: dict[str, Any] | None = None
+
+
+class SightseeingBookingRequest(BaseModel):
+    """Demo tickets at the total shown for the party, with no payment or supplier call."""
+    model_config = ConfigDict(extra='forbid')
+    source: Literal['snapshot', 'catalogue']
+    destination: ShortLabel
+    offer_id: OfferId
+    date: str
+    travelers: StrictInt = Field(default=1, ge=1, le=20)
+    expected_price_inr: StrictInt = Field(ge=0, le=MAX_SAFE_INTEGER)
+    request_id: ShortLabel
+
+    _date_check = field_validator('date')(_validate_iso_date)
 
 
 class SaveItineraryRequest(BaseModel):

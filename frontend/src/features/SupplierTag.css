@@ -1,0 +1,6 @@
+.supplier-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--step--1); color: var(--ink-muted); }
+.supplier-tag b { padding: 1px 8px; border-radius: var(--radius-box); background: var(--color-ink); color: var(--color-canvas); font-weight: 600; }
+.supplier-tag em { padding: 1px 8px; border-radius: var(--radius-box); font-style: normal; font-weight: 600; color: var(--color-ink); background: color-mix(in srgb, var(--color-accent) 18%, var(--color-canvas)); }
+.holiday-suppliers { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); padding: var(--space-2); border: 1px solid var(--box-border); border-radius: var(--radius-card); background: color-mix(in srgb, var(--color-accent) 7%, var(--color-canvas)); }
+.holiday-suppliers p { margin: 0; }
+.event .supplier-tag { margin-top: 6px; }

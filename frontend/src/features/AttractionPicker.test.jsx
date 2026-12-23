@@ -84,7 +84,7 @@ describe('AttractionPicker', () => {
   it('ticking attractions updates the count', async () => {
     const user = userEvent.setup();
     renderPicker();
-    expect(screen.getByText('0 attractions selected')).toBeTruthy();
+    expect(screen.queryByText(/attractions? selected/)).toBeNull();
 
     await user.click(screen.getByRole('checkbox', { name: 'Ameyoko Market' }));
     expect(screen.getByText('1 attraction selected')).toBeTruthy();
@@ -104,7 +104,7 @@ describe('AttractionPicker', () => {
     expect(bookingStore.getState().attractionSelection.map((e) => e.attraction_id)).toEqual(['ATT-TYO-009']);
     await user.click(box); // the second tick on the same attraction unticks it
     expect(bookingStore.getState().attractionSelection).toEqual([]);
-    expect(screen.getByText('0 attractions selected')).toBeTruthy();
+    expect(screen.queryByText(/attractions? selected/)).toBeNull();
   });
 
   it('already-planned and invalid options are disabled and show their reason', () => {
@@ -122,7 +122,7 @@ describe('AttractionPicker', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Meiji Jingu' }));
     await user.click(screen.getByRole('button', { name: 'Clear' }));
     expect(clearAttractionSelection).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('0 attractions selected')).toBeTruthy();
+    expect(screen.queryByText(/attractions? selected/)).toBeNull();
   });
 
   it('Preview calls previewSelectedAttractions once for the whole selection', async () => {
@@ -141,6 +141,6 @@ describe('AttractionPicker', () => {
     const row = document.querySelector('[data-catalog-id="ATT-TYO-010"]');
     await user.click(within(row).getByRole('button', { name: 'Choose' }));
     expect(selectChangeOption).toHaveBeenCalledWith(OPTIONS.alternatives[1]);
-    expect(screen.getByText('0 attractions selected')).toBeTruthy();
+    expect(screen.queryByText(/attractions? selected/)).toBeNull();
   });
 });

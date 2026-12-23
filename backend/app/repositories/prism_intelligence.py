@@ -460,6 +460,10 @@ def _ensure_sightseeing_facts(*, report=False):
             return freshness
 
 
+_LATEST_SIGHTSEEING_QUOTE = """CROSS JOIN prism_experience_quotes d ON d.id = (
+                          SELECT id FROM prism_experience_quotes
+                          WHERE supplier_experience_mapping_id = m.mapping_id AND applicable_date = ?
+                          ORDER BY quote_version DESC LIMIT 1)"""
 _QUOTE_CURRENT = """(d.expires_at IS NULL OR julianday(d.expires_at) >= julianday(?))
     AND (o.valid_from IS NULL OR o.valid_from <= d.applicable_date)
     AND (o.valid_until IS NULL OR o.valid_until >= d.applicable_date)"""
@@ -467,8 +471,8 @@ _QUOTE_AVAILABLE = """d.currency = ? AND d.total_payable_amount BETWEEN 0 AND ?
     AND d.availability_status IN ('available', 'limited') AND d.available_spots > 0"""
 
 
-def _quote_params(conn):
-    return (_get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z", CURRENCY, MAX_SAFE_INTEGER)
+def _quote_params(conn, max_price_inr=None):
+    return (_get_meta(conn, "reference_clock") or "2027-04-01T00:00:00Z", CURRENCY, max_price_inr or MAX_SAFE_INTEGER)
 
 
 def _sightseeing_source(conn, name, where, params, *, q, category, group_id, free_cancellation, transfer,
@@ -524,7 +528,7 @@ def _sightseeing_source(conn, name, where, params, *, q, category, group_id, fre
     return source, source_params, rank, score
 
 
-def sightseeing_calendar_rows(*, destination, dates, **filters):
+def sightseeing_calendar_rows(*, destination, dates, max_price_inr=None, **filters):
     """Seek the newest quote per listing and day without scanning its version history."""
     _ensure_sightseeing_facts()
     with connect() as conn:
@@ -556,12 +560,68 @@ def sightseeing_calendar_rows(*, destination, dates, **filters):
                        MIN(pricing_unit) FILTER (WHERE state = 'open') AS min_unit,
                        MAX(pricing_unit) FILTER (WHERE state = 'open') AS max_unit
                 FROM latest GROUP BY date""",
-            (*source_params, *params, *_quote_params(conn), json.dumps(dates)),
+            (*source_params, *params, *_quote_params(conn, max_price_inr), json.dumps(dates)),
         ).fetchall()
 
 
-def sightseeing_rows(*, destination, date, limit, offset, closest=False, **filters):
+def sightseeing_booking_quote(conn, destination, offer_id, day, travelers=1):
+    """Resolve one active supplier mapping and its total for the party, with the dated eligibility rules of browsing."""
+    row = conn.execute(
+        f"""SELECT o.normalized_json, o.supplier, d.total_payable_amount, d.pricing_unit
+            FROM prism_offers o
+            JOIN prism_experience_groups e ON e.experience_group_id = o.canonical_id
+            JOIN prism_supplier_experience_mappings m ON m.offer_id = o.offer_id
+                AND m.experience_group_id = e.experience_group_id AND m.variant_id IS o.variant_id
+            {_LATEST_SIGHTSEEING_QUOTE}
+            WHERE o.offer_id = ? AND o.active = 1 AND e.active_status = 'active'
+                AND e.destination = ? AND m.mapping_status != 'rejected'
+                AND {_QUOTE_CURRENT} AND {_QUOTE_AVAILABLE} AND d.available_spots >= ?""",
+        (day, offer_id, destination, *_quote_params(conn), travelers),
+    ).fetchone()
+    if row is None:
+        return None
+    units = travelers if row["pricing_unit"] == "per_person" else 1
+    return json.loads(row["normalized_json"])["name"], row["supplier"], row["total_payable_amount"] * units
+
+
+def previous_sightseeing_booking(conn, request_id):
+    return conn.execute("SELECT * FROM prism_sightseeing_bookings WHERE request_id = ?", (request_id,)).fetchone()
+
+
+def insert_sightseeing_booking(conn, request, quote):
+    from app.lib.ref import generate_reference
+
+    for _ in range(10):
+        reference = "SG-" + generate_reference()
+        result = conn.execute(
+            """INSERT INTO prism_sightseeing_bookings
+               (reference, request_id, offer_id, source, destination, date, name, supplier, price_inr, confirmed_at, travelers)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(reference) DO NOTHING""",
+            (reference, request.request_id, request.offer_id, request.source, request.destination,
+             request.date, *quote, _now(), request.travelers),
+        )
+        if result.rowcount:
+            return previous_sightseeing_booking(conn, request.request_id)
+    raise RuntimeError("Could not allocate a sightseeing booking reference.")
+
+
+def get_sightseeing_booking(reference):
+    ensure_schema()
+    with connect() as conn:
+        return conn.execute("SELECT * FROM prism_sightseeing_bookings WHERE reference = ?", (reference,)).fetchone()
+
+
+def known_sightseeing_words(destination, words):
+    """The words of a request that name a listed attraction in this destination, for Clara."""
+    ensure_schema()
+    with connect() as conn:
+        name, where, params = _directory_scope(conn, "e", destination)
+        return _search_index(conn, "experience", name, " AND ".join(where), params).known(words)
+
+
+def sightseeing_rows(*, destination, date, limit, offset, closest=False, max_price_inr=None, sort=None, **filters):
     """Page attractions and hydrate only matching listings, all in the same read snapshot."""
+    lead = "lowest, " if sort == "price" else ""
     _ensure_sightseeing_facts()
     with connect() as conn:
         conn.execute("BEGIN")
@@ -581,18 +641,15 @@ def sightseeing_rows(*, destination, date, limit, offset, closest=False, **filte
         source, source_params, rank, score = _sightseeing_source(conn, name, where, params, closest=closest, **filters)
         if date:
             # Pick the newest version before checking eligibility. Never revive an old price after a blackout.
-            quote = """CROSS JOIN prism_experience_quotes d ON d.id = (
-                          SELECT id FROM prism_experience_quotes
-                          WHERE supplier_experience_mapping_id = m.mapping_id AND applicable_date = ?
-                          ORDER BY quote_version DESC LIMIT 1)"""
+            quote = _LATEST_SIGHTSEEING_QUOTE
             source_params.append(date)
             where.extend([_QUOTE_CURRENT, _QUOTE_AVAILABLE])
-            params.extend(_quote_params(conn))
+            params.extend(_quote_params(conn, max_price_inr))
             pricing = "d.total_payable_amount AS price_inr, d.pricing_unit, d.available_spots, d.source_type"
         else:
             quote = ""
             where.extend(["o.available = 1", "o.currency = ?", "o.total_price BETWEEN 0 AND ?"])
-            params.extend([CURRENCY, MAX_SAFE_INTEGER])
+            params.extend([CURRENCY, max_price_inr or MAX_SAFE_INTEGER])
             pricing = """o.total_price AS price_inr, NULL AS pricing_unit, NULL AS available_spots,
                          o.data_mode AS source_type"""
 
@@ -609,13 +666,13 @@ def sightseeing_rows(*, destination, date, limit, offset, closest=False, **filte
                     WHERE {" AND ".join(where)}
                     {shortlist}
                 ), groups_found AS (
-                    SELECT id, name, quality, priority, COUNT(*) AS listings FROM matches GROUP BY id
+                    SELECT id, name, quality, priority, COUNT(*) AS listings, MIN(price_inr) AS lowest FROM matches GROUP BY id
                 ), page AS (
-                    SELECT id FROM groups_found ORDER BY priority, quality DESC, name, id LIMIT ? OFFSET ?
+                    SELECT id, lowest FROM groups_found ORDER BY {lead}priority, quality DESC, name, id LIMIT ? OFFSET ?
                 ), totals AS (
                     SELECT COUNT(*) AS total, COALESCE(SUM(listings), 0) AS matching_offers FROM groups_found
                 ), details AS (
-                    SELECT h.*, e.experience_category AS category, o.dataset_profile, o.variant_id, o.supplier, o.normalized_json,
+                    SELECT h.*, p.lowest, e.experience_category AS category, o.dataset_profile, o.variant_id, o.supplier, o.normalized_json,
                            COALESCE(h.pricing_unit, (
                                SELECT CASE WHEN MIN(pricing_unit) = MAX(pricing_unit) THEN MIN(pricing_unit) END
                                FROM prism_experience_quotes
@@ -630,7 +687,7 @@ def sightseeing_rows(*, destination, date, limit, offset, closest=False, **filte
                     JOIN prism_experience_static_facts f ON f.offer_id = h.offer_id
                 )
                 SELECT * FROM totals LEFT JOIN details ON TRUE
-                ORDER BY misses, priority, quality DESC, name, id, price_inr, offer_id""",
+                ORDER BY misses, {lead}priority, quality DESC, name, id, price_inr, offer_id""",
             (*source_params, *params, limit, offset),
         ).fetchall()
     return dict(span), rows[0]["total"], rows[0]["matching_offers"], rows if rows[0]["id"] else []
@@ -2962,3 +3019,79 @@ def get_prism_reservation(reference: str) -> dict:
         if row is None:
             raise PrismReservationNotFound(f"No PRISM reservation found for reference '{clean}'.")
         return _format_prism_reservation_row(row)
+
+
+def holiday_hotel(property_id):
+    """One property as each supplier describes it."""
+    with connect() as conn:
+        return conn.execute(
+            """SELECT p.canonical_id, p.destination, p.canonical_name, p.lat, p.lng, p.star_category, p.quality_rating,
+                      p.property_type, p.check_in_time, p.check_out_time, o.normalized_json
+               FROM prism_canonical_properties p JOIN prism_offers o ON o.canonical_id=p.canonical_id AND o.kind='hotel' AND o.active=1
+               WHERE p.canonical_id=? ORDER BY o.offer_id""", (property_id,)).fetchall()
+
+
+def holiday_hotel_rows(nights, *, city=None, offer_ids=None):
+    """(rooms, current nightly prices) sold by suppliers for these nights. Reads only."""
+    with connect() as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='prism_hotel_rate_quotes'").fetchone():
+            return [], []
+        scope, param = (("p.destination=?", city) if offer_ids is None
+                        else ("o.offer_id IN (SELECT value FROM json_each(?))", canonical_json(offer_ids)))
+        offers = conn.execute(
+            f"""SELECT o.offer_id, o.supplier, o.normalized_json, o.room_group_id, p.canonical_id, p.destination, p.canonical_name,
+                       p.lat, p.lng, p.star_category, p.quality_rating, p.property_type, p.check_in_time, p.check_out_time,
+                       g.category, g.canonical_room_name, g.max_adults, g.max_children,
+                       r.rate_plan_id, r.meal_plan, r.refundable_status, r.minimum_stay, r.maximum_stay
+                FROM prism_offers o
+                JOIN prism_canonical_properties p ON p.canonical_id=o.canonical_id
+                JOIN prism_room_groups g ON g.room_group_id=o.room_group_id
+                JOIN prism_hotel_rate_plans r ON r.offer_id=o.offer_id
+                WHERE {scope} AND o.kind='hotel' AND o.active=1 AND p.active_status='active' AND g.active_status='active'
+                  AND r.active_status='active' AND g.max_adults > 0 AND g.max_children IS NOT NULL
+                ORDER BY o.offer_id""", (param,)).fetchall()
+        reference, currency, _ = _quote_params(conn)
+        quotes = conn.execute(
+            """SELECT r.offer_id, q.stay_date, q.total_payable_amount, q.available_inventory
+               FROM prism_hotel_rate_plans r
+               CROSS JOIN json_each(?) n
+               CROSS JOIN prism_hotel_rate_quotes q ON q.id = (
+                   SELECT id FROM prism_hotel_rate_quotes l WHERE l.rate_plan_id=r.rate_plan_id AND l.stay_date=n.value
+                   ORDER BY quote_version DESC LIMIT 1)
+               WHERE r.rate_plan_id IN (SELECT value FROM json_each(?)) AND q.pricing_unit='per_room_night' AND q.source_type<>'live'
+                 AND q.currency=? AND q.availability_status IN ('available','limited') AND q.available_inventory>0
+                 AND q.total_payable_amount IS NOT NULL
+                 AND (q.expires_at IS NULL OR julianday(q.expires_at) >= julianday(?))""",
+            (canonical_json(nights), canonical_json([o["rate_plan_id"] for o in offers]), currency, reference)).fetchall()
+        return offers, quotes
+
+
+def holiday_offer_rows(day, *, city=None, offer_ids=None):
+    """Read the latest dated quotes without triggering a facts refresh during package writes."""
+    with connect() as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='prism_experience_quotes'").fetchone():
+            return []
+        if offer_ids is not None:
+            source = """prism_offers o
+                JOIN prism_experience_groups e ON e.experience_group_id=o.canonical_id"""
+            scope, param = "o.offer_id IN (SELECT value FROM json_each(?))", canonical_json(offer_ids)
+        else:
+            source = """prism_experience_groups e
+                CROSS JOIN prism_offers o ON o.canonical_id=e.experience_group_id"""
+            scope, param = "e.destination=?", city
+        return conn.execute(
+            f"""SELECT e.experience_group_id, e.destination, e.canonical_name, e.experience_category,
+                       o.offer_id, o.variant_id, o.normalized_json, o.supplier, o.dataset_profile, o.data_mode,
+                       d.total_payable_amount, d.pricing_unit, d.available_spots, d.quote_version,
+                       d.base_amount, d.child_amount, dep.local_start_minute, dep.local_end_minute
+                FROM {source}
+                CROSS JOIN prism_supplier_experience_mappings m ON m.offer_id=o.offer_id
+                    AND m.experience_group_id=e.experience_group_id AND m.variant_id IS o.variant_id
+                {_LATEST_SIGHTSEEING_QUOTE.replace("CROSS JOIN", "LEFT JOIN")}
+                LEFT JOIN prism_experience_departures dep ON dep.departure_id=d.departure_id
+                WHERE {scope} AND o.active=1 AND e.active_status='active' AND m.mapping_status!='rejected'
+                  AND ((d.id IS NULL AND o.data_mode='sample_fixture')
+                       OR ({_QUOTE_CURRENT} AND {_QUOTE_AVAILABLE}
+                           AND (dep.departure_id IS NULL OR dep.operating_status IN ('open','limited'))))""",
+            (day, param, *_quote_params(conn)),
+        ).fetchall()

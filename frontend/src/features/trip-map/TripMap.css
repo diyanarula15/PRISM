@@ -1,0 +1,95 @@
+.trip-map {
+  --turn: -12deg;
+  --tilt: 52deg;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 268px;
+  perspective: 1000px;
+}
+.trip-map__plane {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: translateY(-6px) rotateX(var(--tilt)) rotateZ(var(--turn));
+  transition: transform 500ms var(--ease-out);
+}
+.trip-map__plane svg { display: block; overflow: visible; }
+.trip-map__shadow, .trip-map__layer, .trip-map__top { position: absolute; inset: 0; pointer-events: none; }
+.trip-map__shadow { transform: translate3d(8px, 14px, -34px); filter: blur(12px); opacity: .22; }
+.trip-map__layer { transform: translateZ(calc(var(--z) * -4px)); }
+.trip-map__layer path { fill: var(--color-canvas); stroke: color-mix(in srgb, var(--color-ink) 34%, var(--color-canvas)); stroke-width: 1; }
+.trip-map__land { fill: var(--color-canvas); stroke: var(--color-ink); stroke-width: 2; stroke-linejoin: round; }
+.trip-map__hatch { stroke: none; }
+.trip-map__top pattern path { stroke: var(--color-ink); stroke-width: 1; opacity: .13; }
+.trip-map__route { fill: none; stroke: var(--color-accent); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; animation: trip-map-draw 1600ms var(--ease-out) both; }
+
+.trip-map__pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: left 900ms var(--ease-spring), top 900ms var(--ease-spring);
+}
+/* Pins stand up from the tilted plane and keep facing the reader. */
+.trip-map__stand {
+  position: absolute;
+  bottom: 0;
+  left: -12px;
+  display: grid;
+  justify-items: center;
+  width: 24px;
+  height: 42px;
+  transform-origin: 50% 100%;
+  transform: rotateZ(calc(var(--turn) * -1)) rotateX(calc(var(--tilt) * -1));
+  transition: transform 500ms var(--ease-out);
+}
+.trip-map__stand::after { content: ''; position: absolute; top: 22px; bottom: 0; width: 2px; background: var(--color-ink); }
+.trip-map__head {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-canvas);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-ink);
+  font: 700 11px/1 var(--font-body);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 30%, transparent);
+  animation: trip-map-drop 620ms var(--ease-spring) both;
+}
+.trip-map__pin--hotel .trip-map__head { background: var(--color-ink); color: var(--color-canvas); }
+.trip-map__head svg { width: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.trip-map__name {
+  position: absolute;
+  bottom: 48px;
+  padding: 4px 10px;
+  border-radius: var(--radius-box);
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font: 500 var(--step--1)/1.3 var(--font-body);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 160ms;
+  pointer-events: none;
+}
+.trip-map__pin:hover { z-index: 1; }
+.trip-map__pin:hover .trip-map__name { opacity: 1; }
+.trip-map__pin:hover .trip-map__head { outline: 2px solid var(--color-ink); }
+.trip-map__caption { position: absolute; right: 0; bottom: 0; margin: 0; color: var(--ink-muted); font-size: var(--step--2); }
+@keyframes trip-map-drop { from { opacity: 0; transform: translateY(-46px); } }
+@keyframes trip-map-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .trip-map__plane, .trip-map__pin, .trip-map__stand { transition: none; }
+  .trip-map__route, .trip-map__head { animation: none; }
+}
+@media (max-width: 560px) {
+  .trip-map { grid-template-columns: 0; justify-content: center; height: 230px; overflow-x: clip; zoom: .72; }
+  .trip-map__caption { bottom: -8px; font-size: var(--step--1); }
+}
+
+.pkg__header--map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); align-items: center; column-gap: var(--space-3); }
+@media (max-width: 960px) { .pkg__header--map { display: block; } }

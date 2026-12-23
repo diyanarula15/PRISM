@@ -1,3 +1,4 @@
+import { journeyHref, useJourney } from '../../state/journey.js';
 /**
  * features/saved-trips/SavedTrips.jsx - "My saved trips": a modal listing the bookmarks.
  *
@@ -175,6 +176,7 @@ function TripCard({ trip, onChanged, onRemoved, onOpen }) {
 export default function SavedTrips({ onClose }) {
   const titleId = useId();
   const [packageId, setPackageId] = useState('');
+  const { pkg, stay, tours } = useJourney();
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [trips, setTrips] = useState([]);
   const [error, setError] = useState(null);
@@ -223,6 +225,18 @@ export default function SavedTrips({ onClose }) {
           <button type="button" className="btn saved-trip-btn" onClick={onClose}>Close</button>
         </header>
 
+        {(pkg || stay || tours.length > 0) && (
+          <section className="saved-trips__status" aria-label="Current holiday">
+            <strong>Current holiday on this browser</strong>
+            <a className="link-button" href={journeyHref('legacy')}>
+              {pkg ? pkg.country + ' · ' + formatDate(pkg.start) : 'Continue planning'}
+              {tours.length > 0 && ' · ' + plural(tours.length, 'tour')} →
+            </a>
+            {stay && <a className="link-button" href={'/?demo=prism&prism_itinerary=' + encodeURIComponent(stay.id)}>
+              {stay.hotel} · {stay.destination} →
+            </a>}
+          </section>
+        )}
         <form
           className="saved-trips__open"
           role="search"
@@ -257,7 +271,7 @@ export default function SavedTrips({ onClose }) {
 
         {status === 'ready' && trips.length === 0 && (
           <div className="saved-trips__status">
-            <p>No saved trips yet.</p>
+            <p>No bookmarked holidays yet.</p>
             <p>
               Open a planned holiday and choose “Save trip” to keep it here under a name you pick.
               Saving never books the holiday.

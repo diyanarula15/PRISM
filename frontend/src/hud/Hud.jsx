@@ -57,7 +57,7 @@ export default function Hud({ children, preferences, packageModifier, navActions
   }
 
   const sightseeing = mode === 'sightseeing' || mode === 'heritage';
-  const flow = mode === 'prism' || sightseeing;
+  const flow = !intro;
   return (
     <>
       {/* Only the intro gives scene/choreography.js a scroll track to measure. */}

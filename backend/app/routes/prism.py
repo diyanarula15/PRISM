@@ -49,6 +49,7 @@ from app.prism.schemas import (
     RippleRequest,
     RunEvalSuiteRequest,
     SaveItineraryRequest,
+    SightseeingBookingRequest,
     SaveTravelerProfileRequest,
     TravelerConsentRequest,
     UpdateItineraryRequest,
@@ -78,8 +79,11 @@ from app.services.prism_operator import (
     OperatorValidationError,
 )
 from app.services.prism_what_if import WhatIfApplyBlocked
-from app.services.prism_sightseeing import browse_sightseeing, sightseeing_calendar, sightseeing_facets
-from app.services import supplier_tours
+from app.services.prism_sightseeing import (
+    SightseeingConflict, book_sightseeing, browse_sightseeing, sightseeing_calendar,
+    sightseeing_facets, sightseeing_receipt,
+)
+from app.services import photos as photo_service, supplier_tours
 from app.services.prism_ingestion import (
     dismiss_quarantine_record,
     ensure_demo_catalogue_synced,
@@ -607,6 +611,7 @@ def operator_resolve_content(
 
 
 def _sightseeing_filters(
+    catalogue_only: bool = Query(default=False),
     destination: str = Query(default="Dubai", min_length=1, max_length=100, pattern=r".*\S.*"),
     q: str | None = Query(default=None, max_length=200),
     country: str | None = Query(default=None, max_length=100),
@@ -621,12 +626,14 @@ def _sightseeing_filters(
     language: str | None = Query(default=None, max_length=32),
     meal: bool | None = Query(default=None),
     max_duration_minutes: int | None = Query(default=None, ge=1, le=1440),
+    max_price_inr: int | None = Query(default=None, ge=1, le=10_000_000),
+    sort: str | None = Query(default=None, pattern=r"^price$"),
 ):
     return dict(
-        destination=destination, q=q, country=country, supplier=supplier, refundable=refundable,
+        destination=destination, q=q, country=country, supplier=supplier, refundable=refundable, catalogue_only=catalogue_only,
         meal_type=meal_type, category=category, group_id=group_id,
         free_cancellation=free_cancellation, transfer=transfer, guided=guided, language=language, meal=meal,
-        max_duration_minutes=max_duration_minutes,
+        max_duration_minutes=max_duration_minutes, max_price_inr=max_price_inr, sort=sort,
     )
 
 
@@ -698,10 +705,28 @@ def search_experiences(
 
 
 @router.get('/catalogue/experiences/facets')
-def experience_facets(destination: str | None = Query(default=None)):
+def experience_facets(destination: str | None = Query(default=None), catalogue_only: bool = False):
     """Counts behind each listing filter, plus how many records the last refresh had to re-extract."""
     ensure_demo_catalogue_synced()
-    return sightseeing_facets(destination)
+    return sightseeing_facets(destination, catalogue_only)
+
+
+@router.post('/sightseeing/bookings')
+def confirm_sightseeing(request: SightseeingBookingRequest):
+    """Record one simulated tour booking without payment or supplier reservation."""
+    try:
+        return book_sightseeing(request)
+    except SightseeingConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get('/sightseeing/bookings/{reference}')
+def lookup_sightseeing(reference: str):
+    """Retrieve a standalone demo receipt independent of the current catalogue."""
+    receipt = sightseeing_receipt(reference)
+    if receipt is None:
+        raise HTTPException(status_code=404, detail="Sightseeing booking not found.")
+    return receipt
 
 
 @router.get('/sightseeing/listings/{listing_id}')
@@ -711,6 +736,23 @@ def sightseeing_listing(listing_id: str):
     if detail is None:
         raise HTTPException(status_code=404, detail="Tour listing not found")
     return detail
+
+
+@router.get('/sightseeing/photos/{slug}')
+def sightseeing_photo(
+    slug: str,
+    w: int | None = Query(default=640, ge=80, le=720),
+    if_none_match: str | None = Header(default=None),
+):
+    """Serve a verified local Wikimedia Commons photo for a sample-catalogue sightseeing attraction."""
+    path = photo_service.sightseeing_photo_path(slug)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Sightseeing photo not found.")
+    data, etag = photo_service.cached_image_bytes(path, width=w)
+    headers = {'ETag': etag, 'Cache-Control': 'public, max-age=86400'}
+    if if_none_match and if_none_match.strip() == etag:
+        return Response(status_code=304, headers=headers)
+    return Response(content=data, media_type='image/jpeg', headers=headers)
 
 
 # ------------------------------------------------------------------ Feature #01: Supplier Ingestion

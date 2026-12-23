@@ -1,3 +1,5 @@
+import { SupplierOfferSummary } from './SupplierOfferSummary.jsx';
+import { journeyHref, stayCities, useJourney } from '../state/journey.js';
 // The backend returns events in itinerary order; this component only formats them.
 
 import { useEffect, useRef } from 'react';
@@ -10,8 +12,9 @@ import {
   openHotelDetails,
   previewRemoveAttraction,
 } from '../state/bookingStore.js';
-import { formatDay, formatDuration, formatINR, formatTime, humanize, plural } from './format.js';
+import { formatDay, formatDuration, formatINR, formatLocalDateTime, formatTime, humanize, plural } from './format.js';
 import { rippleStep } from './itineraryRipple.js';
+import { EventSupplier } from './HolidaySuppliers.jsx';
 import './AttractionDetails.css'; // styles the attraction name button below
 
 const DAY_TITLE = {
@@ -58,6 +61,8 @@ function describe(event, day, preview = false) {
           formatDuration(d.duration_minutes),
           d.stops == null ? null : d.stops === 0 ? 'Non-stop' : plural(d.stops, 'stop'),
           plural(event.quantity, 'seat'),
+          d.live_offer?.checked_bag && d.live_offer.checked_bag !== 'none' ? `${d.live_offer.checked_bag} checked` : null,
+          d.live_offer ? `TBO fare checked ${formatLocalDateTime(d.live_offer.checked_at)}` : null,
         ],
       ];
     case 'TRANSFER':
@@ -95,6 +100,8 @@ function describe(event, day, preview = false) {
           d.stars ? `${d.stars}★` : null,
           d.area,
           `${d.room?.name ?? 'Room'} × ${d.rooms}`,
+          d.room?.meal,
+          d.room?.supplier && `Sold by ${d.room.supplier}`,
           `${plural(d.nights, 'night')}, ${formatDay(event.start)} – ${formatDay(event.end)}`,
           d.check_in_from ? `Check-in from ${d.check_in_from}` : null,
         ],
@@ -108,11 +115,14 @@ function describe(event, day, preview = false) {
           type="button"
           className="attraction-link"
           aria-haspopup="dialog"
-          onClick={() => openAttractionDetails({ attraction_id: event.catalog_id, item_id: event.item_id, date: day })}
+          onClick={() => openAttractionDetails({
+            attraction_id: event.catalog_id, item_id: event.item_id, date: day, offer: d.supplier_offer,
+          })}
         >
           {event.name}
         </button>,
-        [humanize(d.category), formatDuration(d.visit_minutes), plural(event.quantity, 'ticket')],
+        [humanize(d.category), formatDuration(d.supplier_offer?.duration_minutes ?? d.visit_minutes),
+          !d.supplier_offer && plural(event.quantity, 'ticket')],
       ];
     default:
       return [formatTime(event.start), event.name, []];
@@ -177,21 +187,26 @@ function DelayButton({ event }) {
   );
 }
 
-function Event({ event, day, editable, preview, highlight, ripple }) {
+// A link from another page jumps straight there: a smooth scroll is cut short while the page is still loading.
+function bringIntoView(element, { instant, itemId }) {
+  const still = instant || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  element?.scrollIntoView?.({ behavior: still ? 'instant' : 'smooth', block: itemId ? 'center' : 'start' });
+}
+
+function Event({ event, day, editable, preview, highlight, ripple, supplier }) {
   const rowRef = useRef(null);
   const [time, title, detail] = describe(event, day, preview);
   const price = event.price_inr == null ? '' : event.price_inr === 0 ? 'Free' : formatINR(event.price_inr);
-  const isHighlighted = !preview && Boolean(highlight?.itemId && highlight.itemId === event.item_id);
+  const isHighlighted = !preview && Boolean(highlight?.itemId && highlight.itemId === event.item_id
+    && (!highlight.date || highlight.date === day)); // a hotel is on two days: check-in and check-out
   const step = rippleStep(ripple, event);
   const highlightCls = isHighlighted ? ` event--clara-${highlight.kind || 'inspecting'}` : '';
 
   useEffect(() => {
-    if (isHighlighted && rowRef.current?.scrollIntoView) {
-      rowRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (isHighlighted) bringIntoView(rowRef.current, highlight);
   }, [isHighlighted, highlight?.kind]);
 
-  // Photos appear only in the attraction and hotel detail drawers, not in the timeline.
+  const photo = event.kind === 'ATTRACTION' && event.display_details?.image_url;
   return (
     <li
       ref={rowRef}
@@ -200,11 +215,12 @@ function Event({ event, day, editable, preview, highlight, ripple }) {
       data-item-id={event.item_id}
     >
       <div className="event__time">{time}</div>
-      <div className="event__body">
+      <div className={`event__body${photo ? ' event__body--photo' : ''}`}>
+        {photo && <img className="event__photo" src={photo} alt="" loading="lazy" decoding="async" />}
         {isHighlighted && (
           <p className="event__clara-pill" role="status">
             <span className="event__clara-dot" aria-hidden="true" />
-            <span>Clara · {highlight.label || (highlight.kind === 'updated' ? 'Updated live' : 'Inspecting')}</span>
+            <span>{highlight.kind === 'arrived' ? highlight.label : `Clara · ${highlight.label || (highlight.kind === 'updated' ? 'Updated live' : 'Inspecting')}`}</span>
           </p>
         )}
         <p className="event__name">
@@ -218,6 +234,8 @@ function Event({ event, day, editable, preview, highlight, ripple }) {
             ))}
           </ul>
         )}
+        {event.display_details?.supplier_offer && <SupplierOfferSummary offer={event.display_details.supplier_offer} />}
+        {event.kind !== 'CHECK_OUT' && <EventSupplier item={supplier} event={event} editable={editable} />}
         {editable && <EventActions event={event} />}
         {!preview && event.item_id === 'flight:arrival' && <DelayButton event={event} />}
       </div>
@@ -232,14 +250,15 @@ function Event({ event, day, editable, preview, highlight, ripple }) {
  *   preview: an unsaved option (pick-your-trip): no delay, change or detail buttons, since no package exists yet.
  * @returns {JSX.Element}
  */
-export default function DayTimeline({ days, editable = false, preview = false }) {
+export default function DayTimeline({ days, editable = false, preview = false, suppliers = null }) {
   const highlight = useStore(bookingStore, (s) => s.claraHighlight);
   const saved = useStore(bookingStore, (s) => s.itineraryRipple);
+  const { tours, stay } = useJourney();
   const ripple = !preview && saved?.started ? saved : null;
   const dayRefs = useRef({});
   useEffect(() => {
     if (!preview && highlight?.date && !highlight.itemId) {
-      dayRefs.current[highlight.date]?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      bringIntoView(dayRefs.current[highlight.date], highlight);
     }
   }, [preview, highlight?.date, highlight?.itemId]);
 
@@ -261,9 +280,19 @@ export default function DayTimeline({ days, editable = false, preview = false })
             </h4>
             {day.overnight && <span className="day__night">Night at {day.overnight.name}</span>}
           </header>
+          {!preview && stayCities.includes(day.city) && <div>
+            <a className="link-button holiday-day-link" href={journeyHref('sightseeing', { destination: day.city, date: day.date })}>
+              Explore tours for this day →
+            </a>
+            {tours.filter(t => t.source === 'catalogue' && t.destination === day.city && t.date === day.date).map(t =>
+              <p className="results__muted" key={t.offer_id}><a href="#holiday-links">Separate tour · {t.name} {t.reference || '· Shortlisted'}</a></p>)}
+            {stay?.destination === day.city && stay.start === day.date &&
+              <p className="results__muted"><a href="#holiday-links">Linked stay · {stay.hotel}</a></p>}
+          </div>}
           <ol className="events">
             {day.events.map((event) => (
-              <Event key={`${event.kind}:${event.item_id}`} event={event} day={day.date} editable={editable && !preview} preview={preview} highlight={highlight} ripple={ripple} />
+              <Event key={`${event.kind}:${event.item_id}`} event={event} day={day.date} editable={editable && !preview} preview={preview} highlight={highlight} ripple={ripple}
+                supplier={suppliers?.items.find((item) => item.item_id === event.item_id)} />
             ))}
           </ol>
           {editable && !preview && day.day_type !== 'DEPARTURE' && (

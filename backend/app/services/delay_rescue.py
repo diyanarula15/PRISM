@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError
 from app.engine.model import Package
 from app.engine.scenario import (ABSORBED, REPAIRED, SUPPORTED_DELAYS, UNRECOVERABLE,
                                  exact_absorbed_tolerance, simulate_arrival_delay)
+from app.prism.holiday_offers import for_package
 from app.repositories import packages as repo
 from app.rules.common import EDITED
 from app.services.change_view import changed_item_view, violation_view
@@ -135,12 +136,14 @@ def scenario_view(result, stored, catalog, base_version: int) -> dict:
 
 
 def preview(stored, command, catalog) -> dict:
+    catalog = for_package(catalog, stored.package)
     result = simulate_arrival_delay(stored.package, command.delay_minutes, catalog)
     return scenario_view(result, stored, catalog, command.base_version)
 
 
 def sweep(stored, base_version: int, catalog) -> dict:
     """All four supported delays, computed by the same function as an individual preview."""
+    catalog = for_package(catalog, stored.package)
     results = [simulate_arrival_delay(stored.package, m, catalog) for m in SUPPORTED_DELAYS]
     views = [scenario_view(r, stored, catalog, base_version) for r in results]
     absorbed = [r.delay_minutes for r in results if r.outcome == ABSORBED]
@@ -177,11 +180,12 @@ def apply(package_id: str, command, token: str | None, catalog):
     outcome = {}
 
     def change_fn(stored):
-        result = simulate_arrival_delay(stored.package, command.delay_minutes, catalog)
+        names = for_package(catalog, stored.package)
+        result = simulate_arrival_delay(stored.package, command.delay_minutes, names)
         if result.outcome != REPAIRED:
             raise ChangeInvalid(
                 "Nothing needs to change for this delay." if result.outcome == ABSORBED else result.explanation,
-                [violation_view(v, catalog) for v in result.violations])
+                [violation_view(v, names) for v in result.violations])
         proposed = result.proposed_package
         if token is not None and token != delay_token(command.base_version, command.delay_minutes, proposed):
             raise PreviewOutdated()
@@ -189,10 +193,12 @@ def apply(package_id: str, command, token: str | None, catalog):
         assert proposed.arrival_flight == stored.package.arrival_flight
         assert proposed.return_flight == stored.package.return_flight
         outcome["result"] = result
+        outcome["names"] = names
         return proposed
 
     saved = repo.modify_package(package_id, command.base_version, change_fn)
     r = outcome["result"]
+    names = outcome["names"]
     change = {
         "kind": command.kind,
         "delay_minutes": command.delay_minutes,
@@ -203,9 +209,9 @@ def apply(package_id: str, command, token: str | None, catalog):
         "old_total_inr": r.original_total_inr,
         "new_total_inr": r.proposed_total_inr,
         "price_difference_inr": r.price_difference_inr,
-        "changed_items": [changed_item_view(c, catalog) for c in r.changed_items],
-        "automatic_repairs": [changed_item_view(c, catalog) for c in r.automatic_repairs],
-        "removed_activities": [changed_item_view(c, catalog) for c in r.removed_activities],
+        "changed_items": [changed_item_view(c, names) for c in r.changed_items],
+        "automatic_repairs": [changed_item_view(c, names) for c in r.automatic_repairs],
+        "removed_activities": [changed_item_view(c, names) for c in r.removed_activities],
         "warnings": list(r.warnings),
     }
     return saved, change

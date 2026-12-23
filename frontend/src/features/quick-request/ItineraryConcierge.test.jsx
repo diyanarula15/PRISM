@@ -84,6 +84,14 @@ async function openChat(user) {
 }
 
 describe('parseItineraryCommand (Clara live decisions)', () => {
+  it('adds a tour by name and leaves booking to the traveler', () => {
+    const add = (text) => parseItineraryCommand(text, { pkg: MOCK_PKG });
+    expect(add('add the night safari on day 2')).toMatchObject({ kind: 'ADD_ATTRACTION', dayNumber: 2, words: ['night', 'safari'] });
+    expect(add('book everything').kind).toBe('CONFIRM_HELP');
+    expect(add('book a cheaper hotel').kind).not.toBe('ADD_ATTRACTION');
+    expect(add('tell me a joke').kind).toBe('UNKNOWN');
+  });
+
   it('uses measured travel time and hotel stars for personalized routes without winner labels', () => {
     const options = [
       { option_id: 'one', metrics: { travel_minutes: 400, weighted_hotel_stars: 4 } },
@@ -147,7 +155,7 @@ describe('Clara remembers what was just discussed', () => {
     expect(better.pref).toMatchObject({ upgrade: true, cheaper: false, requestedAmenities: ['pool'] });
     const another = parseItineraryCommand('show me another', { pkg: MOCK_PKG, previous: { ...hotel, exclude: ['h-2'] } });
     expect(another).toMatchObject({ kind: 'SWAP_HOTEL', exclude: ['h-2'] });
-    expect(parseItineraryCommand('hello', { pkg: MOCK_PKG, previous: hotel }).kind).toBe('UNKNOWN');
+    expect(parseItineraryCommand('hello', { pkg: MOCK_PKG, previous: hotel }).kind).toBe('ANSWER');
   });
 });
 
@@ -257,7 +265,7 @@ describe('ItineraryConcierge safe preview-before-apply, undo & silent typed UX',
 
     await user.click(screen.getByRole('button', { name: /Undo swap \(restore Senso-ji Temple\)/i }));
     await waitFor(() => {
-      expect(screen.getByText(/Undone — I've restored Senso-ji Temple/i)).toBeTruthy();
+      expect(screen.getByText(/Undone. Senso-ji Temple is back/i)).toBeTruthy();
     });
     expect(bookingStore.getState().result.response.package.version).toBe(5);
   });

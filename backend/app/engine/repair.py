@@ -16,6 +16,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from types import SimpleNamespace
 
+from app.prism.holiday_offers import for_package
 from app.engine import dependencies as dep
 from app.engine.constraints import (LOCKED_CHOICE_INCOMPATIBLE, HotelLock, PlanningConstraints,
                                     TransferLock)
@@ -23,10 +24,11 @@ from app.engine.flights import (compatible_arrivals, compatible_returns, find_ar
                                 find_return_flights)
 from app.engine.hotels import find_hotel_options, min_rooms
 from app.engine.model import ARRIVAL_LEG, DEPARTURE_LEG, Package, intercity_leg_id
-from app.engine.schedule import classify_days, find_start, fits, make_visit, transfer_blocks
+from app.engine.schedule import classify_days, find_start, fits, make_visit, refit, transfer_blocks
 from app.engine.transfers import (find_arrival_transfers, find_intercity_transfers,
                                   find_return_transfers)
 from app.export.to_trip import to_trip_json
+from app.lib.catalog_identity import canonical_json
 from app.lib.time import at, overlaps, parse_dt
 from app.rules.common import EDITED, FlightSel, Party, Stay, TransferSel, Violation, Visit
 from app.rules.attractions import check_attractions
@@ -161,6 +163,7 @@ def component_ids(trip: dict, pkg: Package) -> dict[str, str]:
 
 def propose_repair(existing_package: Package, constraints: PlanningConstraints, catalog) -> ChangeProposal:
     old = existing_package
+    catalog = for_package(catalog, old)
     try:
         return _repair(old, constraints, catalog)
     except _Reject as r:
@@ -340,7 +343,9 @@ def _repair(old: Package, con: PlanningConstraints, cat) -> ChangeProposal:
         taken = blocks + [(p.start, p.end) for p in placed]
         ok_place = a is not None and slot is not None and slot.kind != "DEPARTURE" and a["city"] == slot.city
         cur = next((v for v in old.visits if v.attraction_id == r.attraction_id), None)
-        if ok_place and cur and cur.start.date() == r.day and (r.start in (None, cur.start)) \
+        ticket = a.get("supplier_offer") if a else None
+        same_ticket = ticket is None or (cur and canonical_json(ticket) == cur.supplier_offer)
+        if ok_place and cur and same_ticket and cur.start.date() == r.day and (r.start in (None, cur.start)) \
                 and fits(a, r.day, cur.start, taken):
             placed.append(cur)                     # already there and still fine: untouched
             continue
@@ -381,7 +386,7 @@ def _repair(old: Package, con: PlanningConstraints, cat) -> ChangeProposal:
         # the visit no longer fits: move it within its day, otherwise it has to go
         hit_required = any(overlaps((v.start, v.end), (p.start, p.end)) for p in placed
                            if p.attraction_id in required_ids)
-        start = find_start(a, day, taken, prefer=v.start)
+        start = refit(a, day, v.start, taken)
         scope_id = dep.visits_scope(day)
         if scope_id not in scope:
             raise _Reject([Violation(REPAIR_OUT_OF_SCOPE, f"Visit {v.attraction_id} on {day.isoformat()} "

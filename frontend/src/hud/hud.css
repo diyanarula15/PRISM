@@ -376,6 +376,9 @@ html { scrollbar-gutter: stable; }
   pointer-events: auto;
 }
 
+/* Clara makes the panel tall enough to cut through the headline, so the headline steps aside. */
+.scroll-track:not(.scroll-track--flow) .hud:has(.talk-fill) .hero { visibility: hidden; }
+
 /* Phones: the stacked fields are tall, so the panel keeps to the bottom third (scrolling inside)
    rather than covering the headline. */
 @media (max-width: 767px) {
@@ -606,7 +609,7 @@ html { scrollbar-gutter: stable; }
   .nav__wordmark { display: none; }
 }
 
-/* Hotels and sightseeing stack their content below the shared nav over the settled scene. */
+/* Every page without the intro stacks its content below the shared nav over the settled scene. */
 .scroll-track--flow .hud {
   position: relative;
   display: block;

@@ -62,7 +62,7 @@ def test_upgrade_real_legacy_database_copy_preserves_all_user_data(tmp_path, mon
     db.create_tables()  # idempotent repeat
 
     after = get_migration_status(copy_db)
-    assert after["schema_version"] == 11
+    assert after["schema_version"] == 12
     assert after["pending"] == []
     assert after["trigger_count"] == 4
     assert "prism_knowledge_graph_edges" in after["views"]

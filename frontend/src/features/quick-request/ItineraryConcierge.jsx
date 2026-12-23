@@ -17,7 +17,7 @@ import { playEarcon } from '../../services/speech/earcons.js';
 import { createSpeechController, isSpeechSupported } from '../../services/speech/speechRecognizer.js';
 import { addClaraMessage, bookingStore, clearClaraHighlight, openChange, setClaraOpen } from '../../state/bookingStore.js';
 import { useStore } from '../../state/store.js';
-import { formatINR, formatSignedINR } from '../format.js';
+import { formatDay, formatINR, formatSignedINR, plural, scrollToPlanner } from '../format.js';
 import ClaraMedallion from './ClaraMedallion.jsx';
 import {
   applyClaraProposal,
@@ -26,20 +26,51 @@ import {
   parseItineraryCommand,
   undoClaraAction,
 } from './itineraryActions.js';
+import { freestDay, visitsOn } from './tripAnswers.js';
 import './QuickRequest.css';
 
-const PACKAGE_SUGGESTIONS = [
-  { label: 'Shift an attraction', text: 'Shift the attraction on Day 2 to something else' },
-  { label: 'Compare cheaper hotel', text: 'Find a cheaper hotel' },
-  { label: 'Test +3h flight delay', text: 'What if our flight is delayed by 3 hours?' },
-  { label: 'Save this trip', text: 'Save this trip' },
-];
+/** What to try first, written for the trip on screen. */
+function tripSuggestions(pkg) {
+  const open = freestDay(pkg);
+  const visited = pkg.days?.find((d) => visitsOn(d).length);
+  return [
+    ...(visited ? [{ label: `What’s on Day ${visited.day_number}?`, text: `What is on day ${visited.day_number}?` }] : []),
+    ...(open ? [{ label: `Add something to Day ${open.day_number}`, text: `Show attractions for day ${open.day_number}` }] : []),
+    { label: 'Find a cheaper hotel', text: 'Find a cheaper hotel' },
+    { label: 'What if our flight is late?', text: 'What if our flight is delayed by 3 hours?' },
+    { label: 'Save this trip', text: 'Save this trip' },
+  ];
+}
 
 const OPTION_SUGGESTIONS = [
-  { label: 'Pick cheapest', text: 'Pick the cheapest option' },
-  { label: 'Pick fastest', text: 'Pick the fastest option' },
-  { label: 'Pick best rated', text: 'Choose the best rated option' },
+  { label: 'Which is cheapest?', text: 'Which is the cheapest?' },
+  { label: 'Which is fastest?', text: 'Which is the fastest?' },
+  { label: 'Pick the best rated', text: 'Choose the best rated option' },
 ];
+
+const ICONS = {
+  close: 'M6 6l12 12M18 6L6 18',
+  send: 'M12 19V5M6 11l6-6 6 6',
+  play: 'M8 5.5v13l10-6.5z',
+  stop: 'M7 7h10v10H7z',
+  voice: 'M4 10v4h3l5 4V6L7 10zM15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10',
+  mute: 'M4 10v4h3l5 4V6L7 10zM16 10l5 5M21 10l-5 5',
+};
+function Icon({ name }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** Clara's compass, as on her voice button. */
+const Mark = () => (
+  <svg className="clara-mark" viewBox="0 0 32 32" aria-hidden="true">
+    <circle cx="16" cy="16" r="14.5" />
+    <path d="M16 6.5l2.6 6.9 6.9 2.6-6.9 2.6L16 25.5l-2.6-6.9L6.5 16l6.9-2.6z" />
+  </svg>
+);
 
 /** True while the trip is on screen. The chat belongs to the trip, so it steps aside when the traveler scrolls back up to the form. */
 function useTripInView() {
@@ -56,18 +87,13 @@ function useTripInView() {
 
 export default function ItineraryConcierge({ pkg = null, options = null, onOpenAtlas, speechCtor }) {
   const isOptionsMode = Boolean(!pkg && Array.isArray(options) && options.length > 0);
+  const suggestions = pkg ? tripSuggestions(pkg) : OPTION_SUGGESTIONS;
   const [input, setInput] = useState('');
   const open = useStore(bookingStore, (s) => s.claraOpen);
   const tripInView = useTripInView();
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState([]);
   const said = useStore(bookingStore, (s) => s.claraMessages);
-  const messages = said.length ? said : [{
-    from: 'clara',
-    text: isOptionsMode
-      ? 'Tell me which option feels right (cheapest, fastest, or best rated) and I will open it for you.'
-      : 'Ask me to shift an attraction, compare a cheaper hotel, test a flight delay, or save this trip.',
-  }];
   const [unread, setUnread] = useState(false);
   const [pendingProposal, setPendingProposal] = useState(null);
   const [lastUndo, setLastUndo] = useState(null);
@@ -98,8 +124,8 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
   // The last thing asked about, so "something cheaper" or "with a pool" continues it instead of starting over.
   const topicRef = useRef(null);
 
-  const say = (text) => {
-    addClaraMessage('clara', text);
+  const say = (text, extra) => {
+    addClaraMessage('clara', text, extra);
     if (!openRef.current) setUnread(true);
   };
 
@@ -155,8 +181,8 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       });
       if (!mountedRef.current) return;
       playEarcon(outcome.ok ? 'complete' : 'error');
+      setPendingProposal(null); // a change that did not fit will not fit on a second try
       if (outcome.ok) {
-        setPendingProposal(null);
         setLastUndo(outcome.undoAction ?? null);
         setQuickPicks(outcome.quickPicks ?? []);
         showChangeOnPage();
@@ -216,6 +242,7 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       delayOpen: getActiveBookingDelayOpen(),
       hasProposal: Boolean(pendingProposal),
       previous: topicRef.current,
+      places: (bookingStore.getState().meta.data?.countries ?? []).flatMap((country) => [country.name, ...(country.cities ?? [])]),
     });
 
     if (cmd.kind === 'CONFIRM') {
@@ -226,8 +253,10 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       dismissProposal();
       return;
     }
+    // A question does not withdraw the change that is waiting for an answer.
+    const keepProposal = cmd.kind === 'ANSWER' && !cmd.answer.asks ? pendingProposal : null;
     setQuickPicks([]);
-    setPendingProposal(null);
+    setPendingProposal(keepProposal);
 
     if (cmd.kind === 'UNDO_LAST') {
       if (lastUndoRef.current) {
@@ -242,9 +271,10 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
 
     if (cmd.kind === 'UNKNOWN') {
       const hint = isOptionsMode
-        ? 'Say "pick the cheapest", "pick the fastest", or "choose the best rated" and I will select it for you.'
-        : 'Try asking me to shift an attraction on Day 2, compare a cheaper hotel, test a 3-hour flight delay, or save this trip.';
+        ? 'I’m not sure I follow. I can compare these holidays and open the one you like.'
+        : 'I’m not sure I follow. I can tell you about this holiday or change it. You could try one of these.';
       say(hint);
+      setQuickPicks(suggestions);
       playEarcon('error');
       if (fromVoice) speakLine(hint);
       return;
@@ -266,9 +296,11 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
       }
       playEarcon(outcome.ok ? 'complete' : 'error');
       const suggestedId = outcome.pendingProposal?.suggestedId;
-      topicRef.current = cmd.pref ? { ...cmd, exclude: [...(cmd.exclude ?? []), ...(suggestedId ? [suggestedId] : [])] } : null;
-      say(outcome.speech);
-      setPendingProposal(outcome.pendingProposal ?? null);
+      if (cmd.pref) topicRef.current = { ...cmd, exclude: [...(cmd.exclude ?? []), ...(suggestedId ? [suggestedId] : [])] };
+      else if (cmd.kind !== 'ANSWER') topicRef.current = cmd.kind === 'MOVE_ATTRACTION' ? { visit: cmd.named.ev.name } : null;
+      else if (cmd.answer.visit || cmd.answer.option) topicRef.current = { visit: cmd.answer.visit, option: cmd.answer.option };
+      say(outcome.speech, { ...(outcome.rows?.length && { rows: outcome.rows }), ...(outcome.link && { link: outcome.link }) });
+      setPendingProposal(outcome.pendingProposal ?? keepProposal);
       setQuickPicks(outcome.quickPicks ?? []);
       // Only auto-speak out loud when the traveler spoke via microphone; typed/clicked requests stay silent.
       if (fromVoice) speakLine(outcome.speech);
@@ -385,34 +417,40 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
           ? 'Composing'
           : isSpeaking
             ? 'Speaking'
-            : pendingProposal
-              ? 'Review change'
-              : isOptionsMode ? 'Helps you choose' : 'Helps you adjust this trip';
+            : isOptionsMode
+              ? `Comparing ${plural(options.length, 'holiday')}`
+              : `${pkg.country}, ${[pkg.start_date, pkg.end_date].map((date) => formatDay(date).replace(/^\w+ /, '')).join(' to ')}`;
   const active = isListening || isComposing || isSpeaking;
 
-  const lastReplyIndex = messages.findLastIndex((m) => m.from === 'clara');
+  const lastReplyIndex = said.findLastIndex((m) => m.from === 'clara');
   // Never hide Clara's reply text behind voice synthesis latency.
   const textOf = (message, index) => (
     index === lastReplyIndex && voiceSettings.enabled && isSpeaking && spokenSubtitle ? spokenSubtitle : message.text
   );
-  const suggestions = isOptionsMode ? OPTION_SUGGESTIONS : PACKAGE_SUGGESTIONS;
   const activeStep = steps.at(-1)?.label;
+  const idle = !busy && !isListening && !isTranscribing;
+  function pick({ text, action }) {
+    if (action !== 'EDIT_SEARCH') return void runCommand(text);
+    showChangeOnPage();
+    scrollToPlanner();
+  }
 
   return createPortal(
     <div
-      className={`clara-dock concierge--itinerary${open ? ' is-open' : ''}${tripInView || active ? '' : ' is-away'}`}
+      className={`clara-dock${open ? ' is-open' : ''}${tripInView || active ? '' : ' is-away'}`}
       onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); closeChat(); } }}
     >
       {open && (
-        <section id="clara-chat" className={`clara-chat concierge is-state-${medallionState}`} aria-label="Chat with Clara">
+        <section id="clara-chat" className="clara-chat" aria-label="Chat with Clara">
           <header className="clara-chat__head">
-            <span className={`concierge__status-dot${active ? ' is-live' : ''}`} aria-hidden="true" />
+            <Mark />
             <p className="clara-chat__who"><strong>Clara</strong> <span>{status}</span></p>
             <button
               type="button"
-              className={`concierge__tool${voiceSettings.enabled ? ' is-on' : ' is-muted'}`}
+              className="clara-chat__icon"
               aria-pressed={voiceSettings.enabled}
               aria-label="Clara's voice"
+              title={voiceSettings.enabled ? 'Clara reads replies to spoken questions. Turn off' : 'Let Clara read replies to spoken questions'}
               onClick={() => {
                 unlockConciergeAudio();
                 const next = !voiceSettings.enabled;
@@ -420,30 +458,44 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
                 if (!next) speakerRef.current?.stop();
               }}
             >
-              {voiceSettings.enabled ? 'Voice on' : 'Voice off'}
+              <Icon name={voiceSettings.enabled ? 'voice' : 'mute'} />
             </button>
-            <button type="button" className="clara-chat__close" aria-label="Close chat" onClick={closeChat}>×</button>
+            <button type="button" className="clara-chat__icon" aria-label="Close chat" onClick={closeChat}><Icon name="close" /></button>
           </header>
 
           <div className="clara-chat__thread" ref={threadRef}>
+            {!said.length && (
+              <div className="clara-chat__welcome">
+                <p>{isOptionsMode ? 'Which of these feels right?' : `What shall we change in ${pkg.country}?`}</p>
+                <span>{isOptionsMode ? 'Ask me to compare them, then I will open the one you like.' : 'Ask about any day, cost or flight. I show you every change before I make it.'}</span>
+              </div>
+            )}
             <ol className="clara-chat__messages" role="log" aria-label="Conversation with Clara">
-              {messages.map((message, index) => (
+              {said.map((message, index) => (
                 <li key={index} className={`clara-chat__message is-${message.from}`}>
-                  <span>{textOf(message, index)}</span>
-                  {index === lastReplyIndex && voiceSettings.enabled && (
-                    <button
-                      type="button"
-                      className={`concierge__replay${isAudioBlocked ? ' is-blocked' : ''}`}
-                      aria-label={isSpeaking ? 'Stop speaking' : 'Play this reply'}
-                      onClick={() => {
-                        unlockConciergeAudio();
-                        if (isSpeaking) speakerRef.current?.stop();
-                        else speakLine(message.text, { force: true });
-                      }}
-                    >
-                      {isSpeaking ? '■' : isAudioBlocked ? '▸ Tap to hear' : '▸'}
-                    </button>
+                  <p>
+                    {textOf(message, index)}
+                    {index === lastReplyIndex && voiceSettings.enabled && (
+                      <button
+                        type="button"
+                        className={`clara-chat__play${isAudioBlocked ? ' is-blocked' : ''}`}
+                        aria-label={isSpeaking ? 'Stop speaking' : 'Play this reply'}
+                        onClick={() => {
+                          unlockConciergeAudio();
+                          if (isSpeaking) speakerRef.current?.stop();
+                          else speakLine(message.text, { force: true });
+                        }}
+                      >
+                        <Icon name={isSpeaking ? 'stop' : 'play'} />
+                      </button>
+                    )}
+                  </p>
+                  {message.rows && (
+                    <dl className="clara-chat__facts">
+                      {message.rows.map(([name, value], row) => <div key={row}><dt>{name}</dt><dd>{value}</dd></div>)}
+                    </dl>
                   )}
+                  {message.link && <a className="clara-chat__link" href={message.link.href}>{message.link.label}</a>}
                 </li>
               ))}
             </ol>
@@ -456,38 +508,36 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
             )}
 
             {pendingProposal && !busy && (
-              <div className="concierge__proposal" role="region" aria-label="Proposed itinerary change">
-                <p className="eyebrow">{pendingProposal.title}</p>
-                <p className="concierge__proposal-diff">
-                  <strong>{pendingProposal.beforeLabel}</strong> → <strong>{pendingProposal.afterLabel}</strong>
-                  {Number.isFinite(pendingProposal.priceDiff) && (
-                    <> · <span>{pendingProposal.priceDiff === 0 ? 'Same total' : formatSignedINR(pendingProposal.priceDiff)}</span></>
-                  )}
-                  {Number.isFinite(pendingProposal.newTotal) && (
-                    <> · New total {formatINR(pendingProposal.newTotal)}</>
-                  )}
-                </p>
-                {pendingProposal.starDropWarning && (
-                  <p className="concierge__proposal-warn">{pendingProposal.starDropWarning}</p>
-                )}
-                {pendingProposal.amenityNote && (
-                  <p className="concierge__proposal-note">
-                    {pendingProposal.amenityNote}{' '}
-                    {pendingProposal.hotelOnlyUrl && (
-                      <a className="link-button" href={pendingProposal.hotelOnlyUrl}>
-                        Open Hotels &amp; stays →
-                      </a>
+              <div className="clara-chat__proposal" role="region" aria-label="Proposed itinerary change">
+                <h3>{pendingProposal.title}</h3>
+                <dl className="clara-chat__change">
+                  <div><dt>Now</dt><dd>{pendingProposal.beforeLabel}</dd></div>
+                  <div className="is-new"><dt>New</dt><dd>{pendingProposal.afterLabel}</dd></div>
+                </dl>
+                {(Number.isFinite(pendingProposal.priceDiff) || Number.isFinite(pendingProposal.newTotal)) && (
+                  <p className="clara-chat__cost">
+                    {Number.isFinite(pendingProposal.priceDiff) && (
+                      <strong>{pendingProposal.priceDiff === 0 ? 'Same total' : formatSignedINR(pendingProposal.priceDiff)}</strong>
                     )}
+                    {Number.isFinite(pendingProposal.newTotal) && <span>New total {formatINR(pendingProposal.newTotal)}</span>}
                   </p>
                 )}
-                <div className="concierge__proposal-actions">
+                {pendingProposal.starDropWarning && <p className="clara-chat__warn">{pendingProposal.starDropWarning}</p>}
+                {pendingProposal.amenityNote && (
+                  <p className="clara-chat__note">
+                    {pendingProposal.amenityNote}{' '}
+                    {pendingProposal.hotelOnlyUrl && <a href={pendingProposal.hotelOnlyUrl}>Open Hotels &amp; stays →</a>}
+                  </p>
+                )}
+                <div className="clara-chat__actions">
                   <button type="button" className="btn btn--small btn--primary" onClick={() => void handleApplyProposal()}>
                     Apply change
                   </button>
+                  <button type="button" className="btn btn--small" onClick={dismissProposal}>Keep current</button>
                   {pendingProposal.browseTarget && (
                     <button
                       type="button"
-                      className="btn btn--small"
+                      className="clara-chat__text"
                       onClick={() => {
                         const target = pendingProposal.browseTarget;
                         clearClaraHighlight();
@@ -498,28 +548,23 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
                       Browse all options
                     </button>
                   )}
-                  <button type="button" className="btn btn--small" onClick={dismissProposal}>Keep current</button>
                 </div>
               </div>
             )}
 
-            {!busy && !isListening && !isTranscribing && !pendingProposal && (
-              <div className="concierge__picks" role="group" aria-label="Suggestions">
+            {idle && !pendingProposal && (lastUndo || quickPicks.length > 0 || !said.length) && (
+              <div className={`clara-chat__picks${said.length ? '' : ' is-first'}`} role="group" aria-label="Suggestions">
                 {lastUndo && (
-                  <button type="button" className="concierge__pick" onClick={() => void handleUndo()}>
-                    {lastUndo.label || 'Undo last change'}
-                  </button>
+                  <button type="button" onClick={() => void handleUndo()}>{lastUndo.label || 'Undo last change'}</button>
                 )}
-                {(lastUndo || quickPicks.length ? quickPicks : suggestions).map((pick) => (
-                  <button key={pick.label} type="button" className="concierge__pick" onClick={() => void runCommand(pick.text)}>
-                    {pick.label}
-                  </button>
+                {(said.length ? quickPicks : suggestions).map((entry) => (
+                  <button key={entry.label} type="button" onClick={() => pick(entry)}>{entry.label}</button>
                 ))}
               </div>
             )}
           </div>
 
-          {error && <p className="talk-fill__error concierge__notice clara-chat__error" role="alert">{error}</p>}
+          {error && <p className="talk-fill__error clara-chat__error" role="alert">{error}</p>}
 
           <form
             className="clara-chat__composer"
@@ -545,11 +590,11 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
               value={input}
               maxLength={500}
               readOnly={busy || isListening || isTranscribing}
-              placeholder={isListening ? 'Listening…' : isOptionsMode ? 'Try "pick the cheapest"' : 'Try "find a cheaper hotel"'}
+              placeholder={isListening ? 'Listening…' : isOptionsMode ? 'Which is the cheapest?' : 'Ask or change anything'}
               onChange={(e) => { speakerRef.current?.stop(); setInput(e.target.value); setError(''); }}
             />
-            <button type="submit" className="clara-chat__send" aria-label="Send" disabled={busy || isListening || isTranscribing || !input.trim()}>
-              ↑
+            <button type="submit" className="clara-chat__send" aria-label="Send" disabled={!idle || !input.trim()}>
+              <Icon name="send" />
             </button>
           </form>
         </section>
@@ -563,8 +608,9 @@ export default function ItineraryConcierge({ pkg = null, options = null, onOpenA
           aria-expanded="false"
           onClick={openChat}
         >
-          <span className={`concierge__status-dot${unread || pendingProposal || active ? ' is-live' : ''}`} aria-hidden="true" />
+          <Mark />
           Ask Clara
+          {(unread || pendingProposal) && <span className="clara-dock__dot" aria-hidden="true" />}
           {unread && <span className="clara-dock__sr">, new reply</span>}
         </button>
       )}

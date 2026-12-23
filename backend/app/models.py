@@ -167,6 +167,7 @@ class AddAttraction(_Change):
     kind: Literal["ADD_ATTRACTION"]
     date: CalendarDay
     attraction_id: Id
+    offer_id: Id | None = None
     preferred_start: Clock | None = None    # a preference: the visit never displaces another one
 
 
@@ -178,6 +179,7 @@ class RemoveAttraction(_Change):
 class AttractionAddition(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     attraction_id: Id
+    offer_id: Id | None = None
     date: CalendarDay
     preferred_start: Clock | None = None
 

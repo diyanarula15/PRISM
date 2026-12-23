@@ -338,7 +338,7 @@ body:has(.sg-dialog[open]) { overflow: hidden; }
 .sg-tour-columns details { padding-top: 10px; font-size: .9rem; }
 .sg-tour-columns summary { cursor: pointer; font-weight: 600; }
 .sg-tour-columns details p, .sg-tour-columns ul { padding: 8px 0 4px 15px; white-space: pre-line; }
-.sg-gallery { position: relative; overflow: hidden; border-radius: var(--radius-box); margin-top: 12px; }
+.sg-gallery { position: relative; overflow: hidden; border-radius: var(--radius-box); margin: 12px 0 8px; }
 .sg-gallery .sg-art { width: 100%; height: clamp(132px, 18vw, 220px); }
 .sg-gallery button { position: absolute; bottom: 10px; right: 10px; padding: 6px 14px; border-radius: 20px; background: var(--color-canvas); border: none; }
 @media (max-width: 760px) {
@@ -365,3 +365,9 @@ body:has(.sg-dialog[open]) { overflow: hidden; }
   border-top: 1px solid var(--ink-hair); font-weight: 600; text-align: left;
 }
 .sg-alternative button.sg-adjust:hover { background: var(--color-ink); color: var(--color-canvas); }
+
+/* The best seller of each ticket comes first; the rest fold away. */
+.sg-copy .supplier-tag { margin-top: auto; }
+.sg-option article[data-best] { padding: var(--space-2); border: 1px solid var(--color-ink); border-radius: var(--radius-card); }
+.sg-option .supplier-tag { margin-bottom: 8px; }
+.sg-others summary { padding: 12px 0; cursor: pointer; font-size: .9rem; font-weight: 600; }

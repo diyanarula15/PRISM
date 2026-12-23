@@ -23,8 +23,10 @@ from app.engine.schedule import ARRIVAL, CHANGE, DEPARTURE, FULL, classify_days
 from app.engine.transfers import find_arrival_transfers
 from app.lib.money import amount, rupees
 from app.lib.time import fmt_dt, weekday_code
+from app.prism.holiday_hotels import with_rooms
+from app.prism.holiday_offers import flight_record, tour_record
 from app.rules.common import Party
-from app.services.photos import attraction_photo_url, hotel_photo_url
+from app.services.photos import attraction_photo_url, hotel_photo_url, sightseeing_photo_url
 
 ARRIVAL_FLIGHT, RETURN_FLIGHT = "flight:arrival", "flight:return"
 DAY_TYPES = {ARRIVAL: "ARRIVAL", FULL: "FULL_DAY", CHANGE: "CITY_CHANGE", DEPARTURE: "DEPARTURE"}
@@ -57,7 +59,8 @@ def _airport(ix, code: str) -> dict:
 
 
 def _flight_item(item_id: str, f: FlightOption, ix) -> dict:
-    rec = ix.flights_by_id.get(f.flight_id) or {}
+    offer = f.offer_details
+    rec = ix.flights_by_id.get(f.flight_id) or (flight_record(offer) if offer else {})
     number = rec.get("flight_number") or f.flight_id
     to = _airport(ix, f.to_airport)
     return {
@@ -82,6 +85,7 @@ def _flight_item(item_id: str, f: FlightOption, ix) -> dict:
             "cabin": rec.get("cabin"),
             "seats": f.quantity,
             "price_per_seat_inr": _price(rec, "price_per_seat"),
+            **({"live_offer": offer} if offer else {}),
         },
     }
 
@@ -102,7 +106,9 @@ def _hotel_item(h: HotelOption, ix) -> dict:
         "quantity": h.rooms,
         "price_inr": h.total_price,
         "details": {
-            "area": h.area,
+            "area": hotel.get("neighborhood") or h.area,
+            "lat": hotel.get("lat"),
+            "lng": hotel.get("lng"),
             "stars": hotel.get("stars"),
             "rating": hotel.get("rating"),
             "check_in_from": hotel.get("check_in_from"),
@@ -118,6 +124,7 @@ def _hotel_item(h: HotelOption, ix) -> dict:
                 "max_children": room.get("max_children"),
                 "price_per_night_inr": _price(room, "price_per_night"),
                 "refundable": room.get("refundable"),
+                **{key: room[key] for key in ("supplier", "meal", "cancellation") if room.get(key)},
             },
         },
     }
@@ -171,7 +178,9 @@ def _transfer_item(t: TransferOption, role: str, ix) -> dict:
 
 
 def _visit_item(v: VisitOption, ix) -> dict:
-    rec = ix.attractions_by_id.get(v.attraction_id) or {}
+    offer = v.offer_details
+    rec = ix.attractions_by_id.get(v.attraction_id) or (tour_record(v.attraction_id, offer) if offer else {})
+    person_price = offer.get("unit_price_inr") if offer and offer.get("pricing_unit") == "per_person" else None
     return {
         "item_id": f"visit:{v.attraction_id}",
         "type": "attraction",
@@ -185,14 +194,17 @@ def _visit_item(v: VisitOption, ix) -> dict:
         "price_inr": v.price,
         "details": {
             "category": rec.get("category"),
-            "visit_minutes": rec.get("visit_minutes"),
-            "open_from": rec.get("open_from"),
-            "open_until": rec.get("open_until"),
+            "lat": rec.get("lat"),
+            "lng": rec.get("lng"),
+            **({"supplier_offer": offer} if offer else {}),
+            "visit_minutes": offer.get("duration_minutes") if offer else rec.get("visit_minutes"),
+            "open_from": (offer or rec).get("open_from"),
+            "open_until": (offer or rec).get("open_until"),
             "child_friendly": rec.get("child_friendly"),
-            "image_url": attraction_photo_url(rec),
+            "image_url": attraction_photo_url(rec) or (sightseeing_photo_url(rec.get("name")) if v.attraction_id.startswith("PRISM-") else None),
             "tickets": v.quantity,
-            "price_per_person_inr": _price(rec, "price_per_person"),
-            "child_price_inr": _price(rec, "child_price"),
+            "price_per_person_inr": person_price if offer else _price(rec, "price_per_person"),
+            "child_price_inr": offer.get("child_price_inr") if offer else _price(rec, "child_price"),
         },
     }
 
@@ -369,8 +381,8 @@ def package_warnings(p: Package, catalog) -> list[dict]:
 
 def present_package(stored, catalog=None) -> dict:
     """The frontend view of a StoredPackage (app.repositories.packages)."""
-    cat = catalog or load_catalog()
     p = stored.package
+    cat = with_rooms(catalog or load_catalog(), [h.room_id for h in p.hotels], p.plan.start_date, p.plan.end_date)
     items = _items_by_id(p, cat.indexes)
     days = _timeline(p, items)
     ordered = list(

@@ -1,6 +1,7 @@
 // Metadata gates incomplete searches; the backend validates every submitted request.
 
 import { useEffect, useRef, useState } from 'react';
+import { useJourney } from '../state/journey.js';
 import { useStore } from '../state/store.js';
 import {
   applyLiveFill,
@@ -12,7 +13,7 @@ import {
   setField,
   undoLiveFill,
 } from '../state/bookingStore.js';
-import { budgetHint, buildPrismHandoffUrl, formatDate } from './format.js';
+import { budgetHint, buildPrismHandoffUrl, formatDate, prismDestination } from './format.js';
 import PlaneButton from './PlaneButton.jsx';
 import DateField from './DateField.jsx';
 import ExploreDatesButton from './price-landscape/ExploreDatesButton.jsx';
@@ -95,12 +96,27 @@ export default function RequestForm() {
   const naturalLanguage = useStore(bookingStore, (s) => s.naturalLanguage);
   const liveFill = useStore(bookingStore, (s) => s.liveFill);
 
+  const [handoff] = useState(() => new URLSearchParams(window.location.search));
+  const ask = handoff.get('ask') || '';
   const [quickOpen, setQuickOpen] = useState(false);
-  const [talkOpen, setTalkOpen] = useState(false);
+  const [talkOpen, setTalkOpen] = useState(Boolean(ask));
   const [autoVoice, setAutoVoice] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState('idle');
   const options = meta.data;
   const countries = options?.countries ?? [];
+  const { pkg, stay, tours } = useJourney();
+  const pick = stay || tours[0];
+  const country = pick && countries.find(c => prismDestination(c.name) === pick.destination);
+  function applyPick() {
+    const nights = stay ? String(stay.days - 1) : form.nights;
+    const date = stay?.start || (pick.source === 'catalogue' && pick.date);
+    setField('country', country.name);
+    if (date && date >= options.allowed_dates?.first_night && date <= latestStartDate(options, nights)) setField('start_date', date);
+    if (stay) {
+      setField('nights', nights);
+      if (stay.adults) setField('adults', String(stay.adults));
+    }
+  }
   const loading = submit.status === 'loading';
   const recentlyFilled = liveFill?.recentlyFilled ?? [];
   const issues = fieldIssues(form, options, naturalLanguage?.unresolved ?? []);
@@ -127,7 +143,7 @@ export default function RequestForm() {
       const holidayEl = document.getElementById('holiday');
       const rect = holidayEl?.getBoundingClientRect();
       const itineraryVisible = Boolean(holidayEl && rect && rect.top < window.innerHeight * 0.72 && rect.bottom > 120);
-      if (itineraryVisible && document.querySelector('.concierge--itinerary')) {
+      if (itineraryVisible && document.querySelector('.clara-dock')) {
         window.dispatchEvent(new CustomEvent('clara:ptt-itinerary'));
         return;
       }
@@ -142,6 +158,11 @@ export default function RequestForm() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  // Clara filled the form from another page: show it, not the headline above it.
+  useEffect(() => {
+    if (ask) document.getElementById('planner')?.scrollIntoView?.({ behavior: 'instant', block: 'start' });
+  }, [ask]);
 
   function toggleTalkFill() {
     unlockConciergeAudio();
@@ -200,7 +221,11 @@ export default function RequestForm() {
         )}
       </div>
       <p className="planner__mode-hint">
-        Includes return flights, hotels, transfers &amp; activities. Just need a hotel without flights?{' '}
+        {!pkg && pick ? <>
+          <a className="link-button" href="#holiday-links">View holiday shortlist</a>
+          {country && <> · <button type="button" className="link-button" onClick={applyPick}>Use {pick.destination} details</button></>}
+          {' · '}
+        </> : 'Includes return flights, hotels, transfers and activities. '}
         <a className="link-button" href={buildPrismHandoffUrl(form)}>
           Plan hotels &amp; stays →
         </a>
@@ -209,6 +234,8 @@ export default function RequestForm() {
       <TalkToFillBar
         open={talkOpen}
         autoStartVoice={autoVoice}
+        autoRunText={ask}
+        autoRunVoice={handoff.get('voice') === '1'}
         onAutoStartConsumed={() => setAutoVoice(false)}
         form={form}
         departures={options?.departure_airports ?? []}

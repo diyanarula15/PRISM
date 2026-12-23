@@ -9,8 +9,9 @@ DAY_NIGHT = re.compile(r'(?<!\w)(\d{1,2})\s*d\s*[/&+,-]?\s*(\d{1,2})\s*n(?!\w)')
 BARE_NIGHTS = re.compile(r'(?<![\w.])(\d{1,2})n(?!\w)')
 WEEKS = re.compile(
     r'(?<!next )(?<!this )(?<!last )(?<!first )(?<!second )(?<!third )(?<!every )'
-    r'\b(?:(?:an?|one|two|three|\d+) )?(?:weeks?|fortnight)(?: long|-long)?\b'
+    r'\b(?:(an?|one|two|three|\d+) )?(?:weeks?|fortnight)(?: long|-long)?\b'
 )
+WEEK_AS_DATE_RE = re.compile(r'\b(?:in|within|after|every|per|than)\s+$')
 NIGHTS_RANGE_RE = re.compile(r'(?<![\w-])(' + SMALL + r')\s*(?:-|to|or)\s*(' + SMALL + r')[ -]+nights?\b')
 NIGHTS_EXPLICIT_RE = re.compile(r'(?<!\w)(' + SMALL + r')[ -]+nights?\b')
 DAYS_EXPLICIT_RE = re.compile(r'(?<!\w)(' + SMALL + r')[ -]+days?\b')
@@ -103,8 +104,12 @@ def extract(ctx):
                 ctx.issue('nights', 'DAYS_NOT_NIGHTS', msg, candidates=candidates or None)
             else:
                 ctx.issue('nights', 'DAYS_NOT_NIGHTS', 'The form needs the number of overnight stays (nights). How many nights will you stay?')
+        elif week[1] is None or WEEK_AS_DATE_RE.search(ctx.text[:week.start()]):  # "in a week" or "the week" is not a length
+            ctx.issue('nights', 'DAYS_NOT_NIGHTS', 'How many nights will you stay?')
         else:
-            ctx.issue('nights', 'DAYS_NOT_NIGHTS', 'A week or fortnight describes days, but the form needs nights. How many nights will you stay?')
+            count = (1 if week[1] in ('a', 'an') else integer(week[1])) * (14 if 'fortnight' in week[0] else 7)
+            ctx.add('nights', count, week.span(), 'NORMALIZED')
+            ctx.assume('nights', f'Read "{week[0].strip()}" as {count} nights. Change it in the form if you need to.')
     elif days and ctx.claims['nights']:
         night_claims = ctx.claims['nights']
         nights = {c['value'] for c in night_claims}

@@ -9,12 +9,18 @@ from urllib.parse import quote
 
 from app.catalog.load import load_catalog
 from app.lib.money import amount
+from app.prism.holiday_hotels import PREFIX, hotel_record, is_supplier_room
+from app.repositories.prism_intelligence import holiday_hotel
 from app.services.attraction_info import MAPS_SEARCH, image_file
 from app.services.photos import hotel_photo_url, photo_credit
 
 
 def _record(hotel_id: str) -> dict | None:
-    return load_catalog().indexes.hotels_by_id.get(hotel_id)
+    catalog = load_catalog()
+    if is_supplier_room(hotel_id):
+        rows = holiday_hotel(hotel_id.removeprefix(PREFIX))
+        return hotel_record(catalog, rows) if rows else None
+    return catalog.indexes.hotels_by_id.get(hotel_id)
 
 
 def hotel_detail(hotel_id: str) -> dict | None:
@@ -31,7 +37,7 @@ def hotel_detail(hotel_id: str) -> dict | None:
         "name": h["name"],
         "city": h["city"],
         "country": country.get("name"),
-        "area": h.get("area"),
+        "area": h.get("neighborhood") or h.get("area"),
         "stars": h.get("stars"),
         "rating": h.get("rating"),
         "check_in_from": h.get("check_in_from"),

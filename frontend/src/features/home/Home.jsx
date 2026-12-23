@@ -7,12 +7,14 @@
  * product's own page.
  */
 import { useEffect, useRef, useState } from 'react';
+import { journeyHref, useJourney } from '../../state/journey.js';
 import { getPrismDestinations } from '../../services/prismApi.js';
 import { createSpeechController } from '../../services/speech/speechRecognizer.js';
 import ClaraMedallion from '../quick-request/ClaraMedallion.jsx';
 import Postcard from '../sightseeing/Postcard.jsx';
 import { plural } from '../format.js';
 import { tilt } from '../tilt.js';
+import { requestKind } from '../quick-request/claraPages.js';
 import '../quick-request/QuickRequest.css';
 import '../sightseeing/sightseeing.css';
 import './home.css';
@@ -34,6 +36,7 @@ const PRODUCTS = [
 ];
 
 const ASKS = ['Desert safari in Dubai with dinner and pickup', 'Museums in Kyoto under 2 hours', 'Family tours in Singapore with free cancellation'];
+const HOLIDAY_ASK = '7 nights in Singapore from Bengaluru for 2 adults, 10 April, under 3.5 lakh';
 const TOUR_ASKS = { Dubai: ASKS[0], Paris: 'Louvre in Paris', Orlando: 'Kennedy Space Center in Orlando' };
 const HINTS = {
   Dubai: 'Burj Khalifa, desert safari…',
@@ -67,7 +70,8 @@ function go(path, params = {}) {
   window.location.assign(query.size ? `${path}&${query}` : path);
 }
 
-function HomeAsk({ city, heritage, navigate }) {
+function HomeAsk({ city, tab, navigate }) {
+  const [holiday, stays, heritage] = ['holiday', 'stays', 'heritage'].map((id) => tab === id);
   const [ask, setAsk] = useState('');
   const [voice, setVoice] = useState({ status: 'idle' });
   const field = useRef(null);
@@ -78,14 +82,18 @@ function HomeAsk({ city, heritage, navigate }) {
   function handoff(text, spoken = false) {
     const request = text.trim();
     if (!request) return;
-    navigate(heritage ? '/?view=heritage' : '/?view=sightseeing', {
-      destination: heritage ? HERITAGE : city, ask: request.slice(0, 2000), ...(spoken && { voice: '1' }),
-    });
+    const asked = { ask: request.slice(0, 2000), ...(spoken && { voice: '1' }) };
+    // The words choose the page. The open tab settles anything unclear, and a holiday may well mention its outings.
+    const kind = requestKind(request);
+    const page = !kind || (holiday && kind === 'sightseeing') ? (holiday ? 'holiday' : stays ? 'stays' : 'sightseeing') : kind;
+    if (page === 'holiday') navigate('/?view=trips', asked);
+    else if (page === 'stays') navigate('/?demo=prism', { destination: stays ? city : '', ...asked });
+    else navigate(heritage ? '/?view=heritage' : '/?view=sightseeing', { destination: heritage ? HERITAGE : city, ...asked });
   }
 
   // A change of tab or city remounts this form and cancels the old recording.
   const [controller] = useState(() => createSpeechController({
-    context: 'sightseeing',
+    context: holiday ? 'wanderline' : stays ? 'prism' : 'sightseeing',
     onUpdate: (snapshot) => {
       setVoice(snapshot);
       if (snapshot.status === 'error') field.current?.focus();
@@ -98,7 +106,7 @@ function HomeAsk({ city, heritage, navigate }) {
     else if (listening) controller.stop();
     else void controller.start();
   }
-  const example = heritage ? 'Taj Mahal in India' : TOUR_ASKS[city] || `Guided tours in ${city || 'Dubai'}`;
+  const example = holiday ? '7 nights in Singapore from Bengaluru for 2' : stays ? `A quiet hotel in ${city || 'Bali'} for 3 days` : heritage ? 'Taj Mahal in India' : TOUR_ASKS[city] || `Guided tours in ${city || 'Dubai'}`;
   const caption = voice.status === 'connecting' ? 'Starting microphone…' : transcribing ? 'Transcribing…' : [voice.finalText, voice.interimText].filter(Boolean).join(' ') || 'Listening…';
   return (
     <form className="home-ask" onSubmit={(event) => { event.preventDefault(); if (busy || !ask.trim()) toggleMic(); else handoff(ask); }}>
@@ -107,7 +115,7 @@ function HomeAsk({ city, heritage, navigate }) {
         ariaLabel={listening ? 'Stop voice input' : transcribing ? 'Cancel transcription' : 'Speak to Clara'} />
       <input ref={field} type="text" maxLength={2000} value={busy ? caption : ask} readOnly={busy}
         onChange={(event) => { setAsk(event.target.value); if (voice.errorMessage) setVoice({ status: 'idle' }); }}
-        aria-label="Ask Clara for sightseeing" placeholder={`Ask Clara “${example}”`} />
+        aria-label={holiday ? 'Ask Clara to plan a holiday' : stays ? 'Ask Clara for a stay' : 'Ask Clara for sightseeing'} placeholder={`Ask Clara “${example}”`} />
       <button type="submit" className="btn btn--small">
         {listening ? 'Stop' : transcribing ? 'Cancel' : 'Ask Clara'}
       </button>
@@ -118,6 +126,7 @@ function HomeAsk({ city, heritage, navigate }) {
 
 export function HomeSearch({ navigate = go }) {
   const { cities, stays } = useDestinations();
+  const { pkg } = useJourney();
   const [tab, setTab] = useState('sightseeing');
   const [city, setCity] = useState('');
   const [what, setWhat] = useState('');
@@ -131,7 +140,7 @@ export function HomeSearch({ navigate = go }) {
     if (tab === 'sightseeing') navigate('/?view=sightseeing', { destination: chosen, q: what.trim() });
     else if (tab === 'stays') navigate('/?demo=prism', { destination: chosen });
     else if (tab === 'heritage') navigate('/?view=heritage', { q: what.trim() });
-    else navigate('/?view=trips');
+    else navigate(journeyHref('legacy'));
   }
 
   return (
@@ -161,11 +170,9 @@ export function HomeSearch({ navigate = go }) {
           </label>
         )}
         {active.note && <p className="home-note">{active.note}</p>}
-        <button type="submit" className="btn btn--primary planner__submit">{active.go} <span aria-hidden="true">→</span></button>
+        <button type="submit" className="btn btn--primary planner__submit">{tab === 'holiday' && pkg ? 'Resume holiday' : active.go} <span aria-hidden="true">→</span></button>
       </form>
-      {(tab === 'sightseeing' || tab === 'heritage') && (
-        <HomeAsk key={`${tab}-${chosen}`} city={chosen} heritage={tab === 'heritage'} navigate={navigate} />
-      )}
+      <HomeAsk key={`${tab}-${chosen}`} city={chosen} tab={tab} navigate={navigate} />
     </section>
   );
 }
@@ -216,7 +223,7 @@ export function HomeSections() {
         <ol className="home-products">
           {PRODUCTS.map((product, index) => (
             <li key={product.name}>
-              <a href={product.href}>
+              <a href={product.href === '/?view=trips' ? journeyHref('legacy') : product.href}>
                 <span className="home-products__no">{String(index + 1).padStart(2, '0')}</span>
                 <strong>{product.name}</strong>
                 <span className="home-products__line">{product.line}</span>
@@ -233,6 +240,7 @@ export function HomeSections() {
           <h2 id="home-clara">Or just say it<span>.</span></h2>
         </header>
         <div className="home-asks">
+          <button type="button" onClick={() => go('/?view=trips', { ask: HOLIDAY_ASK })}>“{HOLIDAY_ASK}” <span aria-hidden="true">→</span></button>
           {examples.map((example) => (
             <button key={example.ask} type="button" onClick={() => go('/?view=sightseeing', example)}>“{example.ask}” <span aria-hidden="true">→</span></button>
           ))}

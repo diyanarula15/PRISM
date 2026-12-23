@@ -15,6 +15,7 @@ from app.http_guards import BodySizeLimitMiddleware, RateLimitMiddleware
 from app.prism.inventory import InventoryUnavailable
 from app.repositories import prism_catalogue as prism_repo
 from app.repositories import prism_intelligence as prism_intel
+from app.services import prism_air
 from app.services.prism_ingestion import ensure_demo_catalogue_synced
 from app.routes import (
     natural_language,
@@ -73,6 +74,7 @@ async def lifespan(app: FastAPI):
             threading.Thread(
                 target=_warm_remaining_destinations, name="prism-warmup", daemon=True
             ).start()
+            threading.Thread(target=prism_air.warm, name="tbo-air-login", daemon=True).start()
     except InventoryUnavailable:
         log.warning("PRISM sample fixture unavailable at startup; PRISM endpoints will report 503 until available.")
     yield

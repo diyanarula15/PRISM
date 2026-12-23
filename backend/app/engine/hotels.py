@@ -69,7 +69,7 @@ def find_hotel_options(city: str, check_in: date, check_out: date, adults: int, 
             k = min_rooms(room, adults, children)
         if k is None or not _nightly_available(catalog, room["room_id"], check_in, nights, k):
             continue
-        _, total = pricing.hotel_price(room, k, nights)
+        _, total = pricing.hotel_price(room, k, nights, check_in)
         stay = CityStay(city=city, check_in=check_in, check_out=check_out)
         options.append(HotelOption(
             stay_id=stay.stay_id,

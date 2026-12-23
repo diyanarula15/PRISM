@@ -1,3 +1,4 @@
+import { activatePackage, useDraftHoliday } from './journey.js';
 /**
  * state/bookingStore.js - holiday state + actions. Components read it with `useStore()` and call
  * the actions below; only this file talks to services/travelApi.js.
@@ -22,6 +23,7 @@ import {
 } from '../services/travelApi.js';
 import { isFieldBlocked } from '../features/quick-request/applyableFields.js';
 import { itineraryChanges } from '../features/itineraryRipple.js';
+import { formatDate } from '../features/format.js';
 
 /** The 7 request fields, as the traveler typed them (strings). */
 export const EMPTY_FORM = Object.freeze({
@@ -118,7 +120,7 @@ export const bookingStore = createStore({
   itineraryRipple: null,
   /** Clara's corner chat. Here, not in the component, so it carries on from the option list into the trip. */
   claraOpen: false,
-  claraMessages: [], // { from: 'you' | 'clara', text }
+  claraMessages: [], // { from: 'you' | 'clara', text, rows?, link? }
 });
 
 const get = bookingStore.getState;
@@ -134,6 +136,33 @@ let delayTrigger = null;
 // ── URL: the durable reference to the open package ─────────────────────────
 const PARAM = 'package';
 
+// A search is not a package until the user picks an option. Keep that
+// intermediate step in this tab. Selection still goes through postSelectOption.
+const draftKey = 'prism.builder.1';
+let lastForm = EMPTY_FORM, lastOptions = null;
+bookingStore.subscribe(() => {
+  const { form, result } = get();
+  if (result.packageId || !['EMPTY', 'OPTIONS', 'INFEASIBLE'].includes(result.status)) return;
+  if (typeof window === 'undefined' || new URLSearchParams(window.location.search).get('view') !== 'trips') return;
+  const options = result.status === 'OPTIONS' ? result.response : null;
+  if (lastForm === form && lastOptions === options) return;
+  lastForm = form;
+  lastOptions = options;
+  try { sessionStorage.setItem(draftKey, JSON.stringify({ form, options })); } catch { /* Optional tab storage. */ }
+});
+
+function restoreBuilder() {
+  const params = new URLSearchParams(location.search);
+  if (params.has('package') || params.get('view') !== 'trips' || params.has('demo')) return;
+  useDraftHoliday();
+  if (!params.has('resume') || get().result.status !== 'EMPTY') return;
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+    if (draft?.form) set({ form: { ...EMPTY_FORM, ...draft.form } });
+    if (draft?.options?.search_id) showResult({ status: 'OPTIONS', response: draft.options });
+  } catch { /* Start fresh if an old draft is unreadable. */ }
+}
+
 /** @returns {string | null} */
 export function packageIdFromUrl() {
   return new URLSearchParams(window.location.search).get(PARAM)?.trim() || null;
@@ -143,10 +172,10 @@ export function packageIdFromUrl() {
 function writePackageIdToUrl(packageId, mode = 'push') {
   const url = new URL(window.location.href);
   if (packageId) {
+    for (const key of ['demo', 'view', 'prism_itinerary', 'experience_group', 'experience_offer', 'experience_date',
+      'resume', 'destination', 'ask', 'q', 'date', 'voice', 'catalogue', 'tour', 'review', 'hotel', 'room', 'focus']) url.searchParams.delete(key);
+    url.hash = '';
     url.searchParams.set(PARAM, packageId);
-    url.searchParams.delete('demo');
-    url.searchParams.delete('prism_itinerary');
-    if (url.searchParams.get('view') === 'operator') url.searchParams.delete('view');
   } else {
     // Starting a new search from a shared package must stay in the holiday builder.
     if (url.searchParams.has(PARAM)) url.searchParams.set('view', 'trips');
@@ -162,6 +191,7 @@ function writePackageIdToUrl(packageId, mode = 'push') {
  * @returns {() => void} cleanup
  */
 export function startUrlSync() {
+  restoreBuilder();
   const sync = () => {
     const packageId = packageIdFromUrl();
     const { result } = get();
@@ -169,7 +199,10 @@ export function startUrlSync() {
     else if (!packageId && (result.packageId || result.status === 'SEARCHING')) {
       // browser Back from a package chosen from options returns to those options
       if (canGoBackToOptions(get())) showResult({ status: 'OPTIONS', packageId: null, response: get().optionsBack.response }, false);
-      else showResult(EMPTY_RESULT, false);
+      else {
+        showResult(EMPTY_RESULT, false);
+        restoreBuilder();
+      }
     }
   };
   sync();
@@ -352,6 +385,12 @@ function prefillForm(request) {
 
 // ── Results ────────────────────────────────────────────────────────────────
 function showResult(result, focus = true) {
+  if (result.response?.package?.id) {
+    const newSelection = ['OPTIONS', 'SEARCHING'].includes(get().result.status);
+    activatePackage(result.response.package, newSelection);
+  } else if (result.status === 'OPTIONS' || result.status === 'INFEASIBLE') {
+    useDraftHoliday();
+  }
   resultSeq += 1;
   alternativesSeq += 1;
   changeSeq += 1;
@@ -513,6 +552,7 @@ export function searchAlternative(suggestion) {
 
 /** Leave the open package (it stays saved) and go back to an empty form and result for a new search. */
 export function startNewSearch() {
+  useDraftHoliday();
   writePackageIdToUrl(null, 'push');
   showResult(EMPTY_RESULT, false);
   set({
@@ -552,6 +592,18 @@ export async function loadPackage(packageId) {
     if (mine !== resultSeq) return;
     showResult({ status: response.status, packageId, response });
     prefillForm(response.package?.request);
+    // Arrived from Sightseeing with a tour to add. Clear it from the address so a refresh does not ask again.
+    const query = new URLSearchParams(window.location.search);
+    if (query.has('focus')) {
+      writePackageIdToUrl(packageId, 'replace');
+      showInItinerary(query.get('focus'), 'In your holiday ·', true);
+    } else if (query.has('tour')) {
+      writePackageIdToUrl(packageId, 'replace');
+      previewTour({ offer_id: query.get('tour'), destination: query.get('destination'), date: query.get('date'), review: query.has('review') });
+    } else if (query.has('hotel')) {
+      writePackageIdToUrl(packageId, 'replace');
+      previewHotel({ hotel_id: query.get('hotel'), room_id: query.get('room'), destination: query.get('destination') });
+    }
   } catch (error) {
     if (mine !== resultSeq) return;
     const notFound = error instanceof ApiError && error.status === 404;
@@ -674,6 +726,21 @@ export function selectChangeOption(option) {
   return runPreview({ ...option.command, base_version: pkg.version }, { selectedKey: optionKey(option), slot: '' });
 }
 
+/** Open "Change hotel" for a city with the room picked on the Hotels & stays page. The full list stays below it. */
+export async function previewHotel({ hotel_id, room_id, destination }) {
+  const pkg = currentPackage();
+  const stay = pkg?.status === 'PLANNED' && pkg.days.flatMap((day) => day.events)
+    .find((event) => event.kind === 'CHECK_IN' && event.city === destination);
+  if (!stay) return;
+  await openChange({ kind: 'hotel', stay_id: stay.item_id, label: `Change hotel: ${stay.name}` });
+  const { change } = get();
+  if (change.status !== 'options' || change.target.stay_id !== stay.item_id) return;
+  const option = change.options.alternatives.find((o) => o.catalog_id === hotel_id && !o.current);
+  const rate = option?.valid && option.details.supplier_offers?.find((o) => o.offer_id === room_id && !o.unavailable_reason);
+  if (rate) return selectChangeOption({ ...option, room_id, command: { ...option.command, room_id } });
+  patchChange({ target: { ...change.target, note: 'That room is not available for every night of your holiday. These hotels are.' } });
+}
+
 /** Choose a departure time of the selected intercity option. */
 export function selectChangeSlot(option, slot) {
   const pkg = currentPackage();
@@ -682,6 +749,14 @@ export function selectChangeSlot(option, slot) {
     { ...slot.command, base_version: pkg.version },
     { selectedKey: optionKey(option), slot: slot.pickup },
   );
+}
+
+/** Show the preview of a change the backend already worked out, such as a better supplier. */
+export function previewCommand(command, label, trigger = null) {
+  const pkg = currentPackage();
+  if (pkg?.status !== 'PLANNED' || get().change.status === 'applying') return;
+  if (trigger) changeTrigger = trigger;
+  return runPreview({ ...command, base_version: pkg.version }, { ...CLOSED_CHANGE, target: { kind: 'command', label } });
 }
 
 /** Remove an attraction: show the preview (and refund) first; the traveler confirms with Apply. */
@@ -699,8 +774,18 @@ export function previewRemoveAttraction(itemId, trigger = null, label = 'Remove 
 // ── Multi-attraction selection (one preview / one apply for the whole set) ─────
 const MAX_SELECTION = 8;
 
-/** Tick / untick an attraction. `entry` = { attraction_id, name, city, date, preferred_start? }. */
+/** Invalidate the old quote and any in-flight preview when the ticket choice changes. */
+export function clearAttractionPreview() {
+  const { change } = get();
+  if (change.target?.kind !== 'attraction' || !change.options ||
+      !['preview', 'previewing', 'error'].includes(change.status)) return;
+  changeSeq += 1;
+  patchChange({ status: 'options', preview: null, command: null, selectedKey: null, error: null });
+}
+
+/** Tick / untick an attraction. The supplier label is for display only. */
 export function toggleAttractionSelection(entry) {
+  clearAttractionPreview();
   set((state) => {
     const has = state.attractionSelection.some((e) => e.attraction_id === entry.attraction_id);
     if (has) return { attractionSelection: state.attractionSelection.filter((e) => e.attraction_id !== entry.attraction_id) };
@@ -711,29 +796,103 @@ export function toggleAttractionSelection(entry) {
 
 /** Change the day or preferred start ('HH:MM' or null = let the planner decide) of a ticked attraction. */
 export function updateAttractionSelection(attractionId, patch) {
+  clearAttractionPreview();
   set((state) => ({
     attractionSelection: state.attractionSelection.map((e) => (e.attraction_id === attractionId ? { ...e, ...patch } : e)),
   }));
 }
 
 export function clearAttractionSelection() {
+  clearAttractionPreview();
   set({ attractionSelection: [] });
 }
 
 /** Preview adding every ticked attraction at once (nothing is saved until Apply). */
-export function previewSelectedAttractions(trigger = null) {
+export function previewSelectedAttractions(trigger = null, label = null) {
   const pkg = currentPackage();
   const selection = get().attractionSelection;
   if (!pkg || !selection.length || get().change.status === 'applying') return;
   if (trigger) changeTrigger = trigger;
   const n = selection.length;
-  const target = { kind: 'attractions', label: `Add ${n} attraction${n === 1 ? '' : 's'}` };
-  const additions = selection.map(({ attraction_id, date, preferred_start }) => ({
+  const target = { kind: 'attractions', label: label ?? `Add ${n} attraction${n === 1 ? '' : 's'}` };
+  const additions = selection.map(({ attraction_id, date, preferred_start, offer_id }) => ({
     attraction_id,
     date,
+    ...(offer_id ? { offer_id } : {}),
     ...(preferred_start ? { preferred_start } : {}),
   }));
   return runPreview({ kind: 'ADD_ATTRACTIONS', additions, base_version: pkg.version }, { ...CLOSED_CHANGE, target });
+}
+
+/**
+ * Add one supplier tour to the open holiday. A tour that fits the day the traveler chose is saved straight away and
+ * lit up on the itinerary. It asks first when that would be a surprise: another day, other visits that move, over budget,
+ * a sight already planned, or a day whose price was not on screen (`review`).
+ */
+export async function previewTour({ offer_id, destination, date, review }, trigger = null) {
+  const pkg = currentPackage();
+  if (pkg?.status !== 'PLANNED' || get().change.status === 'applying') return;
+  changeSeq += 1;
+  const mine = changeSeq;
+  if (trigger) changeTrigger = trigger;
+  const { packageId } = get().result;
+  const target = { kind: 'attractions', label: 'Add this tour' };
+  set({ change: { ...CLOSED_CHANGE, notice: 'Adding your tour…' } });
+  const visits = (day) => day.events.filter((event) => event.kind === 'ATTRACTION').length;
+  const others = pkg.days.filter((day) => day.city === destination && day.date !== date)
+    .sort((a, b) => visits(a) - visits(b)).map((day) => day.date);
+  const days = date ? [date, ...others] : others;
+  let message = 'This tour is not available on that date.';
+  let dayIsFull = false;
+  const dayNumber = (day) => pkg.days.findIndex((d) => d.date === day) + 1;
+  const adding = (attraction_id, day) => ({ kind: 'ADD_ATTRACTIONS', additions: [{ attraction_id, date: day, offer_id }], base_version: pkg.version });
+  try {
+    for (const day of days) {
+      const { alternatives } = await getPackageOptions(packageId, { kind: 'attraction', date: day });
+      if (mine !== changeSeq) return;
+      const option = alternatives.find((o) => o.details?.supplier_offers?.some((offer) => offer.offer_id === offer_id));
+      const offer = option?.details.supplier_offers.find((row) => row.offer_id === offer_id);
+      if (offer && !offer.unavailable_reason) {
+        const attraction_id = option.catalog_id;
+        const command = adding(attraction_id, day);
+        const preview = await previewPackageChange(packageId, command);
+        if (mine !== changeSeq) return;
+        const moved = date && day !== date;
+        const planned = pkg.days.some((d) => d.events.some((event) => event.catalog_id === attraction_id));
+        if (moved || planned || review || preview.automatic_repairs?.length || !preview.valid || preview.over_budget_inr > 0) {
+          target.label = `Add ${option.name} to Day ${dayNumber(day)}`;
+          if (moved) {
+            Object.assign(target, { label: `Not possible on ${dayNumber(date) ? `Day ${dayNumber(date)}` : formatDate(date)}. Add it to Day ${dayNumber(day)}?`,
+              note: message, apply: `Add to Day ${dayNumber(day)}` });
+          }
+          set({
+            attractionSelection: [{ attraction_id, name: option.name, date: day, preferred_start: null, offer_id, supplier: offer.supplier }],
+            change: { ...CLOSED_CHANGE, status: 'preview', target, command, preview },
+          });
+          return;
+        }
+        const response = await applyPackageChange(packageId, { ...command, preview_token: preview.preview_token });
+        commitClaraPackageResponse(response, `${option.name} is in your holiday.`);
+        showInItinerary(offer_id, 'Added to');
+        return;
+      }
+      if (day === date && offer) {
+        // The preview names the visits in the way. The list only says that the tour does not fit.
+        const refused = await previewPackageChange(packageId, adding(option.catalog_id, day)).catch(() => null);
+        if (mine !== changeSeq) return;
+        message = refused?.violations?.[0]?.message ?? offer.unavailable_reason;
+        dayIsFull = refused?.violations?.[0]?.rule === 'R-ATT-8';
+      }
+    }
+    if (date && others.length) message += ` No other day in ${destination} works either.`;
+    if (dayIsFull) {
+      target.seeDay = { date, number: dayNumber(date) };
+      message += ` Take a visit off Day ${dayNumber(date)} to make room, or choose another tour.`;
+    }
+    set({ change: { ...CLOSED_CHANGE, status: 'error', target, error: { status: 0, code: null, message, details: [] } } });
+  } catch (error) {
+    if (mine === changeSeq) set({ change: { ...CLOSED_CHANGE, status: 'error', target, error: changeError(error) } });
+  }
 }
 
 /** Preview removing several planned visits at once. `itemIds` = ['visit:<id>', ...]. */
@@ -748,8 +907,8 @@ export function previewRemoveAttractions(itemIds, trigger = null) {
 
 // ── Attraction details ─────────────────────────────────────────────────────
 /** Open the detail drawer. `item_id` is the planned visit ('visit:<id>') or null; `date` the day context. */
-export function openAttractionDetails({ attraction_id, item_id = null, date = null }) {
-  set({ attractionDetails: { open: true, attraction_id, item_id, date } });
+export function openAttractionDetails({ attraction_id, item_id = null, date = null, offer = null, addable = true }) {
+  set({ attractionDetails: { open: true, attraction_id, item_id, date, offer, addable } });
 }
 
 export function closeAttractionDetails() {
@@ -805,6 +964,7 @@ export async function applyChange() {
     delayTrigger = null;
     const notice = `Saved. Your holiday is now version ${response.package?.version ?? response.change?.version}.`;
     const addedBatch = change.command?.kind === 'ADD_ATTRACTIONS';
+    if (response.package) activatePackage(response.package);
     set((state) => ({
       result: { ...EMPTY_RESULT, ...state.result, status: response.status ?? 'FOUND', response },
       change: { ...CLOSED_CHANGE, notice },
@@ -812,6 +972,11 @@ export async function applyChange() {
       ...(addedBatch ? { attractionSelection: [] } : {}),
     }));
     queueItineraryRipple(result.response?.package, response.package, change.target?.stay_id ?? change.target?.item_id);
+    if (addedBatch) {
+      const { attraction_id, date } = change.command.additions[0];
+      const added = response.package?.days.find((day) => day.date === date)?.events.find((event) => event.catalog_id === attraction_id);
+      showInItinerary(added?.item_id, 'Added to');
+    }
     writePackageIdToUrl(result.packageId, 'replace');
     restoreFocus();
   } catch (error) {
@@ -1016,17 +1181,18 @@ export function setClaraOpen(open) {
   set({ claraOpen: open });
 }
 
-export function addClaraMessage(from, text) {
-  set((state) => ({ claraMessages: [...state.claraMessages, { from, text }] }));
+/** `extra` holds what a reply shows under its words: `rows` of facts and one `link`. */
+export function addClaraMessage(from, text, extra = {}) {
+  set((state) => ({ claraMessages: [...state.claraMessages, { from, text, ...extra }] }));
 }
 
 let claraHighlightTimer = null;
 
 /** Spotlight a specific timeline event or day while Clara inspects or updates it live. */
-export function setClaraHighlight({ itemId = null, date = null, kind = 'inspecting', label = null, autoClearMs = 0 } = {}) {
+export function setClaraHighlight({ itemId = null, date = null, kind = 'inspecting', label = null, instant = false, autoClearMs = 0 } = {}) {
   if (claraHighlightTimer) clearTimeout(claraHighlightTimer);
   claraHighlightTimer = null;
-  set({ claraHighlight: { itemId, date, kind, label } });
+  set({ claraHighlight: { itemId, date, kind, label, instant } });
   if (autoClearMs > 0) {
     claraHighlightTimer = setTimeout(() => {
       claraHighlightTimer = null;
@@ -1039,6 +1205,18 @@ export function clearClaraHighlight() {
   if (claraHighlightTimer) clearTimeout(claraHighlightTimer);
   claraHighlightTimer = null;
   set({ claraHighlight: { itemId: null, date: null, kind: null, label: null } });
+}
+
+const ARRIVAL_MS = 8000; // matches the clara-arrived animation; the scroll there takes up to 3 s of it
+
+/** Scroll to one visit or day of the open holiday and light it up. `focus`: an offer id, an item id or a date. */
+export function showInItinerary(focus, verb, instant = false) {
+  const days = currentPackage()?.days ?? [];
+  const holds = (event) => event.item_id === focus || event.display_details?.supplier_offer?.offer_id === focus;
+  const day = focus && days.find((d) => d.date === focus || d.events.some(holds));
+  if (!day) return;
+  const itemId = day.date === focus ? null : day.events.find(holds).item_id;
+  setClaraHighlight({ itemId, date: day.date, kind: 'arrived', label: `${verb} Day ${day.day_number}`, instant, autoClearMs: ARRIVAL_MS });
 }
 
 // ── Ripple: show what a saved change touched ───────────────────────────────
@@ -1067,6 +1245,7 @@ export function startItineraryRipple(id) {
 export function commitClaraPackageResponse(response, notice, focusItemId = null) {
   const { result } = get();
   if (!result.packageId || !response?.package) return;
+  activatePackage(response.package);
   changeSeq += 1;
   delaySeq += 1;
   delayTrigger = null;

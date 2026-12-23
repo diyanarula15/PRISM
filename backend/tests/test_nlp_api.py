@@ -185,10 +185,10 @@ def test_relative_date_resolves_against_reference_in_supplied_timezone(client):
     assert body["interpretations"]["start_date"]["spans"]
 
 
-def test_day_or_week_duration_requires_nights_clarification(client):
+def test_day_duration_requires_nights_clarification(client):
     response = client.post(
         "/api/parse-trip-request",
-        json={"text": "Japan trip from Bangalore for a week for 2 adults with a budget of 2 lakh"},
+        json={"text": "Japan trip from Bangalore for six days for 2 adults with a budget of 2 lakh"},
     )
 
     assert response.status_code == 200

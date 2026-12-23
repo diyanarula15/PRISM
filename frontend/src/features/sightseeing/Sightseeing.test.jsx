@@ -50,7 +50,7 @@ it('uses the same listings for both views and passes the selected dated offer to
   expect(dialog.getByText('Guide · Spanish')).toBeTruthy();
   expect(dialog.getByText(/Meal unlisted/)).toBeTruthy();
   expect(dialog.getByText('5 spots left')).toBeTruthy();
-  expect(dialog.getByRole('link').getAttribute('href')).toBe('/?demo=prism&destination=Dubai&experience_group=tower&experience_offer=offer-1&experience_date=2027-04-10');
+  expect(dialog.getByRole('link').getAttribute('href')).toBe('/?demo=prism&destination=Dubai&experience_group=tower&experience_offer=offer-1&resume=1&experience_date=2027-04-10');
   expect(getSightseeing).toHaveBeenCalledTimes(2);
 });
 
@@ -197,7 +197,7 @@ it('opens the heritage collection, filters by country and distinguishes site fac
     fireEvent.click(await screen.findByText('Taj Mahal'));
     expect(getSightseeing.mock.lastCall[0]).toMatchObject({ country: 'India', destination: 'World Heritage' });
     expect(screen.getByText(/UNESCO site record/).href).toBe('https://whc.unesco.org/en/list/252/');
-    expect(screen.queryByText(/Preview in a trip/)).toBeNull();
+    expect(screen.queryByText(/Pair with a hotel stay/)).toBeNull();
     expect(screen.getByText(/exclude admission/)).toBeTruthy();
   } finally {
     window.history.replaceState({}, '', '/');
@@ -287,4 +287,25 @@ it('allows a request while the first page loads and waits for its date context',
   await waitFor(() => expect(parseSightseeingRequest).toHaveBeenCalledWith('Tower', expect.objectContaining({
     destination: 'Dubai', date_range: data.date_range,
   })));
+});
+
+it('renders attraction photos on sample-catalogue cards and in the details dialog while keeping Postcard fallback', async () => {
+  const withPhoto = {
+    ...group,
+    image: '/api/prism/sightseeing/photos/dubai-burj-khalifa-at-the-top-observatory?w=640',
+    image_credit: 'Photo: Test Author, CC BY-SA 4.0 (Wikimedia Commons)',
+  };
+  getSightseeing.mockResolvedValueOnce({ ...data, items: [withPhoto] });
+  const { container } = render(<Sightseeing />);
+  await screen.findByText('Burj Khalifa');
+  const cardImg = container.querySelector('.sg-card img.sg-photo');
+  expect(cardImg).toBeTruthy();
+  expect(cardImg.getAttribute('src')).toBe(withPhoto.image);
+  fireEvent.click(screen.getByText('Burj Khalifa'));
+  const dialog = within(screen.getByRole('dialog'));
+  const modalImg = screen.getByRole('dialog').querySelector('.sg-gallery img.sg-photo');
+  expect(modalImg).toBeTruthy();
+  expect(modalImg.getAttribute('src')).toBe(withPhoto.image);
+  expect(dialog.getByText(withPhoto.image_credit)).toBeTruthy();
+  expect(dialog.getByRole('link').getAttribute('href')).toContain('experience_group=tower');
 });

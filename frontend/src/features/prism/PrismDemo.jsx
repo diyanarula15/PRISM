@@ -115,6 +115,7 @@ export function PrismSearch() {
   const liveFill = useStore(prismStore, (state) => state.liveFill);
   const loading = search.status === 'loading';
   const recentlyFilled = liveFill?.recentlyFilled ?? [];
+  const [handoff] = useState(() => new URLSearchParams(window.location.search));
 
   useEffect(() => {
     loadTravelerProfiles();
@@ -173,6 +174,8 @@ export function PrismSearch() {
           recentlyFilled={recentlyFilled}
           canUndo={Boolean(liveFill?.previousForm)}
           disabled={loading}
+          autoRunText={handoff.get('ask') || ''}
+          autoRunVoice={handoff.get('voice') === '1'}
           onLiveFill={applyPrismLiveFill}
           onUndo={undoPrismLiveFill}
           onPickCandidate={(field, value) => setPrismField(field, value)}

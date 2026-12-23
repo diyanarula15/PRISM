@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { journeyHref, previewStayHref, useJourney } from '../../state/journey.js';
 import { useStore } from '../../state/store.js';
 import { parseSightseeingRequest } from '../../services/quickRequestApi.js';
 import PrismVoiceFill from '../prism/PrismVoiceFill.jsx';
@@ -9,7 +10,9 @@ import { createSightseeingStore, HERITAGE, PAGE_SIZE } from './sightseeingState.
 import AvailabilityWeek from './AvailabilityWeek.jsx';
 import { getExperienceFacets } from '../../services/prismApi.js';
 import { Photo, SnapshotDates, SupplierCard, SupplierDetails, originalPrice } from './SupplierTours.jsx';
-import Postcard from './Postcard.jsx';
+import TourActions from './TourActions.jsx';
+import SupplierTag from '../SupplierTag.jsx';
+import { offerElsewhere, pageHref, withTripDays } from '../quick-request/claraPages.js';
 import './sightseeing.css';
 
 const HeritagePhoto = lazy(() => import('./HeritagePhoto.jsx'));
@@ -87,7 +90,12 @@ function Clara({ state, store, initial }) {
   const [filled, setFilled] = useState([]);
   const [handoff] = useState(() => new URLSearchParams(initial ? window.location.search : ''));
   const snapshot = facets?.snapshot_dates;
-  async function parse(text, { signal }) {
+  const { pkg } = useJourney();
+  async function parse(said, { signal }) {
+    // This page always answers with tours. A request for another page gets its link beside them (see claraPages.js).
+    const link = offerElsewhere(said, 'sightseeing', { pkg });
+    if (link?.kind === 'itinerary') return { status: 'NO_MATCH', applied: [], filters: {}, link };
+    const text = withTripDays(said, pkg);
     const { destination, destinations, facets, result } = await store.readyForRequest(signal);
     function run(options, range) {
       return parseSightseeingRequest(text, {
@@ -100,10 +108,24 @@ function Clara({ state, store, initial }) {
       });
     }
     const parsed = await run(facets, result?.date_range);
+    if (link) {
+      // The leftover words describe the flight or the hotel, so they are not a tour's name.
+      const { q, ...filters } = parsed.filters;
+      return { ...parsed, filters, link, concierge_reply: `I find tours on this page, so here is ${parsed.destination || destination}.`,
+        ...(parsed.destination && { target: await getExperienceFacets(parsed.destination, { signal }) }) };
+    }
+    if (parsed.found_in) {
+      return { ...parsed, link: { label: `See it in ${parsed.found_in} →`, href: pageHref('sightseeing', { destination: parsed.found_in, ask: said }) } };
+    }
     if (!parsed.destination || parsed.destination === destination) return parsed;
     // A different city can have different guide languages, categories and dates.
     const target = await getExperienceFacets(parsed.destination, { signal });
-    return { ...await run(target), target };
+    if (!parsed.carry_filters) return { ...await run(target), target };
+    // "What about Kyoto?" repeats the search there, without what only this city has.
+    const { q, country, supplier, category, language, ...kept } = store.getState().filters;
+    if (target.categories?.includes(category)) kept.category = category;
+    if (target.languages?.some(entry => entry.language === language)) kept.language = language;
+    return { ...parsed, filters: kept, target };
   }
   const heritage = destination === HERITAGE;
   return (
@@ -205,6 +227,8 @@ function Filters({ state, store }) {
             {state.calendar.open ? 'Hide dates' : 'Compare dates'} <span aria-hidden="true">{state.calendar.open ? '−' : '＋'}</span>
           </button>
         )}
+        {filters.sort === 'price' && <button aria-pressed="true" onClick={() => store.filter('sort', '')}>Lowest price first ×</button>}
+        {filters.max_price_inr && <button aria-pressed="true" onClick={() => store.filter('max_price_inr', '')}>Under {formatINR(filters.max_price_inr)} ×</button>}
         {Object.keys(filters).length > 0 && <button className="sg-reset" onClick={() => store.update({})}>Clear all</button>}
       </div>
     </section>
@@ -221,7 +245,7 @@ function Card({ item, index, onClick }) {
   const times = durations.length ? [...new Set([Math.min(...durations), Math.max(...durations)])].map(formatDuration).join(' – ') : '';
   return (
     <button className="sg-card tilt" style={{ '--i': index }} onClick={onClick} {...tilt}>
-      {item.site ? <HeritageCover item={item} /> : <Postcard item={item} />}
+      {item.site ? <HeritageCover item={item} /> : <Photo item={item} src={item.image} />}
       <span className="sg-copy">
         <span className="sg-meta">{[item.site?.countries.slice(0, 2).join(' · '), humanize(item.category), times].filter(Boolean).join('  ·  ')}</span>
         <strong>{item.name}</strong>
@@ -234,7 +258,7 @@ function Card({ item, index, onClick }) {
             </span>;
           })}
         </span>
-        <span className="sg-count">{plural(item.offer_count, 'listing')} · {plural(item.supplier_count, 'supplier')} · {plural(item.variant_count, 'option')}</span>
+        <SupplierTag suppliers={item.supplier_count} saving={Math.max(0, ...item.variants.map(v => v.best?.saving_inr ?? 0))} upTo />
         <span className="sg-cta">
           <span className="sg-from">
             {Number.isFinite(item.min_price_inr) ? <><small>From</small> <b>{formatINR(item.min_price_inr)}</b> <small>{humanize(item.fee_basis).toLowerCase()}</small></> : <small>Price unlisted</small>}
@@ -306,17 +330,23 @@ function ClosestMatches({ options, open, apply, explainRefunds }) {
   );
 }
 
-function Details({ item, destination, date }) {
+function Details({ item, destination, date, range }) {
+  const { pkg } = useJourney();
   return (
     <>
       <p className="sg-meta">{destination} · {date ? formatDate(date) : 'Catalogue prices'}</p>
       <h2 id="sg-title">{item.name}</h2>
-      {item.site && <HeritageCover item={item} detail />}
+      {item.site ? <HeritageCover item={item} detail /> : item.image && (
+        <>
+          <div className="sg-gallery"><Photo item={item} src={item.image} /></div>
+          {item.image_credit && <p className="sg-photo-credit">{item.image_credit}</p>}
+        </>
+      )}
       {item.site && <p className="sg-provenance">
         {item.site.countries.join(' · ')} · Inscribed {item.site.year} ·{' '}
         <a target="_blank" rel="noreferrer" href={`https://whc.unesco.org/en/list/${item.site.id}/`}>UNESCO site record ↗</a>
       </p>}
-      <p>{plural(item.offer_count, 'listing')} from {plural(item.supplier_count, 'supplier')}. Compare the inclusions first, then check each supplier’s terms.</p>
+      <p>{plural(item.supplier_count, 'supplier')} compared. Choose the ticket you want and we show its best seller first.</p>
       {item.variants.map((variant, index) => {
         const guide = { group_guide: 'Group guide', private_guide: 'Private guide', audio_guide: 'Audio guide' }[variant.guide_mode];
         const facts = [
@@ -332,31 +362,44 @@ function Details({ item, destination, date }) {
           ...(variant.equipment || []).map(humanize),
           ...(variant.included_attractions || []).filter(name => name !== item.name),
         ].filter(Boolean);
+        const pick = variant.best;
+        const best = variant.offers.filter(offer => offer.id === pick?.offer_id);
+        const others = variant.offers.filter(offer => offer.id !== pick?.offer_id);
+        const row = offer => {
+          const preview = previewStayHref({ destination, group_id: item.id, offer_id: offer.id, date });
+          const isBest = offer.id === pick?.offer_id;
+          return (
+            <article key={offer.id} data-best={isBest || undefined}>
+              <div>
+                {isBest && pick.suppliers > 1 && <SupplierTag best suppliers={pick.suppliers} saving={pick.saving_inr} />}
+                <strong>{offer.supplier}</strong>
+                <p>{offer.name}</p>
+                {offer.languages?.length > 0 && <p>Guide · {offer.languages.map(humanize).join(', ')}</p>}
+                <p>{offer.free_cancellation && '✓ '}{offer.cancellation || 'Cancellation terms unlisted'}</p>
+              </div>
+              <div>
+                <b>{price(offer.price_inr, offer.fee_basis)}</b>
+                {Number.isFinite(offer.available_spots) && <p>{plural(offer.available_spots, 'spot')} left</p>}
+                <TourActions tour={{
+                  source: 'catalogue', destination, offer_id: offer.id, group_id: item.id,
+                  name: offer.name || item.name, supplier: offer.supplier, date: date || null,
+                  date_range: range, price_inr: offer.price_inr, fee_basis: offer.fee_basis,
+                  available_spots: offer.available_spots,
+                }} />
+                {!item.site && !pkg && <a href={preview}>Pair with a hotel stay →</a>}
+              </div>
+            </article>
+          );
+        };
         return (
           <section className="sg-option" key={index}>
             <h3><span>{String(index + 1).padStart(2, '0')}</span> {variant.access || 'Access unlisted'}</h3>
             <p>{facts.join(' · ')}</p>
-            {variant.offers.map(offer => {
-              const params = new URLSearchParams({
-                demo: 'prism', destination, experience_group: item.id, experience_offer: offer.id,
-              });
-              if (date) params.set('experience_date', date);
-              return (
-                <article key={offer.id}>
-                  <div>
-                    <strong>{offer.supplier}</strong>
-                    <p>{offer.name}</p>
-                    {offer.languages?.length > 0 && <p>Guide · {offer.languages.map(humanize).join(', ')}</p>}
-                    <p>{offer.cancellation || 'Cancellation terms unlisted'}</p>
-                  </div>
-                  <div>
-                    <b>{price(offer.price_inr, offer.fee_basis)}</b>
-                    {Number.isFinite(offer.available_spots) && <p>{plural(offer.available_spots, 'spot')} left</p>}
-                    {!item.site && <a href={`/?${params}`}>Preview in a trip →</a>}
-                  </div>
-                </article>
-              );
-            })}
+            {best.map(row)}
+            {others.length > 0 && <details className="sg-others" open={!best.length}>
+              <summary>{plural(others.length, 'other offer')} from {formatINR(Math.min(...others.map(offer => offer.price_inr)))}</summary>
+              {others.map(row)}
+            </details>}
           </section>
         );
       })}
@@ -386,6 +429,7 @@ function Explanation({ state, checkFacts }) {
       <h2 id="sg-title">How PRISM groups tours</h2>
       <h3>Find the same place</h3>
       <p>PRISM compares attraction names and locations across suppliers. In {destination}, {facets.listings} listings map to {facets.attractions} attractions.</p>
+      <p><a href={journeyHref('operator')}>See the supplier matching console →</a></p>
       <h3>Keep different tickets separate</h3>
       <p>Admission, transfers, guide service and duration can change what you get. Each option lists supplier prices and cancellation policies together.</p>
       {destination === HERITAGE ? <p>Names, locations and inscription years come from the{' '}
@@ -424,6 +468,7 @@ function Dialog({ children, close }) {
 }
 
 export default function Sightseeing() {
+  const { pkg, stay, tours } = useJourney();
   const [store] = useState(createSightseeingStore);
   const state = useStore(store);
   const { destination, destinations, filters, facets, result, loading, error, offset } = state;
@@ -448,9 +493,13 @@ export default function Sightseeing() {
   return (
     <div className={heritage ? 'sg sg-heritage' : 'sg'}>
       <nav className="sg-crumbs" aria-label="Breadcrumb">
-        <a href="/">Home</a>
+        {pkg || stay || tours.length ? <a href={journeyHref('legacy', { focus: filters.date })}>← {pkg?.country || 'My holiday'}{tours.length ? ` · ${plural(tours.length, 'tour')}` : ''}</a> : <a href="/">Home</a>}
         <a href="/?view=sightseeing">Sightseeing</a>
         {destination && <span aria-current="page">{destination}</span>}
+        {destination === 'Dubai' && facets && state.hasDubaiSnapshots &&
+          <a href={snapshot ? '/?view=sightseeing&destination=Dubai&catalogue=1' : '/?view=sightseeing&destination=Dubai'}>
+            {snapshot ? 'Browse planner dates' : 'Browse supplier snapshots'}
+          </a>}
       </nav>
       <section className="sg-heading">
         <div>
@@ -525,8 +574,8 @@ export default function Sightseeing() {
       </section>
       {detail && <Dialog close={() => setDetail(null)}>
         {detail === 'about' ? <Explanation state={state} checkFacts={store.checkFacts} /> :
-          detail.listings ? <SupplierDetails item={detail} dates={snapshot} date={detail.suggestedDate || filters.date} /> :
-          <Details item={detail} destination={destination} date={detail.suggestedDate || filters.date} />}
+          detail.listings ? <SupplierDetails item={detail} destination={destination} dates={snapshot} date={detail.suggestedDate || filters.date} /> :
+          <Details item={detail} range={result?.date_range} destination={destination} date={detail.suggestedDate || filters.date} />}
       </Dialog>}
     </div>
   );

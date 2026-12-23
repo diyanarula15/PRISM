@@ -1,10 +1,14 @@
-import { Fragment, lazy, memo, Suspense, useId, useState } from 'react';
+import { Fragment, lazy, memo, Suspense, useEffect, useId, useState } from 'react';
 import { useStore } from '../../state/store.js';
+import { hotelStop, joinsHoliday, journeyHref, linkStay, chooseHotelHref, useJourney } from '../../state/journey.js';
+import TourActions from '../sightseeing/TourActions.jsx';
+import SupplierTag from '../SupplierTag.jsx';
+import { addDays } from '../price-landscape/dateUtils.js';
 import { formatDate, formatDay, humanize, plural } from '../format.js';
 import BookingConfirmation from '../reservations/BookingConfirmation.jsx';
 import ReservationModal from '../reservations/ReservationModal.jsx';
 import {
-  amount, clock, duration, fit, MISSING, metricRows, signedAmount, signedDuration, signedFit,
+  amount, clock, duration, MISSING, metricRows, signedAmount, signedDuration, signedFit,
 } from './prismFormat.js';
 import {
   clearPrismBookingError,
@@ -67,18 +71,13 @@ export const PlanChoices = memo(function PlanChoices({ options, plan, recommende
                   {sameSelection(option, recommended) && <span className="option-card__badge">Recommended</span>}
                 </header>
                 <p className="option-card__total">{amount(option.metrics?.total)}</p>
-                <p className="option-card__meta">
-                  {duration(option.metrics?.travel_minutes)} transit · {fit(option.metrics?.fit_score)} fit
-                </p>
+                <p className="option-card__meta">{duration(option.metrics?.travel_minutes)} transit</p>
                 <p className="option-card__meta">{option.hotel?.canonical_name ?? option.hotel?.name ?? MISSING}</p>
                 {Boolean(option.experiences?.length) && (
                   <p className="option-card__meta">{option.experiences.slice(0, 2).map((offer) => offer.display_name ?? offer.name ?? MISSING).join(' · ')}</p>
                 )}
                 {choices.length > 1 && tradeoff && (
                   <p className="option-card__meta">{tradeoff}{bestFit && ' · Highest preference fit'}</p>
-                )}
-                {option.explanation_bundle?.compact_reason && (
-                  <p className="option-card__meta">{option.explanation_bundle.compact_reason}</p>
                 )}
                 <div className="option-card__actions">
                   <button
@@ -361,7 +360,6 @@ function PriceAndFit({ plan, preferences, optimalityScope, solverStats, supplier
               </span>}
             </dd></Fragment>
           ))}
-          {optimalityScope && <><dt>Search scope</dt><dd>{scopeLabel}</dd></>}
         </dl>
         <p className="results__muted">Transit totals cover round trips and chained same-day legs between your hotel and outings.</p>
         <div className="prism-buttons" style={{ marginTop: '0.75rem' }}>
@@ -439,6 +437,7 @@ function PriceAndFit({ plan, preferences, optimalityScope, solverStats, supplier
       )}
       <details className="prism-details">
         <summary>Why this plan fits{plan.travel_dna_summary?.active ? ' · Travel DNA' : ''}</summary>
+        {optimalityScope && <p className="results__muted">Search scope: {scopeLabel}</p>}
         {plan.travel_dna_summary?.score_meaning && (
           <p className="results__muted" style={{ marginTop: '0.35rem' }}>
             {plan.travel_dna_summary.score_meaning}
@@ -618,6 +617,7 @@ const Stay = memo(function Stay({ plan, preferences, groups, open, openContent, 
         <h3 className="day__title" id="prism-stay-title">{stayTitle}</h3>
         {motion?.changes.hotelChanged && <span className="prism-updated">Updated</span>}
       </header>
+      <SupplierTag suppliers={groups?.find((group) => group.id === hotel.canonical_id)?.supplier_count} />
       <p className="event__detail">
         {[
           hotel.supplier ?? MISSING,
@@ -630,8 +630,7 @@ const Stay = memo(function Stay({ plan, preferences, groups, open, openContent, 
       </p>
       {gravity && Number.isFinite(gravity.avg_road_km_to_activities) && (
         <p className="attraction-details__meta" style={{ marginTop: '0.25rem' }}>
-          Stay Gravity: avg {gravity.avg_road_km_to_activities} km ({gravity.avg_one_way_minutes}m) to activities ·{' '}
-          {gravity.convenience_score}/100 location score ({methodLabel})
+          About {gravity.avg_road_km_to_activities} km ({Math.round(gravity.avg_one_way_minutes)} min) from your activities
         </p>
       )}
       {gravity && (gravity.activity_reachability?.length > 0 || gravity.daily_legs?.length > 0) && (
@@ -647,6 +646,9 @@ const Stay = memo(function Stay({ plan, preferences, groups, open, openContent, 
               ? ` (${gravity.easy_count} easy · ${gravity.moderate_count ?? 0} moderate · ${gravity.distant_count ?? 0} distant${gravity.unknown_count ? ` · ${gravity.unknown_count} unknown` : ''})`
               : ''}
           </summary>
+          {mapOpen && (
+            <p className="attraction-details__meta">{gravity.convenience_score}/100 location score ({methodLabel})</p>
+          )}
           {mapOpen && (
             <Suspense fallback={<p className="results__muted" role="status">Loading Stay Gravity &amp; route map…</p>}>
               <StayGravityMap gravity={gravity} planLabel={stayTitle} />
@@ -683,7 +685,8 @@ export function timeRange(event) {
 
 const EMPTY_ACK = [];
 
-const Schedule = memo(function Schedule({ plan, groups, open, openContent, motion, booked = false }) {
+const Schedule = memo(function Schedule({ plan, destination, groups, open, openContent, motion, booked = false }) {
+  const { pkg } = useJourney();
   const acknowledged = useStore(
     prismStore,
     (state) => state.acknowledgedWarnings[plan?.id] ?? EMPTY_ACK,
@@ -742,6 +745,11 @@ const Schedule = memo(function Schedule({ plan, groups, open, openContent, motio
                               format={amount} runId={motion?.id} delay={350} />
                           </>}</li>
                         </ul>
+                        <SupplierTag suppliers={groups?.find((group) => group.id === offer?.canonical_id)?.supplier_count} />
+                        {offer && !booked && joinsHoliday({ source: 'catalogue', destination }, pkg) && (
+                          <TourActions joinOnly tour={{ source: 'catalogue', destination, offer_id: offer.id, group_id: offer.canonical_id,
+                            name: offer.display_name ?? offer.name, supplier: offer.supplier, date: event.scheduled_date ?? day.date }} />
+                        )}
                         {offer && (
                           <div className="prism-buttons">
                             {!booked && <SupplierButton kind="experience" offer={offer} groups={groups} open={open} />}
@@ -817,6 +825,58 @@ function LastRippleChip() {
   );
 }
 
+function staySummary(saved) {
+  const { preferences } = saved;
+  const plan = saved.plan ?? saved.plan_snapshot;
+  return {
+    id: saved.itinerary_id, name: saved.name, destination: preferences.destination,
+    start: preferences.start_date, days: preferences.days,
+    adults: preferences.adults, offers: saved.selection?.experience_offer_ids, reference: saved.booking_reference,
+    hotel: plan?.hotel?.canonical_name ?? plan?.hotel?.name ?? saved.name,
+    total: saved.confirmed_total_inr ?? saved.total_inr ?? plan?.metrics?.total,
+  };
+}
+
+function HolidayConnection({ plan, preferences, saved }) {
+  const { pkg, stay } = useJourney();
+  const persistence = useStore(prismStore, state => state.persistence);
+  const stop = hotelStop(preferences.destination, pkg);
+  const linked = Boolean(saved && stay?.id === saved.itinerary_id);
+  const busy = ['saving', 'revalidating', 'reverting'].includes(persistence.status);
+  const end = addDays(preferences.start_date, preferences.days - 1);
+  const mismatch = pkg && !pkg.stops.some(stop => stop.city === preferences.destination &&
+    preferences.start_date >= (stop.check_in || pkg.start) && end <= (stop.check_out || pkg.end));
+
+  useEffect(() => {
+    if (!linked) return;
+    const next = staySummary(saved);
+    if (Object.keys(next).some(key => next[key] !== stay[key])) linkStay(next);
+  }, [linked, saved, stay]);
+
+  async function attach() {
+    const itinerary = saved && persistence.status !== 'error' ? saved : await saveCurrentPrismTrip();
+    if (itinerary && prismStore.getState().plan === plan) linkStay(staySummary(itinerary));
+  }
+
+  return (
+    <section className="prism-visit" aria-label="Holiday connection">
+      <div>
+        <strong>{linked ? 'Linked to your holiday' : stop ? `For your ${pkg.country} holiday` : 'Keep this stay with your holiday'}</strong>
+        <p className="results__muted">{stop ? 'Use this hotel and any of these tours in your holiday, or keep the whole plan as a separate stay.'
+          : 'This plan has a separate booking. Linking keeps your package hotel and total unchanged.'}</p>
+        {!stop && mismatch && <p role="status">The destination or dates fall outside your holiday. Keep this as an alternative.</p>}
+      </div>
+      <div className="prism-buttons">
+        {stop && plan.hotel && <a className="btn btn--small btn--primary" href={chooseHotelHref(plan.hotel, preferences.destination, pkg)}>Use this hotel in my holiday</a>}
+        {!linked && <button type="button" className="btn btn--small" disabled={busy}
+          onClick={attach}>{busy ? 'Saving…' : stay ? 'Replace linked stay' : stop ? 'Keep as separate stay' : 'Add to holiday'}</button>}
+        <a className="btn btn--small" href={journeyHref('legacy')}>{pkg ? 'Return to holiday' : 'Build my holiday'}</a>
+        <a className="btn btn--small" href={journeyHref('sightseeing', { destination: preferences.destination, date: preferences.start_date })}>Sightseeing →</a>
+      </div>
+    </section>
+  );
+}
+
 export function PlanView({ plan, discovery, open, openContent, motion }) {
   const savedItinerary = useStore(prismStore, (state) => state.savedItinerary);
   const booking = useStore(prismStore, (state) => state.booking);
@@ -859,6 +919,7 @@ export function PlanView({ plan, discovery, open, openContent, motion }) {
         </p>
         <LastRippleChip />
       </div>
+      {plan.feasible && <HolidayConnection plan={plan} preferences={preferences} saved={savedItinerary} />}
       {reference && (
         <BookingConfirmation
           reference={reference}
@@ -912,7 +973,7 @@ export function PlanView({ plan, discovery, open, openContent, motion }) {
           <Stay plan={plan} preferences={preferences} groups={hotels} open={open} openContent={openContent} motion={motion} booked={booked} />
           <RealityCheckPanel plan={plan} plans={discovery.plans} />
           <h3 className="eyebrow">Day by day · {preferences.destination || 'Bali'} local time</h3>
-          <Schedule plan={plan} groups={experiences} open={open} openContent={openContent} motion={motion} booked={booked} />
+          <Schedule plan={plan} destination={preferences.destination} groups={experiences} open={open} openContent={openContent} motion={motion} booked={booked} />
         </div>
       </div>
     </>

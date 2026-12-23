@@ -12,6 +12,7 @@ from app.engine.repair import (
     _desc_transfer, _desc_visit, request_of,
 )
 from app.export.to_trip import to_trip_json
+from app.prism.holiday_offers import for_package, with_flights
 from app.repositories import packages as repo
 from app.rules.common import EDITED, Violation
 from app.services.modifications import InvalidCityPlan
@@ -150,6 +151,8 @@ def _retain(old, candidate, request, constraints, catalog, proposed_plan):
             attempt(trial, current_t == t)
     # Existing visits are pinned only on a day still spent in the same catalog city.
     for v in old.visits:
+        if v.attraction_id.startswith("PRISM-"):
+            continue  # a supplier-only tour has no catalogue city to lock; the loop below restores it
         city = catalog.indexes.attractions_by_id[v.attraction_id]["city"]
         stay = next((s for s in current.plan.stays if s.check_in <= v.start.date() < s.check_out and s.city == city), None)
         if stay is not None:
@@ -157,10 +160,16 @@ def _retain(old, candidate, request, constraints, catalog, proposed_plan):
             attempt(trial, any(n == v for n in current.visits))
     # EDITED permits more than two visits per full day. Retain any additional old visits that
     # remain legal, without imposing the INITIAL planner's population policy on the final edit.
+    old_ids = {v.attraction_id for v in old.visits}
     for v in old.visits:
         if any(n.attraction_id == v.attraction_id for n in current.visits):
             continue
-        extra = current.with_(visits=tuple(sorted((*current.visits, v), key=lambda n: (n.start, n.attraction_id))))
+        kept = current.visits
+        if v.supplier_offer:
+            # the traveler's dated ticket beats a planner-picked visit that overlaps it in time
+            kept = tuple(n for n in current.visits
+                         if n.attraction_id in old_ids or not (n.start < v.end and v.start < n.end))
+        extra = current.with_(visits=tuple(sorted((*kept, v), key=lambda n: (n.start, n.attraction_id))))
         if extra.total <= price_limit and not validate_trip(to_trip_json(extra, catalog), catalog, EDITED):
             current = extra
     return current
@@ -172,6 +181,8 @@ def propose_city_plan(stored, command, catalog) -> CityPlanProposal:
     if plan == [(s.city, s.nights) for s in old.plan.stays]:
         raise InvalidCityPlan([{"field": "city_plan", "rule": "NO_CHANGE", "message": "Choose a different route or night allocation before previewing."}])
     request = request_of(old)
+    # A TBO fare the traveler picked stays a candidate, so the new route keeps it when it still fits.
+    catalog = with_flights(catalog, [f.offer_details for f in (old.arrival_flight, old.return_flight) if f.live_offer])
     locks = PlanningConstraints(locked_city_plan=plan)
     result = build_package(request, catalog, WITHIN_BUDGET, constraints=locks)
     if result.status not in (FOUND, OVER_BUDGET) or result.package is None:
@@ -181,6 +192,15 @@ def propose_city_plan(stored, command, catalog) -> CityPlanProposal:
             [], [], old.total, None, None, None, list(result.reasons),
             status=result.status, search_complete=result.search_complete)
     rebuilt = _retain(old, result.package, request, locks, catalog, plan)
+    # A route rebuild must never silently turn a dated supplier ticket into basic admission.
+    tickets = {v.attraction_id: v for v in old.visits if v.supplier_offer}
+    if tickets:
+        if tickets.keys() - {v.attraction_id for v in rebuilt.visits}:
+            return CityPlanProposal(False, None, [Violation("R-ATT-OFFER",
+                "Remove the affected supplier visits before changing this route.")],
+                [], [], old.total, None, None, None)
+        rebuilt = rebuilt.with_(visits=tuple(sorted(
+            (tickets.get(v.attraction_id, v) for v in rebuilt.visits), key=lambda v: v.start)))
     rebuilt = rebuilt.with_(trip_id=old.trip_id, traveler_name=old.traveler_name,
                             home_airport=old.home_airport, country_code=old.country_code,
                             country_name=old.country_name, adults=old.adults,
@@ -196,7 +216,7 @@ def propose_city_plan(stored, command, catalog) -> CityPlanProposal:
     if violations:
         return CityPlanProposal(False, None, violations, [], [], old.total, None, None, None,
                                 status=SEARCH_INCOMPLETE, search_complete=False)
-    changed, preserved = _comparison(old, rebuilt, catalog)
+    changed, preserved = _comparison(old, rebuilt, for_package(catalog, old))
     before = {s.city: s.nights for s in old.plan.stays}
     after = dict(plan)
     common_old = [s.city for s in old.plan.stays if s.city in after]

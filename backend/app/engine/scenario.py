@@ -28,6 +28,7 @@ A REPAIRED proposal must pass BOTH checks:
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
+from app.prism.holiday_offers import for_package
 from app.engine.model import ARRIVAL_LEG, Package
 from app.engine.repair import AUTOMATIC_REPAIR, ChangedItem, _desc_transfer, _desc_visit
 from app.engine.schedule import find_start, fits, make_visit, transfer_blocks
@@ -157,6 +158,7 @@ def simulate_arrival_delay(package: Package, delay_minutes: int, catalog) -> Del
     if not isinstance(delay_minutes, int) or isinstance(delay_minutes, bool) or delay_minutes <= 0:
         raise ValueError("delay_minutes must be a positive whole number of minutes")
     pkg = package
+    catalog = for_package(catalog, pkg)
     scheduled = pkg.arrival_flight.arrival                      # catalog arrival (dated, local)
     simulated = scheduled + timedelta(minutes=delay_minutes)    # dated: may cross midnight
     base = dict(delay_minutes=delay_minutes, scheduled_landing=_fmt(scheduled),

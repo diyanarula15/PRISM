@@ -83,6 +83,11 @@ MIGRATIONS: tuple[MigrationSpec, ...] = (
         name="prism_experience_static_facts",
         description="Adds prism_experience_static_facts (one row of listing-filter facts per sightseeing offer, keyed by content hash) and its two indexes.",
     ),
+    MigrationSpec(
+        version=12,
+        name="prism_sightseeing_bookings",
+        description="Standalone demo sightseeing receipts keyed by reference and idempotent request ID.",
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1].version

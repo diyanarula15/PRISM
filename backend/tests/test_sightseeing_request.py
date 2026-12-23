@@ -1,6 +1,7 @@
 """Clara for sightseeing: text in, listing-filter changes out."""
 from datetime import date
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -55,6 +56,55 @@ def test_endpoint_validates_and_parses():
     assert ok.status_code == 200
     assert ok.json()['filters'] == {'max_duration_minutes': 240, 'free_cancellation': True}
     assert client.post('/api/prism/sightseeing/parse-request', json={'text': ' '}).status_code == 422
+
+
+# Stands in for the catalogue: each word of a listed name, with the form the search matches.
+def known(destination, words):
+    listed = {'Dubai': 'desert safari burj khalifa cruise', 'Bali': 'waterfall temple beach', 'Kyoto': 'temple night market'}
+    names = listed.get(destination, '').split()
+    return {word: stem for word in words for stem in (word, word.removesuffix('s')) if stem in names}
+
+
+@pytest.mark.parametrize('text, destination, filters', [
+    # everyday words are never searched as a tour name
+    ('holiday activities in Dubai', None, {}),
+    ('things to do on our honeymoon in Bali', 'Bali', {}),
+    ('what should we do in Dubai for 3 days', None, {}),
+    ('romantic cruise for two', None, {'q': 'cruise'}),
+    ('waterfalls in Bali', 'Bali', {'q': 'waterfall'}),
+    # price
+    ('cheapest tours', None, {'sort': 'price'}),
+    ('free things to do', None, {'sort': 'price'}),
+    ('tours under 5,000 rupees', None, {'max_price_inr': 5000}),
+    ('desert safari under ₹3k', None, {'q': 'desert safari', 'max_price_inr': 3000}),
+    ('museums under 2 hours', None, {'category': 'museum_visit', 'max_duration_minutes': 120}),
+    ('burj khalifa for 4 people', None, {'q': 'burj khalifa'}),
+    # taking something back
+    ('any date', None, {'date': None}),
+    ('remove the guide filter', None, {'guided': None}),
+    ('not interested in museums', None, {'category': None}),
+    ('skip museums, show me something for kids', None, {'category': 'family_activity'}),
+])
+def test_everyday_requests(text, destination, filters):
+    result = parse_sightseeing_request(text, **CONTEXT, known_words=known)
+    assert (result['status'], result['destination'], result['filters']) == ('UPDATED', destination, filters)
+
+
+def test_nothing_found_is_said_plainly_and_changes_nothing():
+    for text, reply in [
+        ('waterfalls', 'No tour in Dubai mentions “waterfalls”.'),
+        ('tours in Tokyo', 'I don’t have tours in Tokyo yet. I cover Bali, Dubai, Kyoto.'),
+    ]:
+        result = parse_sightseeing_request(text, **CONTEXT, known_words=known)
+        assert (result['status'], result['filters'], result['concierge_reply']) == ('NO_MATCH', {}, reply)
+    partly = parse_sightseeing_request('romantic cruise', **CONTEXT, known_words=known)
+    assert partly['concierge_reply'] == 'Showing “cruise” in Dubai. No tour in Dubai mentions “romantic”, so I left that out.'
+
+
+def test_another_city_carries_the_search_over_only_when_asked():
+    assert parse_sightseeing_request('what about Kyoto', **CONTEXT)['carry_filters'] is True
+    fresh = parse_sightseeing_request('tours in Kyoto', **CONTEXT)
+    assert fresh['carry_filters'] is False and fresh['replace_filters'] is True
 
 
 SNAPSHOTS = {
@@ -123,3 +173,14 @@ def test_relative_clause_keeps_the_attraction_and_both_requested_terms():
         "Show me a desert safari that has dinner and free cancellation", **SNAPSHOTS)
     assert result["filters"] == {"q": "desert safari", "meal": True, "meal_type": "dinner",
                                  "free_cancellation": True}
+
+
+@pytest.mark.parametrize("text, categories, filters", [
+    ("evening tour with local food for 2 on 12 April", CONTEXT["categories"] + ["food_experience"],
+     {"category": "evening_entertainment", "date": "2027-04-12"}),
+    ("museum tickets for two people", CONTEXT["categories"], {"category": "museum_visit"}),
+    ("burj khalifa level 124", CONTEXT["categories"], {"q": "burj khalifa level 124"}),
+])
+def test_party_size_is_not_a_search_word_and_one_category_filter_applies(text, categories, filters):
+    result = parse_sightseeing_request(text, **{**CONTEXT, "categories": categories})
+    assert result["filters"] == filters

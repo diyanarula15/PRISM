@@ -24,8 +24,11 @@ from app.engine.flights import (
 )
 from app.engine.hotels import min_rooms
 from app.engine.model import ARRIVAL_LEG, DEPARTURE_LEG, Package, intercity_leg_id
+from app.engine.personalization import matches_stay
 from app.engine.repair import ChangeProposal, request_of
 from app.lib.money import amount
+from app.prism.holiday_hotels import is_supplier_room
+from app.prism.supplier_choice import mark_best
 from app.services.itinerary import transfer_route
 from app.lib.time import at, in_window, on_slot, window_on
 from app.models import (
@@ -195,7 +198,39 @@ def _sort_key(a: Alternative):
 # --- hotels ----------------------------------------------------------------------------------------
 
 
-def _hotels(pkg: Package, stay_id, catalog) -> list[Alternative]:
+RATING_POINT_VALUE_INR = 1000  # what one rating point is worth per room and night when choosing the best pick
+
+
+def room_offers(rooms: list[dict], pkg: Package, stay) -> list[dict]:
+    """Every supplier's rate for one hotel and stay, the best seller of each room first."""
+    offers = []
+    for room in rooms:
+        k = min_rooms(room, pkg.adults, len(pkg.child_ages))
+        total = pricing.hotel_price(room, k, stay.nights, stay.check_in)[1] if k else None
+        offers.append({
+            "offer_id": room["room_id"], "supplier": room["supplier"], "name": room["name"], "meal": room["meal"],
+            "cancellation": room["cancellation"], "free_cancellation": room["free_cancellation"], "product": room["product"],
+            "rooms": k, "price_inr": total, "price_per_night_inr": amount(room["price_per_night"]),
+            "unavailable_reason": None if k else "This room does not fit your party.",
+        })
+    return mark_best(offers)
+
+
+def _rank_hotels(options: list[Alternative], stay) -> list[Alternative]:
+    """The best pick first, then the other tagged hotels, then by price. Hotels that cannot work come last."""
+    usable = [o for o in options if o.valid and o.item_price_inr is not None and o.details["preferred"]]
+    rating = lambda o: o.details.get("rating") or 0
+    if usable:
+        value = lambda o: o.item_price_inr + (10 - rating(o)) * RATING_POINT_VALUE_INR * stay.nights * (o.details["rooms"] or 1)
+        for tag, pick in (("Best pick", min(usable, key=lambda o: (value(o), o.catalog_id))),
+                          ("Cheapest", min(usable, key=lambda o: (o.item_price_inr, -rating(o), o.catalog_id))),
+                          ("Top rated", min(usable, key=lambda o: (-rating(o), o.item_price_inr, o.catalog_id)))):
+            pick.details.setdefault("tags", []).append(tag)
+    tags = lambda o: o.details.get("tags", [])
+    return sorted(options, key=lambda o: (not o.valid, "Best pick" not in tags(o), not tags(o), not o.details["preferred"], *_sort_key(o)[1:]))
+
+
+def _hotels(pkg: Package, stay_id, catalog, stay_preference: str = "ANY") -> list[Alternative]:
     ix = catalog.indexes
     idx = next((i for i, s in enumerate(pkg.plan.stays) if s.stay_id == stay_id), None)
     if idx is None:
@@ -203,17 +238,25 @@ def _hotels(pkg: Package, stay_id, catalog) -> list[Alternative]:
     stay, now = pkg.plan.stays[idx], pkg.hotels[idx]
     out = []
     for hotel in sorted(ix.hotels_by_city.get(stay.city, []), key=lambda h: h["hotel_id"]):
-        for room in sorted(
-            ix.rooms_by_hotel.get(hotel["hotel_id"], []), key=lambda r: r["room_id"]
-        ):
+        rooms = sorted(ix.rooms_by_hotel.get(hotel["hotel_id"], []), key=lambda r: r["room_id"])
+        offers = None
+        if is_supplier_room(hotel["hotel_id"]):
+            # One full check per hotel: its other suppliers share the place and dates, and a preview checks the one chosen.
+            offers = room_offers(rooms, pkg, stay)
+            shown = now.room_id if now.hotel_id == hotel["hotel_id"] else offers[0]["offer_id"]
+            rooms = [r for r in rooms if r["room_id"] == shown]
+        for room in rooms:
             k = min_rooms(room, pkg.adults, len(pkg.child_ages))
             details = {
                 "hotel_name": hotel.get("name"),
                 "room_name": room.get("name"),
-                "area": hotel.get("area"),
+                "area": hotel.get("neighborhood") or hotel.get("area"),
                 "stars": hotel.get("stars"),
                 "rating": hotel.get("rating"),
                 "image_url": hotel_photo_url(hotel),
+                "refundable": room.get("refundable"),
+                "preferred": matches_stay(hotel, stay_preference),
+                **({"supplier_offers": offers} if offers else {}),
                 "rooms": k,
                 "nights": stay.nights,
                 "check_in": stay.check_in.isoformat(),
@@ -243,7 +286,7 @@ def _hotels(pkg: Package, stay_id, catalog) -> list[Alternative]:
             if proposal.valid:
                 after = _target_after(proposal, stay_id)
                 details["rooms"] = after.get("rooms", k) if after else k
-            fallback = pricing.hotel_price(room, k, stay.nights)[1] if k else None
+            fallback = pricing.hotel_price(room, k, stay.nights, stay.check_in)[1] if k else None
             out.append(
                 _alternative(
                     pkg,
@@ -256,7 +299,7 @@ def _hotels(pkg: Package, stay_id, catalog) -> list[Alternative]:
                     **ids,
                 )
             )
-    return out
+    return _rank_hotels(out, stay)
 
 
 # --- flights ---------------------------------------------------------------------------------------
@@ -569,13 +612,14 @@ def _require_kind(kind) -> None:
 
 
 def get_alternatives(
-    package: Package, kind: str, target_id, catalog, date=None
+    package: Package, kind: str, target_id, catalog, date=None, stay_preference: str = "ANY"
 ) -> list[Alternative]:
     """Every replacement for one item, each evaluated as a complete modified package, in the stable
-    order: valid first, lower whole-package difference, fewer automatic repairs, catalog id."""
+    order: valid first, lower whole-package difference, fewer automatic repairs, catalog id.
+    Hotels put the best pick first."""
     _require_kind(kind)
     if kind == "hotel":
-        found = _hotels(package, target_id, catalog)
+        return _hotels(package, target_id, catalog, stay_preference)
     elif kind in ("arrival_flight", "return_flight"):
         found = _flights(package, kind == "arrival_flight", catalog)
     elif kind == "airport_transfer":
@@ -595,8 +639,8 @@ def _target(kind: str, target_id) -> str | None:
     }.get(kind, target_id)
 
 
-def options_response(package: Package, kind: str, target_id, catalog, date=None) -> dict:
-    alternatives = get_alternatives(package, kind, target_id, catalog, date)
+def options_response(package: Package, kind: str, target_id, catalog, date=None, stay_preference: str = "ANY") -> dict:
+    alternatives = get_alternatives(package, kind, target_id, catalog, date, stay_preference)
     day = _visit_day(package, date).isoformat() if kind == "attraction" else None
     usable = [a for a in alternatives if a.valid and not a.current]
     if kind == "attraction" and day == package.plan.end_date.isoformat():

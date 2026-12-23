@@ -7,7 +7,9 @@ import { confirmHoliday } from '../../services/reservationsApi.js';
 import { getPackage } from '../../services/travelApi.js';
 
 vi.mock('../../services/reservationsApi.js', () => ({ confirmHoliday: vi.fn() }));
-vi.mock('../../services/travelApi.js', () => ({ getPackage: vi.fn() }));
+vi.mock('../../services/travelApi.js', () => ({
+  getPackage: vi.fn(), getHolidaySuppliers: vi.fn(async () => ({ items: [] })), getTourDays: vi.fn(async () => ({ days: {} })),
+}));
 vi.mock('../../services/savedTripsApi.js', () => ({ listSavedTrips: vi.fn(async () => []) }));
 
 const packageFixture = (id, version = 1) => ({

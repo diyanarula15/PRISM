@@ -1,16 +1,22 @@
 """Exact integer-INR price formulas (problem section 4). Each returns (quantity, price_inr)."""
 import math
+from datetime import date
 
 from app.lib.money import amount, child_unit
+from app.lib.time import date_range
 from app.rules.common import Party, Violation
 
 
 def flight_price(flight: dict, party: Party) -> tuple[int, int]:
     q = party.travelers
+    if live := flight.get("live_offer"):
+        return q, live["fare_inr"]  # TBO quotes the whole party, children at their own fare
     return q, amount(flight["price_per_seat"]) * q
 
 
-def hotel_price(room: dict, rooms: int, nights: int) -> tuple[int, int]:
+def hotel_price(room: dict, rooms: int, nights: int, check_in: date | None = None) -> tuple[int, int]:
+    if by_night := room.get("night_prices"):  # a supplier rate changes from night to night
+        return rooms, sum(by_night.get(day.isoformat(), 0) for day in date_range(check_in, nights)) * rooms
     return rooms, amount(room["price_per_night"]) * rooms * nights
 
 
@@ -25,6 +31,8 @@ def transfer_price(transfer: dict, party: Party) -> tuple[int, int]:
 
 
 def attraction_price(attraction: dict, party: Party) -> tuple[int, int]:
+    if ticket := attraction.get("supplier_offer"):
+        return party.travelers, ticket["price_inr"]
     price = (party.adults * amount(attraction["price_per_person"])
              + party.children * child_unit(attraction, "price_per_person"))
     return party.travelers, price

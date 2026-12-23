@@ -69,6 +69,28 @@ class CatalogueSearchIndex:
                 if term not in word and damerau_levenshtein(term, word, max_dist=1) == 1:
                     yield word, 0
 
+    def known(self, words: Iterable[str]) -> dict[str, str]:
+        """Words that name something here, with the form to search for ("waterfalls" finds a "Waterfall Trail").
+
+        Read left to right: together the kept words still match at least one entity. An empty index rules nothing out.
+        """
+        if not self._terms:
+            return {word: word for word in words}
+        kept, scope = {}, None
+        for word in words:
+            stems = [word[:-len(end)] for end in ("s", "es", "ing") if word.endswith(end) and len(word) - len(end) > 3]
+            for form in (word, *stems):
+                hits = scope
+                for term in fold_text(form).split():
+                    # A hit inside a word is a coincidence ("our" in "tour"): whole words, prefixes and typos count.
+                    found = {entity for near, tier in self._words(term)
+                             if tier > 4 or tier == 0 and form is word for entity in self._terms[near]}
+                    hits = found if hits is None else hits & found
+                if hits:
+                    kept[word], scope = form, hits
+                    break
+        return kept
+
     def search(self, query: str, *, take: int | None = None) -> tuple[int, list[str]]:
         """Count every hit but only order the requested prefix unless SQL must filter candidates."""
         phrase = fold_text(query)

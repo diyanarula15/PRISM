@@ -186,8 +186,8 @@ export function getSightseeingCalendar(filters, { signal } = {}) {
   return request('/api/prism/sightseeing/calendar', { query: filters, signal });
 }
 
-export function getExperienceFacets(destination, { signal } = {}) {
-  return request('/api/prism/catalogue/experiences/facets', { query: { destination }, signal });
+export function getExperienceFacets(destination, { signal, catalogueOnly } = {}) {
+  return request('/api/prism/catalogue/experiences/facets', { query: { destination, catalogue_only: catalogueOnly || undefined }, signal });
 }
 
 export function searchPrismCatalogueExperiences(filters = {}, { signal } = {}) {
@@ -493,4 +493,12 @@ export function queryKnowledgeGraphPaths({ destination, interests, refundable_on
 
 export function getSightseeingListing(id, { signal } = {}) {
   return request(`/api/prism/sightseeing/listings/${encodeURIComponent(id)}`, { signal });
+}
+
+export function bookSightseeing(body) {
+  return request('/api/prism/sightseeing/bookings', { method: 'POST', body });
+}
+
+export function getSightseeingBooking(reference) {
+  return request(`/api/prism/sightseeing/bookings/${encodeURIComponent(reference)}`);
 }

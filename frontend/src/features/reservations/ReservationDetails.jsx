@@ -1,3 +1,4 @@
+import { SupplierOfferSummary } from '../SupplierOfferSummary.jsx';
 import { formatDate, formatINR, formatLocalDateTime, humanize, plural } from '../format.js';
 
 function date(value) {
@@ -59,13 +60,14 @@ export default function ReservationDetails({ reservation }) {
       <ol className="reservation-items">
         {items.map((item, index) => {
           const isFlight = String(item.type || '').toUpperCase() === 'FLIGHT';
+          const offer = item.supplier_offer;
           const title = item.room_name && !String(item.name || '').includes(item.room_name)
             ? `${item.name ?? humanize(item.type ?? 'Trip item')} · ${item.room_name}`
             : (item.name ?? humanize(item.type ?? 'Trip item'));
           // Avoid printing arrival city beside departure time for flights (item.name already shows route).
           const metaParts = [
             !isFlight && item.city,
-            item.supplier,
+            offer?.supplier ?? item.supplier,
             item.start && (isFlight ? `Departs ${date(item.start)}` : date(item.start)),
             item.end && (isFlight ? `arrives ${date(item.end)}` : `until ${date(item.end)}`),
             item.quantity != null && `× ${item.quantity}`,
@@ -79,6 +81,7 @@ export default function ReservationDetails({ reservation }) {
               </div>
               <h4>{title}</h4>
               <p className="reservation-item__meta">{metaParts.join(' · ')}</p>
+              {offer && <SupplierOfferSummary offer={offer} />}
               {item.catalog_id && <p className="mono reservation-item__id">{item.catalog_id}{item.room_id ? ` · ${item.room_id}` : ''}</p>}
               <BookingInfo booking={item.booking} />
             </li>

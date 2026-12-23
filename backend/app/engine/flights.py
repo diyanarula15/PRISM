@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from app.catalog.load import Loaded
 from app.engine.model import CityPlan, FlightOption
+from app.lib.catalog_identity import canonical_json
 from app.lib.time import parse_dt
 from app.rules import pricing
 from app.rules.common import Party
@@ -50,6 +51,7 @@ def _option(rec: dict, party: Party) -> FlightOption:
         arrival=parse_dt(rec["arrival_local"]),
         quantity=quantity,
         price=price,
+        live_offer=canonical_json(rec["live_offer"]) if rec.get("live_offer") else None,
     )
 
 

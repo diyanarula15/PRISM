@@ -274,8 +274,8 @@ describe('PRISM Feature #17 (Typed Explanations) & Feature #18 (Supplier Intelli
     render(<><PrismSearch /><PrismResults /></>);
     await screen.findByRole('heading', { name: '4 days in Bali' });
 
-    // Compact reason on card (FR-17.01) & trade-off summary inside details
-    expect(screen.getAllByText(/vs Budget Optimized: ₹600 more, \+4\.2 fit pts/).length).toBeGreaterThanOrEqual(2);
+    // Cards show no reasoning. The trade-off summary stays inside the details.
+    expect(screen.getAllByText(/vs Budget Optimized: ₹600 more, \+4\.2 fit pts/).every((node) => node.closest('details'))).toBe(true);
 
     // Expand "Why this plan fits" disclosure (AC-17.01, AC-17.02, FR-17.04)
     await user.click(screen.getByText('Why this plan fits'));

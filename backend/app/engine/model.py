@@ -5,6 +5,7 @@ Stable identities:
   stay_id = "stay:<city>:<check_in>:<check_out>"   one consecutive city stay
   leg_id  = "leg:arrival" | "leg:departure" | "leg:<from_city>><to_city>:<date>"
 """
+import json
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 
@@ -70,6 +71,11 @@ class FlightOption:
     arrival: datetime          # local at to_airport
     quantity: int              # seats
     price: int                 # total INR for the party
+    live_offer: str | None = None  # Immutable canonical JSON of the TBO fare the traveler picked.
+
+    @property
+    def offer_details(self) -> dict | None:
+        return json.loads(self.live_offer) if self.live_offer else None
 
 
 @dataclass(frozen=True)
@@ -102,6 +108,11 @@ class VisitOption:
     end: datetime
     quantity: int
     price: int
+    supplier_offer: str | None = None  # Immutable canonical JSON for the selected dated offer.
+
+    @property
+    def offer_details(self) -> dict | None:
+        return json.loads(self.supplier_offer) if self.supplier_offer else None
 
 
 @dataclass(frozen=True)
@@ -151,7 +162,8 @@ class Package:
 
         def flight(f: FlightOption):
             items.append({"type": "flight", "catalog_id": f.flight_id, "start": f.departure,
-                          "end": f.arrival, "quantity": f.quantity, "price_inr": f.price})
+                          "end": f.arrival, "quantity": f.quantity, "price_inr": f.price,
+                          **({"live_offer": f.offer_details} if f.live_offer else {})})
 
         def transfer(t: TransferOption, role: str | None = None):
             entry = {"type": "transfer", "catalog_id": t.transfer_id, "start": t.pickup,
@@ -172,8 +184,11 @@ class Package:
                 # a stay owns the visits from its check-in day up to (not including) its check-out
                 # day; the final stay also owns anything on the last day.
                 if stay.check_in <= v.start.date() and (v.start.date() < stay.check_out or last):
-                    items.append({"type": "attraction", "catalog_id": v.attraction_id, "start": v.start,
-                                  "end": v.end, "quantity": v.quantity, "price_inr": v.price})
+                    entry = {"type": "attraction", "catalog_id": v.attraction_id, "start": v.start,
+                             "end": v.end, "quantity": v.quantity, "price_inr": v.price}
+                    if v.supplier_offer:
+                        entry["supplier_offer"] = v.offer_details
+                    items.append(entry)
             if not last:
                 transfer(self.intercity[i])
         transfer(self.departure_transfer, role="AIRPORT_DEPARTURE")

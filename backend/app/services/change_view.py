@@ -128,9 +128,11 @@ def changed_item_view(c: ChangedItem, catalog) -> dict:
     }
 
 
-def batch_headline(command) -> str | None:
+def batch_headline(command, changed) -> str | None:
     """'Adding 3 attractions.' for a batch command, None for every other kind."""
     if command.kind == "ADD_ATTRACTIONS":
+        if not any(c.action == "ADDED" for c in changed):  # every ticket replaces a visit already planned
+            return None
         n, verb = len(command.additions), "Adding"
     elif command.kind == "REMOVE_ATTRACTIONS":
         n, verb = len(command.item_ids), "Removing"

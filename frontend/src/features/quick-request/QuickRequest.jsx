@@ -225,7 +225,7 @@ export default function QuickRequest({
             {result.status === 'READY' ? 'These details are ready to review.' :
               result.status === 'UNSUPPORTED_INTENT' ? 'This request is outside the trip details this form can read.' :
               result.status === 'NEEDS_CORRECTION' ? 'Some details need a correction.' : 'A few details are still missing.'}
-            {' '}No trip has been planned.
+            {' '}No trip has been planned. Interests such as food or evening plans are not read here. Add tours to a day once you choose a holiday.
           </p>
           <dl className="quick-request__list">
             {FIELDS.map(([field, label]) => {

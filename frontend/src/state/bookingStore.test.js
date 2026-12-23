@@ -290,3 +290,56 @@ describe('itinerary ripple', () => {
     expect(bookingStore.getState().itineraryRipple).toBeNull();
   });
 });
+
+describe('previewTour', () => {
+  const day = (date, visits, city = 'Singapore') => ({ date, city, events: Array(visits).fill({ kind: 'ATTRACTION' }) });
+  const reply = (reason) => ({ alternatives: [{ catalog_id: 'PRISM-walk', name: 'Food Walk',
+    details: { supplier_offers: [{ offer_id: 'walk-1', supplier: 'Kaleido', unavailable_reason: reason }] } }] });
+
+  const holiday = (...days) => ({ status: 'FOUND', package: { id: 'p', status: 'PLANNED', version: 4, days } });
+  const tour = { offer_id: 'walk-1', destination: 'Singapore', date: '2027-04-10' };
+
+  it('asks before using another day, and says what is in the way', async () => {
+    getPackage.mockResolvedValueOnce(holiday(day('2027-04-10', 2), day('2027-04-11', 1), day('2027-04-12', 0), day('2027-04-13', 0, 'Bintan')));
+    getPackageOptions.mockImplementation(async (_, { date }) => reply(date === '2027-04-10' ? 'This tour does not fit your day.' : null));
+    previewPackageChange.mockImplementation(async (_, { additions: [{ date }] }) => date === '2027-04-10'
+      ? { valid: false, violations: [{ message: 'That time is taken (Zoo 10:00–12:00).' }] } : { valid: true, preview_token: 't' });
+    await store.loadPackage('p');
+    await store.previewTour(tour);
+    expect(previewPackageChange).toHaveBeenLastCalledWith('p', expect.objectContaining({ kind: 'ADD_ATTRACTIONS', base_version: 4,
+      additions: [{ attraction_id: 'PRISM-walk', date: '2027-04-12', offer_id: 'walk-1' }] }));
+    expect(bookingStore.getState().change).toMatchObject({ status: 'preview',
+      target: { label: 'Not possible on Day 1. Add it to Day 3?', apply: 'Add to Day 3', note: 'That time is taken (Zoo 10:00–12:00).' } });
+    expect(applyPackageChange).not.toHaveBeenCalled();
+
+    getPackageOptions.mockImplementation(async () => reply('Too few places for your party.'));
+    previewPackageChange.mockResolvedValue({ valid: false });
+    await store.previewTour(tour);
+    expect(bookingStore.getState().change).toMatchObject({ status: 'error', error: { message: 'Too few places for your party. No other day in Singapore works either.' } });
+    expect(bookingStore.getState().change.target.seeDay).toBeUndefined();
+
+    getPackageOptions.mockImplementation(async () => reply('This tour does not fit your day.'));
+    previewPackageChange.mockResolvedValue({ valid: false, violations: [{ rule: 'R-ATT-8', message: 'That time is taken.' }] });
+    await store.previewTour(tour);
+    expect(bookingStore.getState().change).toMatchObject({ status: 'error', target: { seeDay: { date: '2027-04-10', number: 1 } },
+      error: { message: expect.stringMatching(/^That time is taken\. No other day in Singapore works either\. Take a visit off Day 1/) } });
+  });
+
+  it('adds a tour that fits its day at once and lights it up, but asks when it goes over budget', async () => {
+    getPackageOptions.mockResolvedValue(reply(null));
+    getPackage.mockResolvedValue(holiday(day('2027-04-10', 0)));
+    previewPackageChange.mockResolvedValue({ valid: true, preview_token: 't', over_budget_inr: 900 });
+    await store.loadPackage('p');
+    await store.previewTour(tour);
+    expect(bookingStore.getState().change.status).toBe('preview');
+    expect(applyPackageChange).not.toHaveBeenCalled();
+
+    previewPackageChange.mockResolvedValue({ valid: true, preview_token: 't', over_budget_inr: 0 });
+    const added = { kind: 'ATTRACTION', item_id: 'visit:PRISM-walk', catalog_id: 'PRISM-walk', display_details: { supplier_offer: { offer_id: 'walk-1' } } };
+    applyPackageChange.mockResolvedValue(holiday({ ...day('2027-04-10', 0), day_number: 1, events: [added] }));
+    await store.previewTour(tour);
+    expect(applyPackageChange).toHaveBeenCalledWith('p', expect.objectContaining({ preview_token: 't' }));
+    expect(bookingStore.getState().change.status).toBe('closed');
+    expect(bookingStore.getState().claraHighlight).toMatchObject({ itemId: 'visit:PRISM-walk', kind: 'arrived', label: 'Added to Day 1' });
+  });
+});

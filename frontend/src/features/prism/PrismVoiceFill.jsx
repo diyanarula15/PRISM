@@ -11,6 +11,7 @@ import { parsePrismRequest } from '../../services/quickRequestApi.js';
 import { createConciergeVoice, unlockConciergeAudio, useConciergeVoiceSettings } from '../../services/speech/conciergeVoice.js';
 import { playEarcon } from '../../services/speech/earcons.js';
 import { createSpeechController, isSpeechSupported } from '../../services/speech/speechRecognizer.js';
+import { offerElsewhere } from '../quick-request/claraPages.js';
 import ClaraMedallion from '../quick-request/ClaraMedallion.jsx';
 import { interestsAreChosen } from './prismState.js';
 import '../quick-request/QuickRequest.css';
@@ -99,7 +100,8 @@ export default function PrismVoiceFill({
         ? await onLiveFill?.(parsed, { signal: abort.signal })
         : onLiveFill?.(parsed);
       if (!mountedRef.current || abort.signal.aborted || outcome?.cancelled) return;
-      const feedback = outcome?.reply ? { ...parsed, concierge_reply: outcome.reply } : parsed;
+      const feedback = { ...parsed, ...(outcome?.reply && { concierge_reply: outcome.reply }),
+        link: parseRequest ? parsed.link : offerElsewhere(clean, 'stays', { filled: outcome?.applied?.length }) };
       setLastResult(feedback);
       if (outcome?.applied?.length || outcome?.reset) {
         playEarcon('filled');
@@ -108,7 +110,7 @@ export default function PrismVoiceFill({
       } else if (parsed.status === 'UNSUPPORTED_INTENT') {
         playEarcon('error');
       }
-      const spoken = feedback.concierge_reply || feedback.next_prompt || '';
+      const spoken = [feedback.concierge_reply || feedback.next_prompt, feedback.link?.why].filter(Boolean).join(' ');
       // Only auto-speak out loud when the traveler spoke by voice; typed requests stay silent.
       if (fromVoice && spoken && voiceSettingsRef.current.enabled) {
         setSpokenSubtitle('');
@@ -421,6 +423,11 @@ export default function PrismVoiceFill({
           </p>
         );
       })()}
+      {!error && lastResult?.link && (
+        <p className="talk-fill__elsewhere">
+          {lastResult.link.why} <a href={lastResult.link.href}>{lastResult.link.label}</a>
+        </p>
+      )}
 
       <div
         id={optionsId}

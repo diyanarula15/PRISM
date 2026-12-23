@@ -104,6 +104,34 @@ def test_dubai_showcase_respects_search_and_refreshes_after_ingestion(isolated):
     assert burj["variants"][0]["languages"] == ["arabic"]
 
 
+def test_price_order_and_limit_apply_before_pagination_and_to_the_calendar(isolated):
+    cheapest_first = _browse(sort="price", limit=100)["items"]
+    prices = [item["min_price_inr"] for item in cheapest_first]
+    assert prices == sorted(prices) and len(set(prices)) > 1
+    assert _browse(sort="price", limit=1)["items"][0]["id"] == cheapest_first[0]["id"]
+    under = _browse(max_price_inr=700, limit=100)
+    assert under["items"] and all(offer["price_inr"] <= 700 for item in under["items"]
+                                  for variant in item["variants"] for offer in variant["offers"])
+    assert not _browse(max_price_inr=1)["items"]
+    assert all(day["listings"] == 0 for day in _calendar(max_price_inr=1, sort="price"))
+
+
+def test_clara_checks_words_against_listed_names_and_points_to_the_right_city(isolated):
+    def ask(text, destination="Bali"):
+        return TestClient(app).post("/api/prism/sightseeing/parse-request", json={
+            "text": text, "destination": destination, "destinations": ["Bali", "Dubai"]}).json()
+
+    from app.services.prism_ingestion import ingest_batch
+    from test_prism_planning import activity
+
+    assert ask("romantic monkey forest on our honeymoon")["filters"] == {"q": "monkey forest"}
+    ingest_batch({"experiences": [{**activity("burj", core="Burj Khalifa", included=["Burj Khalifa"], lng=55.27),
+                                   "name": "Burj Khalifa", "destination": "Dubai", "lat": 25.2}]}, source_name="Dubai showcase")
+    away = ask("Burj Khalifa tickets")
+    assert (away["status"], away["filters"], away["found_in"]) == ("NO_MATCH", {}, "Dubai")
+    assert away["concierge_reply"] == "No tour in Bali mentions “burj khalifa”. Dubai has it."
+
+
 def test_calendar_matches_dated_pages_and_picks_up_new_blackouts(isolated, monkeypatch):
     group, = _browse(q="monkey forest")["items"]
     filters = dict(q="monkey", group_id=group["id"], category=group["category"], guided=True,
@@ -184,3 +212,21 @@ def test_alternative_keeps_the_attraction_and_names_unmet_dinner_filter(isolated
     assert closest["filters"]["q"] == "monkey" and "meal_type" not in closest["filters"]
     assert closest["item"]["offer_count"] == 1 and closest["changes"]
     assert _browse(**closest["filters"])["total"] == 1
+
+
+def test_sightseeing_catalogue_attractions_serve_local_photos_with_etag_and_reject_traversal(isolated):
+    client = TestClient(app)
+    result = _browse(limit=50)
+    assert result["items"]
+    for item in result["items"]:
+        assert item["image"] and item["image"].startswith("/api/prism/sightseeing/photos/"), item["name"]
+        assert item["image_credit"], item["name"]
+    sample_url = result["items"][0]["image"]
+    res = client.get(sample_url)
+    assert res.status_code == 200
+    assert res.headers["content-type"] == "image/jpeg"
+    assert res.content[:2] == b"\xff\xd8"
+    assert res.headers.get("etag")
+    assert client.get(sample_url, headers={"If-None-Match": res.headers["etag"]}).status_code == 304
+    for bad in ("unknown-attraction", "..%2F..%2Fetc%2Fpasswd", "foo/bar"):
+        assert client.get(f"/api/prism/sightseeing/photos/{bad}").status_code == 404

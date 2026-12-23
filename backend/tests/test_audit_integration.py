@@ -18,7 +18,7 @@ def test_default_comfort_comparison_is_not_labeled_as_unrestricted_global_minimu
         assert cheapest['proven_minimum'] is False
         assert cheapest['proven_minimum_within_scope'] is True
         assert 'same-day airport pickup' in comparison['note']
-        assert all('Comparison prefers same-day' in reason['text']
+        assert all('the holidays compared' in reason['text']
                    for option in comparison['options'] for reason in option['why'])
 
         unrestricted = client.post('/api/package-options', json={**REQUEST, 'objective': 'MINIMUM_COST'})

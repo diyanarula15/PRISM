@@ -8,6 +8,7 @@ import {
   closeChange,
   optionKey,
   reloadLatest,
+  showInItinerary,
   repreviewChange,
   selectChangeOption,
   selectChangeSlot,
@@ -15,7 +16,9 @@ import {
 } from '../state/bookingStore.js';
 import { formatDay, formatDuration, formatINR, formatSignedINR, formatTime, humanize, plural } from './format.js';
 import AttractionPicker from './AttractionPicker.jsx';
+import { SupplierOfferSummary } from './SupplierOfferSummary.jsx';
 import FlightComparison from './FlightComparison.jsx';
+import HotelPicker from './HotelPicker.jsx';
 
 const BATCH_KINDS = new Set(['ADD_ATTRACTIONS', 'REMOVE_ATTRACTIONS']);
 const BATCH_VERB = { ADDED: 'Added', RESCHEDULED: 'Moves', REMOVED: 'Removed' };
@@ -35,15 +38,6 @@ function clock(iso) {
 /** Short, kind-specific facts for an option; null values are skipped. */
 function optionFacts(kind, d = {}) {
   switch (kind) {
-    case 'hotel':
-      return [
-        d.area,
-        d.stars ? `${d.stars}★` : null,
-        d.rating ? `rating ${d.rating}` : null,
-        d.rooms ? plural(d.rooms, 'room') : null,
-        d.nights ? plural(d.nights, 'night') : null,
-        d.price_per_night_inr != null ? `${formatINR(d.price_per_night_inr)} per night` : null,
-      ];
     case 'arrival_flight':
     case 'return_flight':
       return [
@@ -81,20 +75,11 @@ function optionFacts(kind, d = {}) {
   }
 }
 
-function thumbnailUrl(url) {
-  if (!url) return null;
-  if (url.startsWith('/api/hotels/') && !/[?&]w=/.test(url)) {
-    return `${url}${url.includes('?') ? '&' : '?'}w=240`;
-  }
-  return url;
-}
-
-function Option({ option, kind, selected, busy, index = 0 }) {
+function Option({ option, kind, selected, busy }) {
   const slots = option.details?.departure_slots ?? [];
   const facts = optionFacts(kind, option.details).filter(Boolean).join(' · ');
   const disabled = busy || option.current || !option.command;
-  const title = option.room_name ? `${option.name} · ${option.room_name}` : option.name;
-  const thumb = thumbnailUrl(option.details?.image_url);
+  const title = option.name;
   return (
     <li
       className={`change-option${selected ? ' is-selected' : ''}${option.valid ? '' : ' is-invalid'}`}
@@ -103,17 +88,6 @@ function Option({ option, kind, selected, busy, index = 0 }) {
       data-valid={String(option.valid)}
       data-current={String(option.current)}
     >
-      {thumb && (
-        <img
-          className="option-thumb"
-          src={thumb}
-          alt=""
-          width={72}
-          height={54}
-          loading={index < 10 ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-      )}
       <div className="change-option__main">
         <p className="change-option__name">
           {title}
@@ -198,6 +172,10 @@ function List({ items, className }) {
 function Preview({ preview }) {
   const valid = preview.valid;
   const batch = BATCH_KINDS.has(preview.kind);
+  const offers = new Map((preview.proposed_package?.items ?? [])
+    .filter(item => item.details?.supplier_offer)
+    .map(item => [item.item_id, item.details.supplier_offer]));
+  const visitList = batch || (preview.kind === 'ADD_ATTRACTION' && offers.has(preview.target_item_id));
   const over = preview.over_budget_inr > 0;
   // The preview renders below a long option list: bring it into view when it arrives.
   const sectionRef = useRef(null);
@@ -231,7 +209,7 @@ function Preview({ preview }) {
           </div>
         </dl>
       )}
-      {batch && valid && (
+      {visitList && valid && (
         <div>
           <h4 className="eyebrow">Attractions</h4>
           <ul className="change-items change-batch">
@@ -239,13 +217,14 @@ function Preview({ preview }) {
               .filter((item) => item.source === 'USER_CHOICE')
               .map((item) => {
                 const side = item.after ?? item.before;
+                const offer = offers.get(item.item_id);
                 const span = item.start
                   ? `${formatDay(item.start)} ${formatTime(item.start)}${item.end ? `–${formatTime(item.end)}` : ''}`
                   : '';
                 return (
                   <li key={item.item_id} data-action={item.action}>
-                    <strong>{BATCH_VERB[item.action] ?? 'Changed'}</strong> {side?.name ?? item.label} · {span}
-                    {item.price_difference_inr
+                    <strong>{offer && item.action === 'RESCHEDULED' ? 'New ticket for' : BATCH_VERB[item.action] ?? 'Changed'}</strong> {side?.name ?? item.label} · {span}
+                    {offer ? <SupplierOfferSummary offer={offer} showPrice /> : item.price_difference_inr
                       ? ` · ${formatSignedINR(item.price_difference_inr)}`
                       : item.action === 'ADDED'
                         ? ' · free entry'
@@ -256,7 +235,7 @@ function Preview({ preview }) {
           </ul>
         </div>
       )}
-      {preview.changed_items?.length > 0 && valid && !batch && (
+      {preview.changed_items?.length > 0 && valid && !visitList && (
         <div>
           <h4 className="eyebrow">Changes</h4>
           <ul className="change-items">
@@ -273,12 +252,15 @@ function Preview({ preview }) {
           <h4 className="eyebrow">Also changed automatically</h4>
           <ul className="change-repairs">
             {preview.automatic_repairs.map((item) => (
-              <li key={item.item_id}>
-                {item.summary}
-                {item.reason ? ` ${item.reason}` : ''}
-              </li>
+              <li key={item.item_id}>{item.summary}</li>
             ))}
           </ul>
+        </div>
+      )}
+      {preview.broken_preferences?.length > 0 && (
+        <div className="change-preferences" role="alert">
+          <h4 className="eyebrow">Different from what you asked for</h4>
+          <List className="change-warnings" items={preview.broken_preferences} />
         </div>
       )}
       {preview.warnings?.length > 0 && (
@@ -322,7 +304,8 @@ function ErrorBox({ error }) {
 export default function ChangeDrawer() {
   const change = useStore(bookingStore, (s) => s.change);
   const packageId = useStore(bookingStore, (s) => s.result.packageId);
-  const packageVersion = useStore(bookingStore, (s) => s.result.response?.package?.version);
+  const holiday = useStore(bookingStore, (s) => s.result.response?.package);
+  const packageVersion = holiday?.version;
   const ticked = useStore(bookingStore, (s) => s.attractionSelection?.length ?? 0);
   const ref = useRef(null);
   const open = change.status !== 'closed';
@@ -344,6 +327,9 @@ export default function ChangeDrawer() {
   // Ticked attractions with nothing to apply yet: the main button runs the preview, so it is never a dead end.
   const picking = change.target?.kind === 'attraction';
   const needsPreview = picking && ticked > 0 && !canApply && !busy;
+
+  // A held TBO fare is already in the live list above, marked as yours.
+  const listed = (change.options?.alternatives ?? []).filter((option) => !direction || !option.catalog_id?.startsWith('TBO-'));
 
   const onKeyDown = (event) => {
     if (event.key === 'Escape' && status !== 'applying') {
@@ -384,34 +370,40 @@ export default function ChangeDrawer() {
         </header>
 
         <div className="change-drawer__body">
-          {status === 'loading' && <p className="results__muted">Loading options…</p>}
-          {change.options?.message && change.options.alternatives.length === 0 && (
-            <p className="change-empty">{change.options.message}</p>
-          )}
-          {change.options?.alternatives.length > 0 && change.target?.kind === 'attraction' && (
-            <AttractionPicker options={change.options} date={change.target.date} busy={busy} />
-          )}
-          {change.options?.alternatives.length > 0 && change.target?.kind !== 'attraction' && (
-            <ul className="change-options">
-              {change.options.alternatives.map((option, index) => (
-                <Option
-                  key={optionKey(option)}
-                  option={option}
-                  kind={kind}
-                  selected={selected && selected.key === optionKey(option) ? selected : null}
-                  busy={busy}
-                  index={index}
-                />
-              ))}
-            </ul>
-          )}
+          {change.target?.note && <p className="change-drawer__note">{change.target.note}</p>}
           {direction && packageId && packageVersion != null && (
             <FlightComparison
               key={JSON.stringify([packageId, packageVersion, direction])}
               packageId={packageId}
               version={packageVersion}
               direction={direction}
+              busy={busy}
+              selectedKey={change.selectedKey}
             />
+          )}
+          {direction && listed.length > 0 && <h4 className="eyebrow">More flights from our sample catalogue</h4>}
+          {status === 'loading' && <p className="results__muted">Loading options…</p>}
+          {change.options?.message && change.options.alternatives.length === 0 && (
+            <p className="change-empty">{change.options.message}</p>
+          )}
+          {change.options?.alternatives.length > 0 && change.target?.kind === 'attraction' && (
+            <AttractionPicker options={change.options} date={change.target.date} busy={busy} first={change.target.first} />
+          )}
+          {change.options?.alternatives.length > 0 && kind === 'hotel' && (
+            <HotelPicker options={change.options} busy={busy} selectedKey={change.selectedKey} />
+          )}
+          {listed.length > 0 && change.target?.kind !== 'attraction' && kind !== 'hotel' && (
+            <ul className="change-options">
+              {listed.map((option) => (
+                <Option
+                  key={optionKey(option)}
+                  option={option}
+                  kind={kind}
+                  selected={selected && selected.key === optionKey(option) ? selected : null}
+                  busy={busy}
+                />
+              ))}
+            </ul>
           )}
           {status === 'previewing' && <p className="results__muted">Checking this change…</p>}
           {change.preview && status !== 'previewing' && <Preview preview={change.preview} />}
@@ -430,9 +422,13 @@ export default function ChangeDrawer() {
             <button type="button" className="btn btn--primary change-apply" onClick={(e) => previewSelectedAttractions(e.currentTarget)}>
               {`Preview ${ticked} attraction${ticked === 1 ? '' : 's'}`}
             </button>
+          ) : status === 'error' && change.target?.seeDay ? (
+            <button type="button" className="btn btn--primary" onClick={() => { closeChange(); showInItinerary(change.target.seeDay.date, 'Here is'); }}>
+              {`See Day ${change.target.seeDay.number}`}
+            </button>
           ) : (
             <button type="button" className="btn btn--primary change-apply" disabled={!canApply} onClick={applyChange}>
-              {status === 'applying' ? 'Saving…' : batchCount(change.command) ? `Apply all ${batchCount(change.command)}` : 'Apply change'}
+              {status === 'applying' ? 'Saving…' : batchCount(change.command) > 1 ? `Apply all ${batchCount(change.command)}` : change.target?.apply ?? 'Apply change'}
             </button>
           )}
         </footer>

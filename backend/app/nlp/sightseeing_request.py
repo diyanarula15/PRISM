@@ -2,13 +2,14 @@
 
 Parse only: the caller passes the choices the listing page already shows (destinations, categories,
 guide languages, countries, date window), so this module reads no catalogue and calls no supplier.
-A filter is set only when the text states it; anything unrecognised is left for the name search.
+Leftover words become the name search only when `known_words` recognises them: a stray "cheap" or "honeymoon"
+would match no tour and empty the list. A filter is set only when the text states it; anything unrecognised is left for the name search.
 """
 from __future__ import annotations
 
 import re
 from datetime import date
-from typing import Any
+from typing import Any, Callable
 
 from app.nlp.normalize import normalize
 from app.nlp.prism_parser import _extract_prism_dates
@@ -35,7 +36,7 @@ _CATEGORY_HINTS = {
     'day_trip': r'day[ -]?trips?|excursions?',
     'evening_entertainment': r'evening|night ?life|live shows?',
     'theme_park': r'(?:theme|amusement) parks?',
-    'family_activity': r'famil(?:y|ies)|kids?|children',
+    'family_activity': r'(?:famil(?:y|ies)|kids?|child(?:ren)?|toddlers?)(?:[ -]friendly)?',
     'food_experience': r'food(?:ie)?|culinary|street food|tastings?',
     'heritage': r'heritage|histor\w*',
     'museum_visit': r'museums?|galler(?:y|ies)',
@@ -46,13 +47,69 @@ _CATEGORY_HINTS = {
     'wellness': r'wellness|spa|relax\w*',
 }
 
+_CATEGORY_NAMES = {
+    'adventure': 'adventures', 'cultural': 'cultural sites', 'natural': 'natural sites', 'mixed': 'mixed sites',
+    'cultural_tour': 'cultural tours', 'day_trip': 'day trips', 'family_activity': 'family activities',
+    'food_experience': 'food experiences', 'heritage': 'heritage sites', 'museum_visit': 'museums',
+    'nature_excursion': 'nature trips', 'theme_park': 'theme parks', 'wellness': 'wellness experiences',
+}
+
+# Words that ask for something without naming a tour.
 _FILLER = set(
     'a an and any are around at available be best book can could do find for from get give go good has have having i '
     'in is it like looking me my near need of on only options or please see show some something that the '
     'there things to tour tours ticket tickets package packages attraction attractions sightseeing activity activities trip '
     'visit want we what which with would you day days hour hours hr hrs minute minutes under up within than '
     'less max maximum language speaking guide included include includes including offers offering comes option experience experiences '
-    'hello hi hey thanks thank sites site places place unesco now also then just switch change all'.split()
+    'hello hi hey thanks thank sites site places place unesco now also then just switch change all local '
+    'about anything as asap been but by did does doing done else everything explore first fun going great help how if '
+    'instead into interesting know let lets list ll look love main may maybe more most much must new next nice no not '
+    'nothing off ok okay one ones other our out over pick plan plans planning possible really recommend recommended recommendation '
+    'recommendations right see seeing should sir so spend stuff such suggest suggestion suggestions sure take tell them these '
+    'they thing think this those time travel traveling travelling try us use very wanna was well when where while who will wish '
+    'yes your am im ive id re ve during after before without holiday holidays vacation honeymoon trips journey itinerary '
+    'price prices priced cost costs rupee rupees rs inr person each per adult people nights week weeks hotel hotels resort stay room rooms flight flights airport land landing arrive arriving dont cant isnt whats thats lets theres weve havent '
+    'mother father mom mum dad parents grandparents wife husband partner girlfriend boyfriend friend friends couple group much far '
+    'filter filters search result results popular famous top rated highest highly must-see must-do kya hai mein main ka ki ke ko dikhao '
+    'chahiye karo koi kuch accha acha achha'.split()
+)
+
+_AMOUNT = re.compile(
+    r"(?P<under>under|below|less than|within|up ?to|upto|max(?:imum)?(?: of)?|at most|no more than|budget(?: of)?|not over)?\s*"
+    r"(?P<sign>₹|rs\.?|inr)?\s*(?P<number>\d[\d,]*(?:\.\d+)?)\s*(?P<unit>k\b|thousand|hazar|lakhs?)?\s*(?P<word>rupees?|rs\b|inr)?")
+_CHEAP = (r"(?:the )?cheap(?:er|est|ly)?|(?:less|least) (?:expensive|costly)|low(?:er|est)?(?: |-)?(?:prices?|priced|costs?)(?: first)?|inexpensive"
+          r"|affordable|economical|budget[- ]friendly|(?:on |within )?(?:a |my |the )?(?:tight |low )?budget|sasta|saste"
+          r"|free (?=(?:things|activities|tours?|attractions?|entry|places)\b)")
+_BEST = r"(?:top|best|highest|highly)[ -]?rated|best[ -]?reviewed|most popular"
+# "Remove the guide filter" clears one choice. "Without a guide" is a preference and stays with the flags below.
+_CLEARED = {
+    'date': r'dates?|day', 'category': r'categor(?:y|ies)|types?|kinds?', 'max_duration_minutes': r'durations?|time(?: limit)?|length',
+    'language': r'languages?', 'max_price_inr': r'prices?(?: limit)?|budget|price range', 'q': r'search(?: words?)?|names?',
+    'guided': r'guides?|guided', 'transfer': r'transfers?|pick[ -]?ups?', 'meal': r'meals?|dinner|lunch|breakfast|food',
+    'free_cancellation': r'free cancell?ation|cancell?ation',
+}
+
+
+def _day(iso: str) -> str:
+    return f'{date.fromisoformat(iso):%-d %B %Y}'
+
+
+def _amount(text: str) -> tuple[str, int | None]:
+    """A price limit: "under 5000", "₹3k", "2,000 rupees". A bare number is never a price."""
+    for hit in _AMOUNT.finditer(text):
+        if not (hit['under'] or hit['sign'] or hit['word']):
+            continue
+        value = float(hit['number'].replace(',', '')) * {'k': 1000, 't': 1000, 'h': 1000, 'l': 100000}.get((hit['unit'] or ' ')[0], 1)
+        if value >= 100:
+            return text[:hit.start()] + ' ' + text[hit.end():], int(value)
+    return text, None
+
+
+# Party size ("for 2", "two of us", "2 adults"); a bare "for N" only when it ends a clause.
+_NUMBER = r'(?:20|1\d|\d|one|two|three|four|five|six|seven|eight|nine|ten)'
+_PARTY = re.compile(
+    rf'\b(?:for\s+(?:the\s+)?)?(?:{_NUMBER}|a\s+couple)\s+(?:people|persons|adults|travell?ers|guests|pax|of\s+us)\b'
+    rf'|\bfor\s+(?:the\s+)?(?:{_NUMBER}|a\s+couple)\b(?=\s*(?:,|$)|\s+(?:on|in|at|with|and|from|near)\b)'
 )
 
 # “Show all museums in Paris” is a search. Only a standalone clearing instruction resets the form.
@@ -110,7 +167,9 @@ def parse_sightseeing_request(
     countries: list[str] | None = None,
     date_range: dict[str, str] | None = None,
     snapshot_dates: list[str] | None = None,
+    known_words: Callable[[str | None, list[str]], dict[str, str]] | None = None,
 ) -> dict[str, Any]:
+    """`known_words(destination, words)` maps the words that name a tour there to their search form. Without it every leftover word is searched."""
     rest = normalize(text).text.strip(' .?!,')
     rest = re.sub(r'^(?:(?:hi|hello|hey|ok|okay)[\s,.!]+)?clara\b[\s,.:!?]*', '', rest)
     rest = re.sub(
@@ -121,6 +180,7 @@ def parse_sightseeing_request(
     issues: list[dict[str, Any]] = []
     said: list[str] = []
 
+    rest_of_request = rest
     replace_filters = bool(re.match(r'(?:please )?show (?:me )?all\b', rest))
     if _RESET.fullmatch(rest):
         return {'status': 'RESET', 'destination': None, 'filters': {}, 'reset': True, 'applied': [], 'issues': [],
@@ -128,6 +188,13 @@ def parse_sightseeing_request(
 
     choices = list(destinations or [])
     heritage = next((name for name in choices if name.lower() == 'world heritage'), None)
+    cleared = []
+    for key, names in _CLEARED.items():
+        rest, found = _mask(rest, rf"(?:clear|remove|reset|drop|forget|ignore|cancel)(?: the| my| that)? (?:{names})(?: filters?| limit)?"
+                            + (rf"|any (?:{names})(?: is fine| works)?" if key in ('date', 'category', 'max_duration_minutes', 'language', 'max_price_inr') else ''))
+        if found:
+            patch[key] = None
+            cleared.append(key)
     rest, place = _named(rest, [name for name in choices if name != heritage])
     if not place and heritage and re.search(r'\b(?:world heritage|unesco)\b', rest):
         place = heritage
@@ -148,7 +215,7 @@ def parse_sightseeing_request(
     rest, country = _named(rest, list(countries or []))
     if country:
         patch['country'] = country
-        said.append(country)
+        said.append(f'in {country}')
 
     if snapshot_dates:
         supplier = re.search(r'\bsupplier[ -]?([ab])\b', rest)
@@ -171,10 +238,10 @@ def parse_sightseeing_request(
                            'message': f"No supplier data for {start_iso}. Choose a recorded date to compare tours."})
         elif window and not window['min_date'] <= start_iso <= window['max_date']:
             issues.append({'field': 'date', 'code': 'OUTSIDE_DATE_WINDOW', 'severity': 'warning',
-                           'message': f"Stored availability runs from {window['min_date']} to {window['max_date']}, so I left the date open."})
+                           'message': f"Tours are listed from {_day(window['min_date'])} to {_day(window['max_date'])}, so I left the date open."})
         else:
             patch['date'] = start_iso
-            said.append(f'on {date.fromisoformat(start_iso):%-d %B %Y}')
+            said.append(f'on {_day(start_iso)}')
         if evidence:
             rest = rest.replace(evidence, ' ', 1)
     issues += [issue for issue in date_issues if issue.get('code') != 'OUTSIDE_DATE_WINDOW']
@@ -183,6 +250,22 @@ def parse_sightseeing_request(
     if minutes:
         patch['max_duration_minutes'] = minutes
         said.append(f'up to {minutes // 60} hours' if minutes > 60 else 'up to 1 hour')
+
+    rest = _PARTY.sub(' ', rest)
+    rest, limit = _amount(rest)
+    if limit:
+        patch['max_price_inr'] = limit
+        said.append(f'under ₹{limit:,}')
+    rest = re.sub(r"\b(?:at |by |after |before )?\d{1,2}(?::\d\d)?\s?(?:am|pm)\b", ' ', rest)
+    # "Can't walk much" must not search for walks.
+    rest = re.sub(r"\b(?:can(?:no|')?t|cannot|unable to|hard to|difficult to|won'?t|doesn'?t|don'?t want to)\s+\w+(?:\s+(?:much|far|long))?", ' ', rest)
+    rest, cheap = _mask(rest, _CHEAP)
+    rest, best = _mask(rest, _BEST)
+    if cheap or best:
+        patch['sort'] = 'price' if cheap else None
+        if cheap:
+            said.append('lowest price first')
+    rest = re.sub(rf'\b(?:{_NUMBER}|\d+|a|few|couple of)[ -]?(?:days?|nights?|weeks?)\b', ' ', rest)
 
     rest, language = _named(rest, list(languages or []))
     if language:
@@ -206,6 +289,13 @@ def parse_sightseeing_request(
             patch[key] = True
             said.append(labels[key])
 
+    picked = None
+    declined_kind = False
+    for category in categories or []:
+        hint = _CATEGORY_HINTS.get(category) or re.escape(category.replace('_', ' ').casefold())
+        rest, off = _mask(rest, rf"(?:skip|no|not(?: interested in| into| keen on)?|avoid|except(?: for)?|without|excluding|exclude|hate|tired of"
+                              rf"|(?:do not|don'?t) (?:want|like))(?: any| the| more)? (?:{hint})")
+        declined_kind = declined_kind or off
     for category in sorted(categories or [], key=len, reverse=True):
         label = category.replace('_', ' ').casefold()
         if label in _FILLER:
@@ -214,31 +304,71 @@ def parse_sightseeing_request(
         rest, found = _mask(rest, hint)
         if found:
             patch['category'] = category
-            said.append(category.replace('_', ' '))
+            picked = category
             break
+    if declined_kind and not picked:
+        patch['category'] = None
+    # One category filter at a time: the other kinds' words are not name-search terms either.
+    other_kinds = False
+    if picked:
+        for category in categories or []:
+            label = category.replace('_', ' ').casefold()
+            if category == picked or label in _FILLER:
+                continue
+            rest, blanked = _mask(rest, _CATEGORY_HINTS.get(category) or re.escape(label))
+            other_kinds = other_kinds or blanked
 
     # Match the listing endpoint's 200-character limit, keeping accents and identifiers such as level 124.
-    words = [word for word in re.findall(r"\w+(?:['-]\w+)*", rest) if word not in _FILLER]
+    words = [word for word in re.findall(r"\w+(?:['-]\w+)*", rest) if word.replace("'", '') not in _FILLER]
+    unknown = []
+    if words and known_words:
+        known = known_words(chosen or destination or place, words)
+        words, unknown = [known[word] for word in words if word in known], [word for word in words if word not in known]
     if words:
         patch['q'] = ' '.join(words)[:200]
-        said.insert(0, f"“{patch['q']}”")
+
+    where = chosen or destination or place
+    # "Tours in Tokyo" names a city this catalogue does not cover.
+    elsewhere = unknown and not words and re.search(rf"\b(?:in|to)\s+({'|'.join(map(re.escape, unknown))})$", rest.strip())
+    miss = None
+    if elsewhere and choices:
+        miss = f"I don’t have tours in {elsewhere[1].title()} yet. I cover {', '.join(name for name in choices if name != heritage)}."
+    elif unknown:
+        miss = f"No tour{f' in {where}' if where else ''} mentions “{' '.join(unknown[:3])}”{', so I left that out' if words or patch else ''}."
 
     applied = sorted(key for key, value in patch.items() if value is not None)
     if chosen:
         applied.insert(0, 'destination')
-    if not applied and not any(value is None for value in patch.values()) and not place:
+    if not applied and not patch and not place:
+        if miss:
+            return {'status': 'NO_MATCH', 'destination': None, 'filters': {}, 'reset': False, 'applied': [], 'issues': issues,
+                    'unknown': unknown, 'concierge_reply': miss}
         return {'status': 'UNSUPPORTED_INTENT', 'destination': None, 'filters': {}, 'reset': False, 'applied': [], 'issues': issues,
-                'concierge_reply': 'Tell me a place, a kind of tour, a date or what should be included, and I will filter the list.'}
+                'concierge_reply': issues[0]['message'] if issues else
+                'Tell me a place, a kind of tour, a date, a price or what should be included, and I will find it.'}
 
-    where = chosen or destination or place
-    summary = ', '.join(said) if said else 'everything'
+    # Naming only the city starts afresh there. "What about Kyoto?" carries the last request over instead.
+    carry = bool(chosen and not patch and re.match(r'(?:and |now |ok |so )*(?:what about|how about|same|and|also)\b', rest_of_request))
+    replace_filters = replace_filters or bool(place and not patch and not carry)
+    kinds = [f"“{patch['q']}”"] if patch.get('q') else []
+    if picked:
+        kinds.append(_CATEGORY_NAMES.get(picked, picked.replace('_', ' ')))
+    what = ', '.join(kinds) or ('tours' if said else 'all tours')
     if issues and issues[0]['code'] == 'NO_SNAPSHOT':
         reply = issues[0]['message']
     elif snapshot_dates and patch.get('free_cancellation'):
         reply = 'I’ll check for free cancellation and show the closest options if I can’t confirm it.'
     else:
-        reply = f"Showing {summary} in {where}." if where else f"Showing {summary}."
+        reply = f"Showing {what}{f' in {where}' if where else ''}{': ' + ', '.join(said) if said else ''}."
+        if carry:
+            reply = f'The same search in {where}.'
+        elif cleared and not said and not kinds:
+            reply = 'Done, I’ve cleared that.'
         if issues:
             reply += ' ' + issues[0]['message']
-    return {'status': 'UPDATED', 'destination': chosen, 'replace_filters': replace_filters, 'filters': patch, 'reset': False, 'applied': applied,
-            'issues': issues, 'concierge_reply': reply}
+    if miss:
+        reply += ' ' + miss
+    if other_kinds:
+        reply += ' I can filter one kind of tour at a time.'
+    return {'status': 'UPDATED', 'destination': chosen, 'replace_filters': replace_filters, 'carry_filters': carry, 'filters': patch, 'reset': False, 'applied': applied,
+            'issues': issues, 'unknown': unknown, 'concierge_reply': reply}

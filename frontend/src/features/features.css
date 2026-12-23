@@ -992,7 +992,6 @@
   object-fit: cover;
   background: var(--ink-hair);
 }
-.option-thumb--float { float: right; margin: 0 0 6px var(--space-1); }
 .attraction-picker__item::after { content: ''; display: block; clear: both; }
 .change-option .option-thumb + .change-option__main { flex: 1; min-width: 0; }
 
@@ -1023,6 +1022,17 @@
   line-height: 1.6;
   white-space: nowrap;
 }
+
+.visit-supplier {
+  margin-block: var(--space-1);
+  border-inline-start: 2px solid var(--color-accent);
+  padding-inline-start: var(--space-1);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.visit-supplier > div:first-child { color: var(--color-ink); }
 
 /* Change / Remove / Delay buttons in the timeline: compact and quiet until hovered. */
 .event .change-trigger {
@@ -1147,6 +1157,14 @@
 .change-drawer__footer {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--ink-hair);
+}
+
+.change-drawer__note {
+  margin: 0;
+  padding: 12px var(--space-2);
+  border-left: 3px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-canvas));
+  line-height: 1.5;
 }
 
 .change-drawer__hint {
@@ -2016,40 +2034,6 @@
   background: color-mix(in srgb, var(--color-accent) 7%, var(--color-canvas));
 }
 
-/* Clara preview-before-apply proposal card */
-.concierge__proposal {
-  margin-top: 0.65rem;
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--box-border);
-  border-radius: var(--radius-box);
-  background: color-mix(in srgb, var(--color-canvas) 94%, var(--color-ink) 6%);
-}
-
-.concierge__proposal-diff {
-  margin: 0.3rem 0 0.35rem;
-  font-size: var(--step-0);
-}
-
-.concierge__proposal-warn {
-  margin: 0.25rem 0;
-  font-size: var(--step--1);
-  font-weight: var(--weight-medium);
-  color: var(--color-accent);
-}
-
-.concierge__proposal-note {
-  margin: 0.25rem 0 0.45rem;
-  font-size: var(--step--1);
-  color: var(--ink-muted);
-}
-
-.concierge__proposal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
 /* ── Ripple: rows, days and the total a saved change touched ──────────────
    Two identical keyframes, so a second change to the same row restarts it. */
 .is-rippling {
@@ -2133,3 +2117,10 @@
   .tilt, .tilt__lift { transform: none; }
   .home-city, .sg-grid > .sg-card, .home-products li, .home-asks button { animation: none; }
 }
+
+/* Photos and preference notices on the holiday page. */
+.event__body--photo::after { content: ''; display: block; clear: both; }
+.event__photo { float: right; width: 168px; height: 112px; margin: 0 0 8px var(--space-2); border-radius: var(--radius-box); object-fit: cover; background: var(--ink-hair); }
+.change-preferences { padding: var(--space-2); border: 1.5px solid var(--color-accent); border-radius: var(--radius-box); }
+.change-preferences h4 { margin-top: 0; }
+@media (max-width: 560px) { .event__photo { float: none; display: block; width: 100%; height: 150px; margin: 0 0 8px; } }

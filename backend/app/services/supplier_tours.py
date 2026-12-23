@@ -61,8 +61,14 @@ def facets(city):
     }
 
 
-def _summary(products, day):
-    rows = [p for p in products if day in p["prices"]]
+def _affordable(product, day, limit):
+    """Recorded on the day (or on any day), at or under the traveler's price limit."""
+    prices = [product["prices"][d][0] for d in ([day] if day else DATES) if d in product["prices"]]
+    return bool(prices) and (limit is None or min(prices) <= limit)
+
+
+def _summary(products, day, max_price_inr=None):
+    rows = [p for p in products if _affordable(p, day, max_price_inr)]
     return {"date": day, "listings": len(rows), "attractions": len({p["group_id"] for p in rows}),
             "min_price_inr": min((p["prices"][day][0] for p in rows), default=None),
             "fee_basis": None, "status": "available" if rows else "unknown"}
@@ -118,7 +124,7 @@ def _group(products, day):
             "category": categories.most_common(1)[0][0] if categories else "sightseeing"}
 
 
-def _alternatives(city, date, filters):
+def _alternatives(city, date, filters, max_price_inr=None):
     requested = {k: v for k, v in filters.items() if v is not None}
     scope = {k: requested[k] for k in ("q", "group_id", "country") if k in requested}
     candidates = city.matches(**scope)
@@ -135,6 +141,8 @@ def _alternatives(city, date, filters):
             adjusted["date"] = day
             if date != day:
                 changes.append(f"Recorded on {day}")
+        if max_price_inr and prices[day][0] > max_price_inr:
+            changes.append("Over your price limit")
         # Prefer verified refundability over unknown terms, then a known non-refundable offer.
         refund_rank = 0
         if requested.get("free_cancellation") or requested.get("refundable"):
@@ -157,14 +165,16 @@ def _alternatives(city, date, filters):
             for _, _, p, day, adjusted, kept, changes in nsmallest(3, ranked, key=priority)]
 
 
-def browse(city, *, date, offset, limit, **filters):
+def browse(city, *, date, offset, limit, max_price_inr=None, sort=None, **filters):
     matches = city.matches(**filters)
     groups = defaultdict(list)
     for p in matches:
-        if not date or date in p["prices"]:
+        if _affordable(p, date, max_price_inr):
             groups[p["group_id"]].append(p)
     ordered = list(groups.values())
-    if (filters.get("q") or "").strip():
+    if sort == "price":
+        ordered.sort(key=lambda g: min(price[0] for p in g for day, price in p["prices"].items() if day == (date or day)))
+    elif (filters.get("q") or "").strip():
         # Keep the named attraction ahead of combination tickets for the same landmark.
         query = fold_text(filters["q"])
         ordered.sort(key=lambda g: not (g[0]["priority"] < 50 and query in fold_text(g[0]["group"])))
@@ -172,15 +182,15 @@ def browse(city, *, date, offset, limit, **filters):
         ordered.sort(key=lambda group: (group[0]["priority"], -len({p["supplier"] for p in group}),
                                         -len(group), group[0]["group"].casefold()))
     return {"total": len(groups), "matching_offers": sum(map(len, ordered)), "limit": limit, "offset": offset,
-            "alternatives": _alternatives(city, date, filters) if not groups and not offset else [],
+            "alternatives": _alternatives(city, date, filters, max_price_inr) if not groups and not offset else [],
             "date_range": {"start": DATES[0], "end": DATES[-1]},
-            "snapshots": [_summary(matches, day) for day in DATES],
+            "snapshots": [_summary(matches, day, max_price_inr) for day in DATES],
             "items": [_group(group, date) for group in ordered[offset:offset + limit]]}
 
 
-def calendar(city, dates, **filters):
+def calendar(city, dates, max_price_inr=None, **filters):
     matches = city.matches(**filters)
-    return {"days": [_summary(matches, day) for day in dates]}
+    return {"days": [_summary(matches, day, max_price_inr) for day in dates]}
 
 
 def listing_details(key):

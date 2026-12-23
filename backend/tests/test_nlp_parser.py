@@ -60,7 +60,7 @@ def test_slot_patterns(text,field,expected):
     ('2 adults, three kids aged 5 and 8','child_ages'), ('4 travelers, 2 adults and 3 children aged 5,8,10','adults'),
     ('two adults and our toddler','child_ages'), ('18-month-old baby','child_ages'),
     ('two adults and an 18-year-old child','child_ages'), ('no children and a six-year-old','child_ages'),
-    ('Trip for six days','nights'), ('travel for a week','nights'),
+    ('Trip for six days','nights'),
     ('5 nights, returning after 7 nights','nights'), ('Start 10 April, arrive 12 April, six nights','start_date'),
     ('Leaving Mumbai from Delhi','departure'), ('From London to Japan','departure'),
     ('Plan a France trip from Bengaluru','country'), ('Japan or Thailand from BLR','country'),
@@ -215,10 +215,16 @@ def test_inconsistent_compact_notation_is_a_conflict():
     assert 'DAY_NIGHT_CONFLICT' in codes(parse('Japan from Delhi 5N/9D, 10 April 2027, 2 adults, 3 lakh'), 'nights')
 
 
-@pytest.mark.parametrize('phrase', ['a fortnight', '2 weeks', 'a week'])
-def test_week_style_durations_ask_for_nights(phrase):
+@pytest.mark.parametrize('phrase,nights', [('a fortnight', 14), ('2 weeks', 14), ('a week', 7), ('one week', 7)])
+def test_week_style_durations_are_read_as_nights_with_a_note(phrase, nights):
     r = parse(f'Japan from Delhi for {phrase}, 10 April 2027, 2 adults, 3 lakh')
-    assert r['fields']['nights'] is None and 'DAYS_NOT_NIGHTS' in codes(r, 'nights')
+    assert r['fields']['nights'] == nights
+    assert any(a['field'] == 'nights' for a in r['assumptions'])
+
+
+def test_a_week_used_as_a_date_is_not_a_trip_length():
+    r = parse('Japan from Delhi leaving in a week, 2 adults, 3 lakh')
+    assert r['fields']['nights'] is None
 
 
 def test_repeated_equal_night_counts_per_city_are_not_collapsed():

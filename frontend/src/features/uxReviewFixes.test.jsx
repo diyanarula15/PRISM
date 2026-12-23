@@ -143,7 +143,7 @@ describe('UX think-aloud fixes (frontend regressions)', () => {
     expect(screen.getByText('9876543210')).toBeTruthy();
   });
 
-  it('requests resized 240px hotel thumbnails eagerly in ChangeDrawer', () => {
+  it('requests resized hotel photos in ChangeDrawer', () => {
     bookingStore.setState({
       ...initialBooking,
       change: {
@@ -168,10 +168,9 @@ describe('UX think-aloud fixes (frontend regressions)', () => {
     });
 
     render(<ChangeDrawer />);
-    const img = document.querySelector('img.option-thumb');
-    expect(img.getAttribute('src')).toBe('/api/hotels/h-1/image?w=240');
-    expect(img.getAttribute('loading')).toBe('eager');
-    expect(screen.getByRole('button', { name: /Choose Riverside Grand · Deluxe King/i })).toBeTruthy();
+    const img = document.querySelector('[data-hotel="h-1"] img');
+    expect(img.getAttribute('src')).toBe('/api/hotels/h-1/image?w=320');
+    expect(screen.getByRole('button', { name: 'Choose: Riverside Grand, Deluxe King' })).toBeTruthy();
   });
 
   it('strips spaces/hyphens in ReservationLookup and falls back to PRISM reservations on 404', async () => {

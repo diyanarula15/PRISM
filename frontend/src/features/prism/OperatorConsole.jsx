@@ -8,6 +8,7 @@ import {
   reverseOperatorDecision,
   splitOperatorEntity,
 } from '../../services/prismApi.js';
+import { journeyHref, useJourney } from '../../state/journey.js';
 import OperatorReviewDetail from './OperatorReviewDetail.jsx';
 import './Prism.css';
 
@@ -19,6 +20,7 @@ const TrustRadarPanel = lazy(() => import('./TrustRadarPanel.jsx'));
 const PAGE_SIZE = 10;
 
 export function OperatorHeader() {
+  const { pkg } = useJourney();
   return (
     <section className="planner prism-operator-hero" id="planner" aria-labelledby="operator-console-title">
       <div className="planner__head">
@@ -28,6 +30,11 @@ export function OperatorHeader() {
           <p className="results__muted">
             Inspect uncertain hotel, room, and experience matches, resolve contradictions transactionally with operator locks,
             and audit every mapping revision against the live canonical SQLite catalogue.
+          </p>
+          <p>
+            These matches decide which suppliers are compared on every other page:{' '}
+            <a className="link-button" href={journeyHref('sightseeing')}>Sightseeing</a> · <a className="link-button" href={journeyHref('prism')}>Hotels &amp; stays</a> ·{' '}
+            <a className="link-button" href={journeyHref('legacy')}>{pkg ? `Your ${pkg.country} holiday` : 'Build my holiday'}</a>
           </p>
         </div>
       </div>

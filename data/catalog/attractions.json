@@ -2395,7 +2395,7 @@
       "amount": 600,
       "currency": "INR"
     },
-    "image": null,
+    "image": "images/attractions/ATT-HKT-007.jpg",
     "child_price": {
       "amount": 300,
       "currency": "INR"
@@ -6011,7 +6011,7 @@
       "amount": 0,
       "currency": "INR"
     },
-    "image": null
+    "image": "images/attractions/ATT-DAD-010.jpg"
   },
   {
     "attraction_id": "ATT-SGN-001",

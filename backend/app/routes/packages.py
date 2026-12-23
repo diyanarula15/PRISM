@@ -9,6 +9,7 @@ repositories.packages. No planning, pricing or travel-rule logic lives here.
   GET  /api/packages/{id}              200 (the saved package, never re-planned) | 404
   GET  /api/packages/{id}/export       200 trip JSON file (DATA_DICTIONARY section 4) | 404
   GET  /api/packages/{id}/options      200 alternatives | 404 | 409 BOOKED | 422
+  GET  /api/packages/{id}/suppliers    200 same ticket or room compared across suppliers | 404
   POST /api/packages/{id}/preview-change  200 (valid or not, never saved) | 404 | 409 | 422
   POST /api/packages/{id}/apply-change    200 saved | 404 | 409 | 422
   POST /api/packages/{id}/delay-scenarios 200 four simulated arrival delays (read-only) | 404 | 409 | 422
@@ -31,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from app.catalog.load import load_catalog
 from app.engine.build import FOUND, MINIMUM_COST, OVER_BUDGET, WITHIN_BUDGET, build_package
 from app.export.to_trip import to_trip_json
-from app.lib.catalog_identity import catalog_fingerprint
+from app.lib.catalog_identity import matches_package_catalog
 from app.lib.money import rupees
 from app.models import ARRIVAL_DELAY, TripRequest
 from app.repositories import packages as repo
@@ -42,6 +43,7 @@ from app.services.explanations import explain
 from app.services import modifications as mods
 from app.services.alternatives import OptionsRequestError
 from app.services.itinerary import present_package
+from app.services.trip_suppliers import compare_holiday
 from app.validate.validate_trip import validate_trip
 
 log = logging.getLogger(__name__)
@@ -381,7 +383,7 @@ def _editable(package_id: str):
 
 
 def _catalog_conflict(stored, catalog):
-    if stored.catalog_fingerprint != catalog_fingerprint(catalog):
+    if not matches_package_catalog(stored.catalog_fingerprint, catalog):
         return JSONResponse(status_code=409, content=CATALOG_MISMATCH)
     return None
 
@@ -422,6 +424,24 @@ def package_options(package_id: str, request: Request):
         )
 
 
+@router.get("/packages/{package_id}/suppliers")
+def package_suppliers(package_id: str):
+    """How the holiday's tickets and rooms compare with every supplier selling the same thing. Read-only."""
+    stored = repo.get_package(package_id)
+    if stored is None:
+        return JSONResponse(status_code=404, content=NOT_FOUND)
+    return compare_holiday(stored, load_catalog())
+
+
+@router.get("/packages/{package_id}/tour-days")
+def package_tour_days(package_id: str):
+    """The supplier tours that can join this holiday, each with the days it fits, best day first. Read-only."""
+    stored = repo.get_package(package_id)
+    if stored is None:
+        return JSONResponse(status_code=404, content=NOT_FOUND)
+    return {"package_id": package_id, "version": stored.version, "days": mods.tour_days(stored, load_catalog())}
+
+
 def _is_delay(body) -> bool:
     return isinstance(body, dict) and body.get("kind") == ARRIVAL_DELAY
 
@@ -459,12 +479,8 @@ def flight_options(package_id: str, body: FlightComparisonRequest, request: Requ
     if body.base_version != stored.version:
         return _conflict(PREVIEW_STALE, stored.version)
     if not prism_auto_inventory.search_allowed(request.client.host if request.client else None, request.headers):
-        return {"source": "offline", "checked_at": None, "options": []}
-    pkg = stored.package
-    leg = pkg.arrival_flight if body.direction == "arrival" else pkg.return_flight
-    return prism_air.search_air(
-        leg.from_airport, leg.to_airport, leg.departure.date(), pkg.adults, pkg.child_ages,
-    )
+        return prism_air.offline("not_configured")
+    return mods.live_flights(stored, body.direction, load_catalog())
 
 
 @router.post("/packages/{package_id}/delay-scenarios")

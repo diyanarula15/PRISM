@@ -1,5 +1,7 @@
 # PRISM full-trip demo
 
+For the multi-supplier story, use [the demo route](HOLIDAY_FLOW.md#the-demo-route): Bangalore to Singapore, about five minutes. The Menon family script below is the original organiser scenario.
+
 The [sightseeing walkthrough](../DEMO_WALKTHROUGH.md) starts at `/`. Select **Build my holiday** or go directly to `/?view=trips` for this flight-inclusive scenario.
 
 **Goal:** Demonstrate a fully connected, constraint-valid holiday from request to booking, and show what happens when the traveler changes the plan.

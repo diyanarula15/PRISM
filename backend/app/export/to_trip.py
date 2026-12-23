@@ -6,7 +6,9 @@ from datetime import date, datetime
 
 from app.catalog.load import load_catalog
 from app.lib.ref import valid_reference
-from app.lib.time import fmt_dt
+from app.lib.time import fmt_dt, parse_date
+from app.prism.holiday_hotels import with_rooms
+from app.prism.holiday_offers import flight_record, tour_record
 
 _TRIP_STATUSES = ("PLANNED", "BOOKED")
 
@@ -58,7 +60,7 @@ def _fill(item: dict, idx, *, end_date: str | None = None) -> tuple:
     kind = item.get("type")
 
     if kind == "flight":
-        rec = idx.flights_by_id.get(cid) or {}
+        rec = idx.flights_by_id.get(cid) or (flight_record(item["live_offer"]) if item.get("live_offer") else {})
         if name is None and rec:
             name = f"{rec.get('flight_number')} {rec.get('from')} to {rec.get('to')}"
         if city is None and rec:
@@ -69,7 +71,7 @@ def _fill(item: dict, idx, *, end_date: str | None = None) -> tuple:
         name = name if name is not None else rec.get("name")
         city = city if city is not None else rec.get("city")
     elif kind == "attraction":
-        rec = idx.attractions_by_id.get(cid) or {}
+        rec = idx.attractions_by_id.get(cid) or (tour_record(cid, item["supplier_offer"]) if item.get("supplier_offer") else {})
         name = name if name is not None else rec.get("name")
         city = city if city is not None else rec.get("city")
     elif kind == "transfer":
@@ -106,6 +108,9 @@ def to_trip_json(package: dict, data=None) -> dict:
     if status == "BOOKED" and not valid_reference(reference):
         raise ValueError("booking_reference must be exactly 10 digits when status is BOOKED")
 
+    if data is None or hasattr(data, "indexes"):
+        data = with_rooms(data or load_catalog(), [i.get("room_id") for i in package.get("items") or [] if i.get("type") == "hotel"],
+                          parse_date(_date_out(package["start_date"])), parse_date(_date_out(package["end_date"])))
     idx = _indexes(data)
 
     traveler_in = package.get("traveler") or {}
@@ -144,6 +149,8 @@ def to_trip_json(package: dict, data=None) -> dict:
             "end": end,
             "quantity": item.get("quantity"),
             "price_inr": price,
+            **({"supplier_offer": item["supplier_offer"]} if kind == "attraction" and item.get("supplier_offer") else {}),
+            **({"live_offer": item["live_offer"]} if kind == "flight" and item.get("live_offer") else {}),
             "booking": {"reference": reference} if status == "BOOKED" else None,
             "sources": [],
             "warnings": list(item.get("warnings") or []),

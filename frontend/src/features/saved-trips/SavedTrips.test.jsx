@@ -144,7 +144,7 @@ describe('SavedTrips list', () => {
   it('shows an empty state explaining how to save', async () => {
     api.listSavedTrips.mockResolvedValue([]);
     render(<SavedTrips onClose={() => {}} />);
-    expect(await screen.findByText('No saved trips yet.')).toBeTruthy();
+    expect(await screen.findByText('No bookmarked holidays yet.')).toBeTruthy();
     expect(screen.getByText(/Save trip/)).toBeTruthy();
   });
 

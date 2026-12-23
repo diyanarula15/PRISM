@@ -1319,6 +1319,21 @@ PRISM_V1_TABLES = (
     updated_at TEXT NOT NULL,
     UNIQUE (connector_id, quota_window, endpoint_name)
     )""",
+
+    # Deliberately no foreign keys to replaceable catalogues. Receipts are append-only.
+    """CREATE TABLE IF NOT EXISTS prism_sightseeing_bookings (
+    reference TEXT PRIMARY KEY NOT NULL,
+    request_id TEXT NOT NULL UNIQUE,
+    offer_id TEXT NOT NULL,
+    source TEXT NOT NULL CHECK (source IN ('snapshot', 'catalogue')),
+    destination TEXT NOT NULL,
+    date TEXT NOT NULL,
+    name TEXT NOT NULL,
+    supplier TEXT NOT NULL,
+    price_inr INTEGER NOT NULL CHECK (price_inr >= 0),
+    confirmed_at TEXT NOT NULL,
+    travelers INTEGER NOT NULL DEFAULT 1 CHECK (travelers >= 1)
+    )""",
 )
 
 # Backward-compatible export name used by db.py / docs
@@ -1570,4 +1585,6 @@ ADDITIVE_COLUMN_MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("prism_quarantine", "replayed_run_id", "TEXT"),
     ("prism_quarantine", "resolved_at", "TEXT"),
     ("prism_quarantine", "resolved_by", "TEXT"),
+    # V12: tour-only bookings made before the party size was asked were for one person
+    ("prism_sightseeing_bookings", "travelers", "INTEGER NOT NULL DEFAULT 1 CHECK (travelers >= 1)"),
 )

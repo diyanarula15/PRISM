@@ -1,6 +1,6 @@
 .flight-comparison {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   padding: var(--space-2) 0;
   border-top: 1px solid var(--ink-hair);
 }
@@ -10,7 +10,11 @@
   margin: 0;
 }
 
-.flight-comparison__options {
+.flight-comparison > button {
+  justify-self: start;
+}
+
+.fares {
   display: grid;
   gap: var(--space-1);
   margin: 0;
@@ -18,9 +22,112 @@
   list-style: none;
 }
 
-.flight-comparison__options li {
+.fare {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px var(--space-2);
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--box-border);
   border-radius: var(--radius-box);
   font-size: var(--step--1);
 }
+
+.fare[data-pick] {
+  border-color: var(--color-ink);
+}
+
+.fare[data-chosen] {
+  outline: 2px solid var(--color-accent);
+}
+
+.fare__main {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fare__times {
+  white-space: nowrap;
+}
+
+.fare__labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fare__labels span {
+  padding: 1px 8px;
+  border-radius: var(--radius-box);
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font-weight: var(--weight-medium);
+}
+
+.fare__works {
+  color: var(--color-accent);
+  font-weight: var(--weight-medium);
+}
+
+.fare__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.fare__side strong {
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.fare__side .btn {
+  margin-top: var(--space-1);
+}
+
+.fare__problem {
+  font-weight: var(--weight-medium);
+}
+
+.fare__details {
+  grid-column: 1 / -1;
+}
+
+.fare__details summary,
+.fares-more > summary {
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+}
+
+.fares-more > summary {
+  padding: var(--space-1) 0;
+}
+
+.fare__legs {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding-left: 1.1rem;
+}
+
+.fare__details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.fare__details dt {
+  color: var(--ink-muted);
+}
+
+.fare__details dd {
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.picker-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1); }
+.picker-bar label { font-size: var(--step--1); }
+.picker-bar select { font: inherit; padding: 4px 8px; border: 1px solid var(--box-border); border-radius: var(--radius-box); background: var(--box-fill); color: inherit; }

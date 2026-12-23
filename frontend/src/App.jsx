@@ -68,7 +68,8 @@ export default function App() {
   const home = !fullTrips && !prismDemo && !sightseeing;
   const operatorView = prismDemo && params.get('view') === 'operator';
   const [prismScene] = useState(decorativeSceneAllowed);
-  const [settled] = useState(arrivedFromPrism);
+  // A saved trip or a request handed over by Clara opens straight at its content, without the flight intro.
+  const [settled] = useState(() => arrivedFromPrism() || params.has('package') || params.has('ask'));
   const intro = (home || fullTrips) && !settled;
   const staticStage = operatorView || ((sightseeing || prismDemo || (home && settled)) && !prismScene);
 

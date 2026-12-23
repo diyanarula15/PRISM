@@ -22,6 +22,7 @@ import {
   updatePrismItinerary,
 } from '../../services/prismApi.js';
 import { createStore } from '../../state/store.js';
+import { journeyKey, rememberStay, stayCities, stayDraftKey } from '../../state/journey.js';
 import { addDays, parseIso } from '../price-landscape/dateUtils.js';
 import { buildRippleChangeSet } from './rippleChanges.js';
 
@@ -203,7 +204,7 @@ const idleContentModal = {
   error: '',
 };
 
-export const DEFAULT_DESTINATIONS = ['Bali', 'Bangkok', 'Singapore', 'Dubai', 'Kyoto', 'Jaipur'];
+export const DEFAULT_DESTINATIONS = stayCities;
 
 // Property requirements used in discovery and the separate directory filter.
 export const VERIFIED_AMENITY_OPTIONS = [
@@ -253,6 +254,34 @@ export const prismStore = createStore({
   liveFill: { recentlyFilled: [], previousForm: null, lastApplied: [] },
 });
 
+// Keep only the search and offer IDs. Never restore prices or feasibility from browser storage.
+const draftKey = () => stayDraftKey(journeyKey());
+function readStayDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey()));
+    return draft?.preferences?.destination ? draft : null;
+  } catch { return null; }
+}
+
+let lastDiscovery;
+let lastPlan;
+let lastSaved;
+prismStore.subscribe(() => {
+  const { search, discovery, plan, savedItinerary } = prismStore.getState();
+  if (search.status !== 'ready' || !discovery?.preferences) return;
+  if (discovery === lastDiscovery && plan === lastPlan && savedItinerary === lastSaved) return;
+  lastDiscovery = discovery;
+  lastPlan = plan;
+  lastSaved = savedItinerary;
+  rememberStay(savedItinerary?.itinerary_id ?? null);
+  try {
+    if (savedItinerary) sessionStorage.removeItem(draftKey());
+    else sessionStorage.setItem(draftKey(), JSON.stringify({
+      preferences: discovery.preferences, selection: plan?.selection,
+    }));
+  } catch { /* Storage may be disabled. Explicit itinerary links still work. */ }
+});
+
 let searchController;
 let rippleController;
 let catalogueController;
@@ -268,7 +297,7 @@ function syncItineraryUrl(itineraryId) {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
   const params = new URLSearchParams(window.location.search);
   // A new search, explicit reset or saved itinerary supersedes the legacy handoff.
-  for (const key of ['destination', 'start_date', 'days', 'adults', 'budget', 'amenity',
+  for (const key of ['resume', 'destination', 'start_date', 'days', 'adults', 'budget', 'amenity',
     'experience_group', 'experience_offer', 'experience_date']) params.delete(key);
   if (itineraryId) {
     params.set('prism_itinerary', itineraryId);
@@ -803,12 +832,22 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
   dismissRipple();
   const controller = new AbortController();
   searchController = controller;
+  const params = restoreFromUrl && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const resume = params?.get('resume') === '1' && !params.has('prism_itinerary');
+  const stored = resume ? readStayDraft() : null;
   const handoff = !preferences && restoreFromUrl ? urlHandoffPreferences() : null;
-  const effectivePrefs = preferences ?? handoff?.preferences ?? null;
+  // A draft for another place never replaces the place this page was opened for.
+  const draft = params?.has('destination') && handoff && stored?.preferences.destination !== handoff.preferences.destination ? null : stored;
+  const effectivePrefs = preferences ?? draft?.preferences ?? handoff?.preferences ?? null;
   const destination = effectivePrefs?.destination ?? DEFAULT_PREFERENCES.destination;
   const sightseeing = handoff?.sightseeing;
-  const retry = () => sightseeing ? loadDiscovery(null, true, { restoreFromUrl: true }) : loadDiscovery(effectivePrefs, true);
-  if (!restoreFromUrl) syncItineraryUrl(null);
+  const retry = () => sightseeing || draft || params?.has('prism_itinerary')
+    ? loadDiscovery(null, true, { restoreFromUrl: true }) : loadDiscovery(effectivePrefs, true);
+  if (!restoreFromUrl) {
+    syncItineraryUrl(null);
+    rememberStay(null);
+    try { sessionStorage.removeItem(draftKey()); } catch { /* Optional tab storage. */ }
+  }
   prismStore.setState({
     form: effectivePrefs ?? DEFAULT_PREFERENCES,
     ...(preferences === null ? { budgetTouched: handoff?.budgetTouched ?? false } : {}),
@@ -828,16 +867,27 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
     if (existingId) {
       try {
         const ok = await hydrateSavedItinerary(existingId, controller);
+        if (ok) {
+          const groupId = params.get('experience_group');
+          const date = params.get('experience_date');
+          prismStore.setState(({ focus, search, discovery, savedItinerary }) => ({
+            focus: focus + 1,
+            search: groupId && savedItinerary?.status !== 'BOOKED' && params.get('destination') === discovery.preferences.destination
+              ? { ...search, sightseeing: { groupId, offerId: params.get('experience_offer'), date: parseIso(date) ? date : null } }
+              : search,
+          }));
+        }
         if (ok || controller.signal.aborted) return;
       } catch (err) {
         if (controller.signal.aborted || err?.name === 'AbortError') return;
+        if (err?.status !== 404) throw err;
         syncItineraryUrl(null);
       }
     }
     // Near the end of a quote calendar, move the start back to fit the whole stay.
     // The planner still decides the actual sightseeing date and checks the new quote.
     let trip = effectivePrefs;
-    if (sightseeing?.date) {
+    if (sightseeing?.date && !draft) {
       const { supported_date_range: range } = await getPrismDestinations({ signal: controller.signal });
       if (controller.signal.aborted) return;
       const latestStart = addDays(range?.max_date, 1 - trip.days);
@@ -850,11 +900,33 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
       ? await discoverPrismTrips(trip, { signal: controller.signal, refreshStays: !restoreFromUrl })
       : await getPrismDemo({ signal: controller.signal });
     if (controller.signal.aborted) return;
-    const plan = discovery.recommended?.feasible
+    let plan = discovery.recommended?.feasible
       ? discovery.recommended
       : discovery.plans?.find((option) => option.feasible) ?? null;
+    let notice = '';
+    if (draft?.selection) {
+      const { selection } = draft;
+      let restored = discovery.plans?.find(option => option.feasible &&
+        stableStringify(option.selection) === stableStringify(selection));
+      if (!restored && selection.hotel_offer_id) {
+        // Custom swaps and locks may be outside the new shortlist. The preview's
+        // baseline re-evaluates the precise selection without saving a revision.
+        try {
+          const preview = await previewPrismRipple({
+            preferences: discovery.preferences, selection,
+            change_kind: 'hotel', offer_id: selection.hotel_offer_id,
+          }, { signal: controller.signal });
+          if (preview.before?.feasible) restored = preview.before;
+        } catch { /* An expired selection can still have a valid replacement. */ }
+        if (controller.signal.aborted) return;
+      }
+      if (restored) plan = restored;
+      else notice = 'Your previous selection could not be verified. Review the latest results before booking.';
+    }
     prismStore.setState({
       form: discovery.preferences,
+      notice,
+      ...(draft ? { travelDna: normalizeTravelDna(discovery.preferences.travel_dna), budgetTouched: true } : {}),
       ...(Array.isArray(discovery.available_destinations) && discovery.available_destinations.length
         ? { availableDestinations: discovery.available_destinations }
         : {}),
@@ -868,7 +940,7 @@ async function loadDiscovery(preferences, moveToResults, { restoreFromUrl = fals
     prismStore.setState({ search: { status: 'error', destination, retry, error: error.message } });
   }
 
-  if (moveToResults || sightseeing) prismStore.setState(({ focus }) => ({ focus: focus + 1 }));
+  if (moveToResults || sightseeing || draft) prismStore.setState(({ focus }) => ({ focus: focus + 1 }));
 }
 
 export function resetPrism(moveToResults = false) {
@@ -1501,7 +1573,7 @@ export function applyPrismLiveFill(result) {
   const nextForm = { ...state.form };
   let nextTravelDna = state.travelDna;
   const applied = [];
-  for (const key of ['destination', 'start_date', 'days', 'adults', 'budget', 'pace', 'interests', 'flexible_cancellation', 'min_quality']) {
+  for (const key of ['resume', 'destination', 'start_date', 'days', 'adults', 'budget', 'pace', 'interests', 'flexible_cancellation', 'min_quality']) {
     if (patch[key] !== undefined && patch[key] !== null) {
       nextForm[key] = key === 'interests' ? [...patch[key]] : patch[key];
       applied.push(key);

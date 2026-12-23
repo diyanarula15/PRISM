@@ -12,6 +12,7 @@ from app.catalog.load import load_catalog
 from app.nlp.parser import parse_trip_request
 from app.nlp.prism_parser import parse_prism_request
 from app.nlp.sightseeing_request import parse_sightseeing_request
+from app.services.prism_sightseeing import destination_with, known_search_words
 from app.prism.normalize import parse_iso_date_strict
 
 router = APIRouter()
@@ -138,7 +139,7 @@ class SightseeingParseRequest(BaseModel):
 
 @router.post('/prism/sightseeing/parse-request')
 def parse_sightseeing(body=Body(None)):
-    """Clara for the sightseeing listing: text in, filter changes out. Reads nothing and searches nothing."""
+    """Clara for the sightseeing listing: text in, filter changes out. Leftover words are checked against listed tour names."""
     try:
         request = SightseeingParseRequest.model_validate(body)
         if not request.text.strip():
@@ -152,7 +153,7 @@ def parse_sightseeing(body=Body(None)):
                 'message': 'Send 1 to 2000 characters of text, an optional ISO reference_date, and a valid timezone.',
             },
         )
-    return parse_sightseeing_request(
+    result = parse_sightseeing_request(
         request.text,
         reference_date=request.reference_date or datetime.now(zone).date(),
         destination=request.destination,
@@ -162,4 +163,10 @@ def parse_sightseeing(body=Body(None)):
         countries=request.countries,
         date_range=request.date_range,
         snapshot_dates=request.snapshot_dates,
+        known_words=lambda destination, words: known_search_words(destination, words, bool(request.snapshot_dates)),
     )
+    if result['status'] == 'NO_MATCH':
+        found = destination_with(result['unknown'], [name for name in request.destinations if name != request.destination])
+        if found:
+            result |= {'found_in': found, 'concierge_reply': f"{result['concierge_reply']} {found} has it."}
+    return result
